@@ -5,6 +5,7 @@
 
 #include "btree_gist.h"
 #include "btree_utils_num.h"
+#include "common/int.h"
 #include "utils/fmgrprotos.h"
 #include "utils/rel.h"
 #include "utils/sortsupport.h"
@@ -128,11 +129,54 @@ PG_FUNCTION_INFO_V1(interval_dist);
 Datum
 interval_dist(PG_FUNCTION_ARGS)
 {
-	Datum		diff = DirectFunctionCall2(interval_mi,
-										   PG_GETARG_DATUM(0),
-										   PG_GETARG_DATUM(1));
+	Interval   *a = PG_GETARG_INTERVAL_P(0);
+	Interval   *b = PG_GETARG_INTERVAL_P(1);
+	Interval   *result = palloc_object(Interval);
 
-	PG_RETURN_INTERVAL_P(abs_interval(DatumGetIntervalP(diff)));
+	/*
+	 * Treat same-sign infinities as equal, as ts_dist does, while any other
+	 * case involving an infinite input yields interval +Infinity.
+	 */
+	if (INTERVAL_NOT_FINITE(a) || INTERVAL_NOT_FINITE(b))
+	{
+		if ((INTERVAL_IS_NOBEGIN(a) && INTERVAL_IS_NOBEGIN(b)) ||
+			(INTERVAL_IS_NOEND(a) && INTERVAL_IS_NOEND(b)))
+		{
+			result->month = 0;
+			result->day = 0;
+			result->time = 0;
+		}
+		else
+			INTERVAL_NOEND(result);
+		PG_RETURN_INTERVAL_P(result);
+	}
+
+	/*
+	 * Instead of applying abs_interval(), we arrange to subtract the smaller
+	 * input from the larger one.  Otherwise we'd need a non-overflowing
+	 * version of abs_interval().
+	 */
+	if (DatumGetBool(DirectFunctionCall2(interval_lt,
+										 IntervalPGetDatum(a),
+										 IntervalPGetDatum(b))))
+	{
+		Interval   *tmp = a;
+
+		a = b;
+		b = tmp;
+	}
+
+	/*
+	 * Do what interval_mi() would do, except report interval +Infinity rather
+	 * than throwing an out-of-range error.
+	 */
+	if (pg_sub_s32_overflow(a->month, b->month, &result->month) ||
+		pg_sub_s32_overflow(a->day, b->day, &result->day) ||
+		pg_sub_s64_overflow(a->time, b->time, &result->time) ||
+		INTERVAL_NOT_FINITE(result))
+		INTERVAL_NOEND(result);
+
+	PG_RETURN_INTERVAL_P(result);
 }
 
 
