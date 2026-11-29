@@ -961,8 +961,8 @@ WaitForParallelWorkersToExit(ParallelContext *pcxt)
  *
  * If expecting a clean exit, you should use WaitForParallelWorkersToFinish()
  * first, before calling this function.  When this function is invoked, any
- * remaining workers are forcibly killed; the dynamic shared memory segment
- * is unmapped; and we then wait (uninterruptibly) for the workers to exit.
+ * remaining workers are forcibly killed; we then wait (uninterruptibly) for
+ * the workers to exit; and the dynamic shared memory segment is unmapped.
  */
 void
 DestroyParallelContext(ParallelContext *pcxt)
@@ -993,6 +993,20 @@ DestroyParallelContext(ParallelContext *pcxt)
 	}
 
 	/*
+	 * Wait for the workers to exit before detaching the segment, as a worker
+	 * still starting up may not have attached to it yet, and would fail to do
+	 * so once the segment is gone.  Any worker still running has been asked
+	 * to terminate.
+	 *
+	 * We can't finish transaction commit or abort until all of the workers
+	 * have exited.  This means, in particular, that we can't respond to
+	 * interrupts at this stage.
+	 */
+	HOLD_INTERRUPTS();
+	WaitForParallelWorkersToExit(pcxt);
+	RESUME_INTERRUPTS();
+
+	/*
 	 * If we have allocated a shared memory segment, detach it.  This will
 	 * implicitly detach the error queues, and any other shared memory queues,
 	 * stored there.
@@ -1012,15 +1026,6 @@ DestroyParallelContext(ParallelContext *pcxt)
 		pfree(pcxt->private_memory);
 		pcxt->private_memory = NULL;
 	}
-
-	/*
-	 * We can't finish transaction commit or abort until all of the workers
-	 * have exited.  This means, in particular, that we can't respond to
-	 * interrupts at this stage.
-	 */
-	HOLD_INTERRUPTS();
-	WaitForParallelWorkersToExit(pcxt);
-	RESUME_INTERRUPTS();
 
 	/* Free the worker array itself. */
 	if (pcxt->worker != NULL)
