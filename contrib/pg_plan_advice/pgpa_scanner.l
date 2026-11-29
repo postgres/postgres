@@ -35,9 +35,6 @@ typedef struct pgpa_yy_extra_type
 	extern int pgpa_yylex(union YYSTYPE *yylval_param, List **result, \
 						  char **parse_error_msg_p, yyscan_t yyscanner)
 
-/* No reason to constrain amount of data slurped */
-#define YY_READ_BUF_SIZE 16777216
-
 /* Avoid exit() on fatal scanner errors (a bit ugly -- see yy_fatal_error) */
 #undef fprintf
 #define fprintf(file, fmt, msg)  fprintf_to_ereport(fmt, msg)
