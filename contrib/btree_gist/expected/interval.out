@@ -107,3 +107,25 @@ SELECT a, a <-> '199 days 21:21:23' FROM intervaltmp ORDER BY a <-> '199 days 21
  @ 220 days 19 hours 5 mins 42 secs  | @ 21 days -2 hours -15 mins -41 secs
 (3 rows)
 
+-- the <-> operator must not report overflow
+SELECT 'infinity'::interval <-> 'infinity'::interval AS same_pos,
+       '-infinity'::interval <-> '-infinity'::interval AS same_neg,
+       'infinity'::interval <-> '-infinity'::interval AS opposite,
+       '1 day'::interval <-> 'infinity'::interval AS finite_inf;
+ same_pos | same_neg | opposite | finite_inf 
+----------+----------+----------+------------
+ @ 0      | @ 0      | infinity | infinity
+(1 row)
+
+SELECT '178000000 years'::interval <-> '-178000000 years'::interval AS sub_overflow;
+ sub_overflow 
+--------------
+ infinity
+(1 row)
+
+SELECT '-178956970 years -7 months'::interval <-> '1 mon'::interval AS negate_overflow;
+ negate_overflow 
+-----------------
+ infinity
+(1 row)
+

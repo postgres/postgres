@@ -41,3 +41,11 @@ SET enable_indexonlyscan=off;
 EXPLAIN (COSTS OFF)
 SELECT a, a <-> '199 days 21:21:23' FROM intervaltmp ORDER BY a <-> '199 days 21:21:23' LIMIT 3;
 SELECT a, a <-> '199 days 21:21:23' FROM intervaltmp ORDER BY a <-> '199 days 21:21:23' LIMIT 3;
+
+-- the <-> operator must not report overflow
+SELECT 'infinity'::interval <-> 'infinity'::interval AS same_pos,
+       '-infinity'::interval <-> '-infinity'::interval AS same_neg,
+       'infinity'::interval <-> '-infinity'::interval AS opposite,
+       '1 day'::interval <-> 'infinity'::interval AS finite_inf;
+SELECT '178000000 years'::interval <-> '-178000000 years'::interval AS sub_overflow;
+SELECT '-178956970 years -7 months'::interval <-> '1 mon'::interval AS negate_overflow;
