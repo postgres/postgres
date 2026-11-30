@@ -2487,8 +2487,9 @@ check_old_cluster_subscription_state(void)
 	 *
 	 * a) SUBREL_STATE_DATASYNC: A relation upgraded while in this state would
 	 * retain a replication slot and origin. The sync worker spawned after the
-	 * upgrade cannot drop them because the subscription ID used for the slot
-	 * and origin name no longer matches.
+	 * upgrade cannot drop them because the slot name contains the system
+	 * identifier, which is different in the new cluster, and pg_upgrade does
+	 * not preserve the origin.
 	 *
 	 * b) SUBREL_STATE_SYNCDONE: A relation upgraded while in this state would
 	 * retain the replication origin when there is a failure in tablesync
@@ -2496,9 +2497,11 @@ check_old_cluster_subscription_state(void)
 	 * publisher.
 	 *
 	 * c) SUBREL_STATE_FINISHEDCOPY: A tablesync worker spawned to work on a
-	 * relation upgraded while in this state would expect an origin ID with
-	 * the OID of the subscription used before the upgrade, causing it to
-	 * fail.
+	 * relation upgraded while in this state would expect the table-specific
+	 * replication origin created before the copy, but pg_upgrade does not
+	 * preserve it. The worker would also look for a slot whose name contains
+	 * the system identifier, which is different in the new cluster, and the
+	 * slot created before the upgrade would be left behind on the publisher.
 	 *
 	 * d) SUBREL_STATE_SYNCWAIT, SUBREL_STATE_CATCHUP and
 	 * SUBREL_STATE_UNKNOWN: These states are not stored in the catalog, so we
