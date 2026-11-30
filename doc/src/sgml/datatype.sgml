@@ -4891,6 +4891,13 @@ SELECT * FROM pg_attribute
        </row>
 
        <row>
+        <entry><type>oid8</type></entry>
+        <entry>any</entry>
+        <entry>64-bit numeric object identifier</entry>
+        <entry><literal>4294967296</literal></entry>
+       </row>
+
+       <row>
         <entry><type>regclass</type></entry>
         <entry><structname>pg_class</structname></entry>
         <entry>relation name</entry>
