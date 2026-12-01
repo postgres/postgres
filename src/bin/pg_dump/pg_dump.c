@@ -140,7 +140,7 @@ typedef struct
 	int64		cache;			/* cache size */
 	int64		last_value;		/* last value of sequence */
 	bool		is_called;		/* whether nextval advances before returning */
-	bool		null_seqtuple;	/* did pg_get_sequence_data return nulls? */
+	bool		null_seqtuple;	/* did we get nulls for the sequence data? */
 } SequenceItem;
 
 typedef enum OidOptions
@@ -316,7 +316,7 @@ static void dumpTable(Archive *fout, const TableInfo *tbinfo);
 static void dumpTableSchema(Archive *fout, const TableInfo *tbinfo);
 static void dumpTableAttach(Archive *fout, const TableAttachInfo *attachinfo);
 static void dumpAttrDef(Archive *fout, const AttrDefInfo *adinfo);
-static void collectSequences(Archive *fout);
+static void collectSequences(Archive *fout, TableInfo *tblinfo, int numTables);
 static void dumpSequence(Archive *fout, const TableInfo *tbinfo);
 static void dumpSequenceData(Archive *fout, const TableDataInfo *tdinfo);
 static void dumpIndex(Archive *fout, const IndxInfo *indxinfo);
@@ -1175,7 +1175,7 @@ main(int argc, char **argv)
 		collectBinaryUpgradeClassOids(fout);
 
 	/* Collect sequence information. */
-	collectSequences(fout);
+	collectSequences(fout, tblinfo, numTables);
 
 	/* Lastly, create dummy objects to represent the section boundaries */
 	boundaryObjs = createBoundaryObjects();
@@ -19263,12 +19263,15 @@ SequenceItemCmp(const void *p1, const void *p2)
  *
  * Construct a table of sequence information.  This table is sorted by OID for
  * speed in lookup.
+ *
+ * NB: This must be called after all TableDataInfo objects have been created,
+ * since we only gather the data for sequences that have one.
  */
 static void
-collectSequences(Archive *fout)
+collectSequences(Archive *fout, TableInfo *tblinfo, int numTables)
 {
+	PQExpBuffer query = createPQExpBuffer();
 	PGresult   *res;
-	const char *query;
 
 	/*
 	 * Since version 18, we can gather the sequence data in this query with
@@ -19276,24 +19279,54 @@ collectSequences(Archive *fout)
 	 */
 	if (fout->remoteVersion < 180000 ||
 		(!fout->dopt->dumpData && !fout->dopt->sequence_data))
-		query = "SELECT seqrelid, format_type(seqtypid, NULL), "
-			"seqstart, seqincrement, "
-			"seqmax, seqmin, "
-			"seqcache, seqcycle, "
-			"NULL, 'f' "
-			"FROM pg_catalog.pg_sequence "
-			"ORDER BY seqrelid";
+		appendPQExpBufferStr(query,
+							 "SELECT seqrelid, format_type(seqtypid, NULL), "
+							 "seqstart, seqincrement, "
+							 "seqmax, seqmin, "
+							 "seqcache, seqcycle, "
+							 "NULL, 'f' "
+							 "FROM pg_catalog.pg_sequence "
+							 "ORDER BY seqrelid");
 	else
-		query = "SELECT seqrelid, format_type(seqtypid, NULL), "
-			"seqstart, seqincrement, "
-			"seqmax, seqmin, "
-			"seqcache, seqcycle, "
-			"last_value, is_called "
-			"FROM pg_catalog.pg_sequence, "
-			"pg_get_sequence_data(seqrelid) "
-			"ORDER BY seqrelid;";
+	{
+		PQExpBuffer seqoids = createPQExpBuffer();
 
-	res = ExecuteSqlQuery(fout, query, PGRES_TUPLES_OK);
+		/*
+		 * pg_get_sequence_data() must open, lock, and read each sequence, so
+		 * we only call it for the sequences whose data will be dumped.
+		 */
+		appendPQExpBufferChar(seqoids, '{');
+		for (int i = 0; i < numTables; i++)
+		{
+			TableInfo  *tbinfo = &tblinfo[i];
+
+			if (tbinfo->relkind != RELKIND_SEQUENCE || tbinfo->dataObj == NULL)
+				continue;
+
+			if (seqoids->len > 1)	/* do we have more than the '{'? */
+				appendPQExpBufferChar(seqoids, ',');
+			appendPQExpBuffer(seqoids, "%u", tbinfo->dobj.catId.oid);
+		}
+		appendPQExpBufferChar(seqoids, '}');
+
+		appendPQExpBuffer(query,
+						  "SELECT seqrelid, format_type(seqtypid, NULL), "
+						  "seqstart, seqincrement, "
+						  "seqmax, seqmin, "
+						  "seqcache, seqcycle, "
+						  "last_value, is_called "
+						  "FROM pg_catalog.pg_sequence "
+						  "LEFT JOIN (SELECT seqoid, last_value, is_called "
+						  "FROM unnest('%s'::pg_catalog.oid[]) AS src(seqoid), "
+						  "pg_get_sequence_data(seqoid)) d "
+						  "ON seqoid = seqrelid "
+						  "ORDER BY seqrelid",
+						  seqoids->data);
+
+		destroyPQExpBuffer(seqoids);
+	}
+
+	res = ExecuteSqlQuery(fout, query->data, PGRES_TUPLES_OK);
 
 	nsequences = PQntuples(res);
 	sequences = pg_malloc_array(SequenceItem, nsequences);
@@ -19314,6 +19347,7 @@ collectSequences(Archive *fout)
 	}
 
 	PQclear(res);
+	destroyPQExpBuffer(query);
 }
 
 /*
