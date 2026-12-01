@@ -892,6 +892,12 @@ similar_escape_internal(text *pat_text, text *esc_text)
 					memcpy(r, p, mblen);
 					r += mblen;
 					afterescape = false;
+
+					/*
+					 * If we encounter an escaped character in a character
+					 * class, we are no longer at the beginning.
+					 */
+					charclass_pos = 3;
 				}
 				else if (e && elen == mblen && memcmp(e, p, mblen) == 0)
 				{
@@ -907,6 +913,13 @@ similar_escape_internal(text *pat_text, text *esc_text)
 					 */
 					memcpy(r, p, mblen);
 					r += mblen;
+
+					/*
+					 * If we encounter a multi-byte (non-escape) character in
+					 * a character class, we are no longer at the beginning.
+					 */
+					if (bracket_depth > 0)
+						charclass_pos = 3;
 				}
 
 				p += mblen;

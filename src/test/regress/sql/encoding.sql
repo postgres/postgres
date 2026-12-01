@@ -244,6 +244,10 @@ DROP FUNCTION test_text_to_bytea;
 
 -- substring slow path: multi-byte escape char vs. multi-byte pattern char.
 SELECT SUBSTRING('a' SIMILAR U&'\00AC' ESCAPE U&'\00A7');
+-- SIMILAR TO slow path: multi-byte character at the beginning of a
+-- character class, plain or escaped.
+EXPLAIN (COSTS OFF) SELECT * FROM TEXT_TBL WHERE f1 SIMILAR TO U&'[\00E9]_' ESCAPE U&'\00FC';
+EXPLAIN (COSTS OFF) SELECT * FROM TEXT_TBL WHERE f1 SIMILAR TO U&'[\00FC\00E9]_' ESCAPE U&'\00FC';
 -- Levenshtein distance metric: exercise character length cache.
 SELECT U&"real\00A7_name" FROM (select 1) AS x(real_name);
 -- JSON errcontext: truncate long data.
