@@ -436,6 +436,22 @@ SELECT SUBSTRING('a' SIMILAR U&'\00AC' ESCAPE U&'\00A7');
  
 (1 row)
 
+-- SIMILAR TO slow path: multi-byte character at the beginning of a
+-- character class, plain or escaped.
+EXPLAIN (COSTS OFF) SELECT * FROM TEXT_TBL WHERE f1 SIMILAR TO U&'[\00E9]_' ESCAPE U&'\00FC';
+             QUERY PLAN              
+-------------------------------------
+ Seq Scan on text_tbl
+   Filter: (f1 ~ '^(?:[é].)$'::text)
+(2 rows)
+
+EXPLAIN (COSTS OFF) SELECT * FROM TEXT_TBL WHERE f1 SIMILAR TO U&'[\00FC\00E9]_' ESCAPE U&'\00FC';
+              QUERY PLAN              
+--------------------------------------
+ Seq Scan on text_tbl
+   Filter: (f1 ~ '^(?:[\é].)$'::text)
+(2 rows)
+
 -- Levenshtein distance metric: exercise character length cache.
 SELECT U&"real\00A7_name" FROM (select 1) AS x(real_name);
 ERROR:  column "real§_name" does not exist
