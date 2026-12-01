@@ -587,6 +587,28 @@ fetch all in c2;
 fetch backward all in c2;
 rollback;
 
+-- Turn around at tuplestore EOF before the Materialize input is done
+begin;
+declare c3 scroll cursor for select generate_series(1,5) as g;
+fetch 3 in c3;
+fetch backward 1 in c3;
+fetch backward 1 in c3;
+fetch 1 in c3;
+rollback;
+
+-- Same with the tuplestore spilled to a file while it is written
+begin;
+set local work_mem = '64kB';
+declare c4 scroll cursor for select generate_series(1,5000) as g;
+move 3000 in c4;
+fetch backward 1 in c4;
+fetch 1 in c4;
+-- Back onto the start of the file
+move absolute 1 in c4;
+fetch backward 1 in c4;
+fetch 1 in c4;
+rollback;
+
 -- Check fetching of toasted datums via cursors.
 begin;
 
