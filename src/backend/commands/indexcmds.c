@@ -1470,11 +1470,29 @@ DefineIndex(ParseState *pstate,
 					Relation	cldidx;
 					IndexInfo  *cldIdxInfo;
 
-					/* this index is already partition of another one */
+					/* is this index already a partition of another one? */
 					if (has_superclass(cldidxid))
 						continue;
 
 					cldidx = index_open(cldidxid, lockmode);
+
+					/*
+					 * Now that we hold the lock, recheck the condition in
+					 * case the index was concurrently attached to some other
+					 * parent index while we waited.
+					 *
+					 * The unlocked check above cannot give a stale true
+					 * answer, because the lock we hold on the partition
+					 * prevents detaching it or dropping the parent index; it
+					 * only serves to avoid locking indexes we were going to
+					 * skip anyway.
+					 */
+					if (has_superclass(cldidxid))
+					{
+						index_close(cldidx, lockmode);
+						continue;
+					}
+
 					cldIdxInfo = BuildIndexInfo(cldidx);
 					if (CompareIndexInfo(cldIdxInfo, indexInfo,
 										 cldidx->rd_indcollation,
