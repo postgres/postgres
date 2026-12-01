@@ -68,8 +68,7 @@ typedef struct WindowObjectData
 	void	   *localmem;		/* WinGetPartitionLocalMemory's chunk */
 	int			markptr;		/* tuplestore mark pointer for this fn */
 	int			readptr;		/* tuplestore read pointer for this fn */
-	int64		markpos;		/* row that markptr is positioned on */
-	int64		seekpos;		/* row that readptr is positioned on */
+	int64		markpos;		/* oldest row this fn may still fetch */
 } WindowObjectData;
 
 /*
@@ -1172,8 +1171,9 @@ begin_partition(WindowAggState *winstate)
 
 		agg_winobj->readptr = tuplestore_alloc_read_pointer(winstate->buffer,
 															readptr_flags);
-		agg_winobj->markpos = -1;
-		agg_winobj->seekpos = -1;
+
+		/* Reset mark position for aggregate functions */
+		agg_winobj->markpos = 0;
 
 		/* Also reset the row counters for aggregates */
 		winstate->aggregatedbase = 0;
@@ -1193,8 +1193,7 @@ begin_partition(WindowAggState *winstate)
 															0);
 			winobj->readptr = tuplestore_alloc_read_pointer(winstate->buffer,
 															EXEC_FLAG_BACKWARD);
-			winobj->markpos = -1;
-			winobj->seekpos = -1;
+			winobj->markpos = 0;
 		}
 	}
 
@@ -3185,55 +3184,19 @@ window_gettupleslot(WindowObject winobj, int64 pos, TupleTableSlot *slot)
 	tuplestore_select_read_pointer(winstate->buffer, winobj->readptr);
 
 	/*
-	 * Advance or rewind until we are within one tuple of the one we want.
+	 * Position the read pointer on the wanted row by its absolute number; the
+	 * partition's rows are numbered from 0 in the tuplestore.
 	 */
-	if (winobj->seekpos < pos - 1)
-	{
-		if (!tuplestore_skiptuples(winstate->buffer,
-								   pos - 1 - winobj->seekpos,
-								   true))
-			elog(ERROR, "unexpected end of tuplestore");
-		winobj->seekpos = pos - 1;
-	}
-	else if (winobj->seekpos > pos + 1)
-	{
-		if (!tuplestore_skiptuples(winstate->buffer,
-								   winobj->seekpos - (pos + 1),
-								   false))
-			elog(ERROR, "unexpected end of tuplestore");
-		winobj->seekpos = pos + 1;
-	}
-	else if (winobj->seekpos == pos)
-	{
-		/*
-		 * There's no API to refetch the tuple at the current position.  We
-		 * have to move one tuple forward, and then one backward.  (We don't
-		 * do it the other way because we might try to fetch the row before
-		 * our mark, which isn't allowed.)  XXX this case could stand to be
-		 * optimized.
-		 */
-		tuplestore_advance(winstate->buffer, true);
-		winobj->seekpos++;
-	}
+	if (!tuplestore_seek(winstate->buffer, pos))
+		elog(ERROR, "unexpected end of tuplestore");
 
 	/*
-	 * Now we should be on the tuple immediately before or after the one we
-	 * want, so just fetch forwards or backwards as appropriate.
+	 * Notice that we tell tuplestore_gettupleslot to make a physical copy of
+	 * the fetched tuple.  This ensures that the slot's contents remain valid
+	 * through manipulations of the tuplestore, which some callers depend on.
 	 */
-	if (winobj->seekpos > pos)
-	{
-		if (!tuplestore_gettupleslot(winstate->buffer, false, true, slot))
-			elog(ERROR, "unexpected end of tuplestore");
-		winobj->seekpos--;
-	}
-	else
-	{
-		if (!tuplestore_gettupleslot(winstate->buffer, true, true, slot))
-			elog(ERROR, "unexpected end of tuplestore");
-		winobj->seekpos++;
-	}
-
-	Assert(winobj->seekpos == pos);
+	if (!tuplestore_gettupleslot(winstate->buffer, true, true, slot))
+		elog(ERROR, "unexpected end of tuplestore");
 
 	MemoryContextSwitchTo(oldcontext);
 
@@ -3310,28 +3273,27 @@ void
 WinSetMarkPosition(WindowObject winobj, int64 markpos)
 {
 	WindowAggState *winstate;
+	int64		target;
 
 	Assert(WindowObjectIsValid(winobj));
 	winstate = winobj->winstate;
 
 	if (markpos < winobj->markpos)
 		elog(ERROR, "cannot move WindowObject's mark position backward");
+	winobj->markpos = markpos;
+	/* Don't try to move the mark pointer past current EOF */
+	target = tuplestore_tuple_count(winstate->buffer);
+	target = Min(markpos, target);
 	tuplestore_select_read_pointer(winstate->buffer, winobj->markptr);
-	if (markpos > winobj->markpos)
-	{
-		tuplestore_skiptuples(winstate->buffer,
-							  markpos - winobj->markpos,
-							  true);
-		winobj->markpos = markpos;
-	}
+	Assert(tuplestore_tell(winstate->buffer) <= target);
+	if (!tuplestore_seek(winstate->buffer, target))
+		elog(ERROR, "unexpected end of tuplestore");
+	Assert(!tuplestore_ateof(winstate->buffer));
+	/* Advance the read pointer if it's before the new mark */
 	tuplestore_select_read_pointer(winstate->buffer, winobj->readptr);
-	if (markpos > winobj->seekpos)
-	{
-		tuplestore_skiptuples(winstate->buffer,
-							  markpos - winobj->seekpos,
-							  true);
-		winobj->seekpos = markpos;
-	}
+	if (tuplestore_tell(winstate->buffer) < target &&
+		!tuplestore_seek(winstate->buffer, target))
+		elog(ERROR, "unexpected end of tuplestore");
 }
 
 /*
