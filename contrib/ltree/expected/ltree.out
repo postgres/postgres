@@ -3637,6 +3637,12 @@ SELECT * FROM ltreetest WHERE t ~ '23.*.2' order by t asc;
  23.20.12.16.15.2
 (1 row)
 
+SELECT * FROM ltreetest WHERE t ~ '18.7.77{0,1}.3.*' order by t asc;
+              t               
+------------------------------
+ 18.7.3.17.13.5.31.6.31.25.29
+(1 row)
+
 SELECT * FROM ltreetest WHERE t ? '{23.*.1,23.*.2}' order by t asc;
              t             
 ---------------------------
@@ -7857,6 +7863,12 @@ SELECT * FROM ltreetest WHERE t ~ '23.*.2' order by t asc;
  23.20.12.16.15.2
 (1 row)
 
+SELECT * FROM ltreetest WHERE t ~ '18.7.77{0,1}.3.*' order by t asc;
+              t               
+------------------------------
+ 18.7.3.17.13.5.31.6.31.25.29
+(1 row)
+
 SELECT * FROM ltreetest WHERE t ? '{23.*.1,23.*.2}' order by t asc;
              t             
 ---------------------------
@@ -8062,6 +8074,12 @@ SELECT count(*) FROM _ltreetest WHERE t ~ '23.*.2' ;
      5
 (1 row)
 
+SELECT count(*) FROM _ltreetest WHERE t ~ '23.77{0,1}.20.*.2';
+ count 
+-------
+     5
+(1 row)
+
 SELECT count(*) FROM _ltreetest WHERE t ? '{23.*.1,23.*.2}' ;
  count 
 -------
@@ -8113,6 +8131,12 @@ SELECT count(*) FROM _ltreetest WHERE t ~ '23.*.1' ;
 (1 row)
 
 SELECT count(*) FROM _ltreetest WHERE t ~ '23.*.2' ;
+ count 
+-------
+     5
+(1 row)
+
+SELECT count(*) FROM _ltreetest WHERE t ~ '23.77{0,1}.20.*.2';
  count 
 -------
      5
