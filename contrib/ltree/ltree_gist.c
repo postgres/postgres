@@ -487,7 +487,9 @@ gist_qe(ltree_gist *key, lquery *query, int siglen)
 
 	while (qlen > 0)
 	{
-		if (curq->numvar && LQL_CANLOOKSIGN(curq))
+		/* A level that can match zero times need not appear in the signature */
+		if (curq->numvar && LQL_CANLOOKSIGN(curq) &&
+			!((curq->flag & LQL_COUNT) && curq->low == 0))
 		{
 			bool		isexist = false;
 			int			vlen = curq->numvar;
