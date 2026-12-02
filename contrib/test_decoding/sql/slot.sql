@@ -110,6 +110,9 @@ ORDER BY o.slot_name, c.slot_name;
 -- released even when raise error during creating the target slot.
 SELECT 'copy' FROM pg_copy_logical_replication_slot('orig_slot1', 'failed'); -- error
 
+-- Cannot copy a logical slot to itself
+SELECT 'copy' FROM pg_copy_logical_replication_slot('orig_slot1', 'orig_slot1'); -- error
+
 -- temporary slots were dropped automatically
 SELECT pg_drop_replication_slot('orig_slot1');
 SELECT pg_drop_replication_slot('copied_slot1_no_change');
@@ -155,6 +158,9 @@ SELECT 'copy' FROM pg_copy_logical_replication_slot('orig_slot1', 'failed'); -- 
 
 -- Cannot copy a physical slot that doesn't reserve WAL
 SELECT 'copy' FROM pg_copy_physical_replication_slot('orig_slot2', 'failed'); -- error
+
+-- Cannot copy a physical slot to itself
+SELECT 'copy' FROM pg_copy_physical_replication_slot('orig_slot1', 'orig_slot1'); -- error
 
 -- temporary slots were dropped automatically
 SELECT pg_drop_replication_slot('orig_slot1');
