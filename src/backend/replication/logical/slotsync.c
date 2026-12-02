@@ -1273,10 +1273,20 @@ CheckAndGetDbnameFromConninfo(void)
 bool
 ValidateSlotSyncParams(int elevel)
 {
+	bool		logical_decoding_enabled;
+
 	/*
 	 * Logical slot sync/creation requires logical decoding to be enabled.
+	 *
+	 * The postmaster cannot acquire locks, so read the flag without the lock.
+	 * The answer can go stale right after the read anyway.
 	 */
-	if (!IsLogicalDecodingEnabled())
+	if (IsPostmasterEnvironment && !IsUnderPostmaster)
+		logical_decoding_enabled = IsLogicalDecodingEnabledNoLock();
+	else
+		logical_decoding_enabled = IsLogicalDecodingEnabled();
+
+	if (!logical_decoding_enabled)
 	{
 		ereport(elevel,
 				errcode(ERRCODE_INVALID_PARAMETER_VALUE),
