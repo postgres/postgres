@@ -133,6 +133,14 @@ SELECT *
 FROM dblink('SELECT * FROM foo') AS t(a int, b text, c text[])
 WHERE t.a > 7;
 
+-- COPY to/from the client is not supported.
+SELECT *
+FROM dblink(connection_parameters(), 'COPY foo TO STDOUT')
+	AS t(a int, b text, c text[]);
+SELECT *
+FROM dblink(connection_parameters(), 'COPY foo FROM STDIN')
+	AS t(a int, b text, c text[]);
+
 -- The first-level connection's backend will crash on exit given OpenLDAP
 -- [2.4.24, 2.4.31].  We won't see evidence of any crash until the victim
 -- process terminates and the postmaster responds.  If process termination
