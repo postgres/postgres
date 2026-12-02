@@ -1386,19 +1386,20 @@ LogStandbySnapshot(void)
 
 	recptr = LogCurrentRunningXacts(running);
 
-	/*
-	 * If xlog_logical_info was false, logical decoding cannot have been
-	 * enabled since we checked it, as we haven't processed interrupts since
-	 * then.
-	 */
-	Assert(xlog_logical_info || !IsLogicalDecodingEnabled());
-
 	/* Release lock if we kept it longer ... */
 	if (xlog_logical_info)
 		LWLockRelease(ProcArrayLock);
 
 	/* GetRunningTransactionData() acquired XidGenLock, we must release it */
 	LWLockRelease(XidGenLock);
+
+	/*
+	 * If xlog_logical_info was false, logical decoding cannot have been
+	 * enabled since we checked it, as we haven't processed interrupts since
+	 * then. This must be checked after releasing XidGenLock to avoid
+	 * deadlocks.
+	 */
+	Assert(xlog_logical_info || !IsLogicalDecodingEnabled());
 
 	return recptr;
 }
