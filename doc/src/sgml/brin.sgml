@@ -842,23 +842,7 @@ LOG:  request for BRIN range summarization for index "brin_wi_idx" page 128 was 
      <para>
       Returns internal information about the indexed columns' summary data.
       The return value must point to a palloc'd <structname>BrinOpcInfo</structname>,
-      which has this definition:
-<programlisting>
-typedef struct BrinOpcInfo
-{
-    /* Number of columns stored in an index column of this opclass */
-    uint16      oi_nstored;
-
-    /* Regular processing of NULLs in BrinValues? */
-    bool        oi_regular_nulls;
-
-    /* Opaque pointer for the opclass' private use */
-    void       *oi_opaque;
-
-    /* Type cache entries of the stored columns */
-    TypeCacheEntry *oi_typcache[FLEXIBLE_ARRAY_MEMBER];
-} BrinOpcInfo;
-</programlisting>
+      which is defined in <filename>src/include/access/brin_internal.h</filename>.
       <structname>BrinOpcInfo</structname>.<structfield>oi_opaque</structfield> can be used by the
       operator class routines to pass information between support functions
       during an index scan.
