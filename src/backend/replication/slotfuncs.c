@@ -707,9 +707,9 @@ copy_replication_slot(FunctionCallInfo fcinfo, bool logical_slot)
 		ereport(ERROR,
 				(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
 				 src_islogical ?
-				 errmsg("cannot copy physical replication slot \"%s\" as a logical replication slot",
-						NameStr(*src_name)) :
 				 errmsg("cannot copy logical replication slot \"%s\" as a physical replication slot",
+						NameStr(*src_name)) :
+				 errmsg("cannot copy physical replication slot \"%s\" as a logical replication slot",
 						NameStr(*src_name))));
 
 	/* Copying non-reserved slot doesn't make sense */
