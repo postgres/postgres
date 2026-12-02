@@ -4967,9 +4967,7 @@ ExecInitModifyTable(ModifyTable *node, EState *estate, int eflags)
 	 * partitioned table, ExecInitPartitionInfo() needs a ResultRelInfo struct
 	 * as a reference for building the ResultRelInfo of the target partition.
 	 * In either case, it doesn't matter which result relation is kept, so we
-	 * just keep the first one, if all others have been pruned.  See also,
-	 * ExecDoInitialPruning(), which ensures that this first result relation
-	 * has been locked.
+	 * just keep the first one, if all others have been pruned.
 	 */
 	i = 0;
 	foreach(l, node->resultRelations)
