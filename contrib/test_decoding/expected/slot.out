@@ -286,7 +286,7 @@ ORDER BY o.slot_name, c.slot_name;
 
 -- Cannot copy a logical slot to a physical slot
 SELECT 'copy' FROM pg_copy_physical_replication_slot('orig_slot2', 'failed'); -- error
-ERROR:  cannot copy physical replication slot "orig_slot2" as a logical replication slot
+ERROR:  cannot copy logical replication slot "orig_slot2" as a physical replication slot
 -- temporary slots were dropped automatically
 SELECT pg_drop_replication_slot('copied_slot2_change_plugin_temp');
  pg_drop_replication_slot 
@@ -334,7 +334,7 @@ SELECT slot_name, slot_type, temporary FROM pg_replication_slots;
 
 -- Cannot copy a physical slot to a logical slot
 SELECT 'copy' FROM pg_copy_logical_replication_slot('orig_slot1', 'failed'); -- error
-ERROR:  cannot copy logical replication slot "orig_slot1" as a physical replication slot
+ERROR:  cannot copy physical replication slot "orig_slot1" as a logical replication slot
 -- Cannot copy a physical slot that doesn't reserve WAL
 SELECT 'copy' FROM pg_copy_physical_replication_slot('orig_slot2', 'failed'); -- error
 ERROR:  cannot copy a replication slot that doesn't reserve WAL
