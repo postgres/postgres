@@ -14,6 +14,12 @@
 #
 # $ git log --pretty=format:"%H # %cd%n# %s" $PGINDENTGITHASH -1 --date=iso
 
+bc192c898b21e7479d51f7537e8f407672dfbe20 # 2026-11-11 16:32:33 +0900
+# Fix indentation in 0b355d4277e
+
+46ed1b831fa1e2ebb95f52c939577db560c0d3a6 # 2026-11-06 12:57:31 +0900
+# Fix indentation in 69b20fdd20d.
+
 cab16d214bc5b70dd3514c5631ffa1f0acb3fed3 # 2026-10-29 17:46:24 -0400
 # Fix poorly-formatted comment.
 
