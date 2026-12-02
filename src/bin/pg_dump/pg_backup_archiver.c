@@ -3107,10 +3107,14 @@ _tocEntryRequired(TocEntry *te, teSection curSection, ArchiveHandle *AH)
 			return 0;
 	}
 
-	/* If it's a subscription, maybe ignore it */
+	/*
+	 * If it's a subscription, or a conflict log table that belongs to one,
+	 * maybe ignore it.
+	 */
 	if (ropt->no_subscriptions &&
 		(strcmp(te->desc, "SUBSCRIPTION") == 0 ||
-		 strcmp(te->desc, "SUBSCRIPTION TABLE") == 0))
+		 strcmp(te->desc, "SUBSCRIPTION TABLE") == 0 ||
+		 (te->namespace && strcmp(te->namespace, "pg_conflict") == 0)))
 		return 0;
 
 	/* Ignore it if section is not to be dumped/restored */

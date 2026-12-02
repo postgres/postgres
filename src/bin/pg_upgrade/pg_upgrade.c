@@ -35,6 +35,10 @@
  *
  *	We control all assignments of pg_database.oid because we want the directory
  *	names to match between the old and new cluster.
+ *
+ *	We control assignment of pg_subscription.oid so that it matches between
+ *	the old and new cluster, as CreateSubscription() finds the restored
+ *	conflict log table by its name, which contains the subscription oid.
  */
 
 
