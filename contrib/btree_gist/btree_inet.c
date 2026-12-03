@@ -129,11 +129,27 @@ gbt_inet_consistent(PG_FUNCTION_ARGS)
 	double		query;
 	bool		failure = false;
 
-	query = convert_network_to_scalar(dquery, INETOID, &failure);
-	Assert(!failure);
-
 	/* All cases served by this function are inexact */
 	*recheck = true;
+
+	/*
+	 * Because we compress stored index entries, two inet values that are
+	 * different according to network_cmp() may have equal index entries.  So
+	 * we need to weaken < to <= etc while searching the index.
+	 */
+	if (strategy == BTLessStrategyNumber)
+		strategy = BTLessEqualStrategyNumber;
+	else if (strategy == BTGreaterStrategyNumber)
+		strategy = BTGreaterEqualStrategyNumber;
+	else if (strategy == BtreeGistNotEqualStrategyNumber)
+		PG_RETURN_BOOL(true);
+
+	/*
+	 * XXX convert_network_to_scalar does not preserve network_cmp's ordering
+	 * reliably, so this is wrong...
+	 */
+	query = convert_network_to_scalar(dquery, INETOID, &failure);
+	Assert(!failure);
 
 	key.lower = (GBT_NUMKEY *) &kkk->lower;
 	key.upper = (GBT_NUMKEY *) &kkk->upper;
