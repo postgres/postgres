@@ -22,6 +22,7 @@
 
 #include "access/genam.h"
 #include "access/htup_details.h"
+#include "access/relscan.h"
 #include "access/table.h"
 #include "access/transam.h"
 #include "catalog/catalog.h"
@@ -516,6 +517,11 @@ IsPinnedObject(Oid classId, Oid objectId)
  * recently-deleted row is live.  The risk is far higher when selecting TOAST
  * OIDs, because SnapshotToast considers dead rows as active indefinitely.)
  *
+ * For the same reason, the scan must check index entries marked as LP_DEAD,
+ * as their heap tuples may not have been pruned yet.  Other scans may still
+ * find these tuples, as LP_DEAD marks are not WAL-logged and are ignored
+ * during recovery.
+ *
  * Note that we are effectively assuming that the table has a relatively small
  * number of entries (much less than 2^32) and there aren't very long runs of
  * consecutive existing OIDs.  This is a mostly reasonable assumption for
@@ -563,6 +569,10 @@ GetNewOidWithIndex(Relation relation, Oid indexId, AttrNumber oidcolumn)
 		/* see notes above about using SnapshotAny */
 		scan = systable_beginscan(relation, indexId, true,
 								  SnapshotAny, 1, &key);
+
+		/* see notes above about LP_DEAD */
+		if (scan->iscan)
+			scan->iscan->ignore_killed_tuples = false;
 
 		collides = HeapTupleIsValid(systable_getnext(scan));
 
