@@ -2611,8 +2611,6 @@ brin_minmax_multi_consistent(PG_FUNCTION_ARGS)
 	int			rangeno;
 	int			i;
 
-	attno = column->bv_attno;
-
 	serialized = (SerializedRanges *) PG_DETOAST_DATUM(column->bv_values[0]);
 	ranges = brin_range_deserialize(serialized->maxvalues, serialized);
 
