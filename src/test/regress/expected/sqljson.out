@@ -234,6 +234,12 @@ SELECT JSON_SERIALIZE(JSON('{ "a" : 1 } '));
  { "a" : 1 } 
 (1 row)
 
+SELECT JSON_SERIALIZE('{ "a" : 1 } '::jsonb);
+ json_serialize 
+----------------
+ {"a": 1}
+(1 row)
+
 SELECT JSON_SERIALIZE('{ "a" : 1 } ');
  json_serialize 
 ----------------
