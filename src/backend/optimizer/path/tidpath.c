@@ -460,6 +460,10 @@ BuildParameterizedTidPaths(PlannerInfo *root, RelOptInfo *rel, List *clauses)
 		if (!join_clause_is_movable_to(rinfo, rel))
 			continue;
 
+		/* Put our rel's CTID on the left, as is done for index quals */
+		if (!bms_is_member(rel->relid, rinfo->left_relids))
+			rinfo = commute_restrictinfo(rinfo, TIDEqualOperator);
+
 		/* OK, make list of clauses for this path */
 		tidquals = list_make1(rinfo);
 

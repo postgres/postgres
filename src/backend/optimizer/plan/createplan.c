@@ -3457,8 +3457,8 @@ create_tidscan_plan(PlannerInfo *root, TidPath *best_path,
 	 * still in RestrictInfo form, and drop any that are redundant with the
 	 * tidqual.
 	 *
-	 * In normal cases simple pointer equality checks will be enough to spot
-	 * duplicate RestrictInfos, so we try that first.
+	 * In normal cases matching rinfo_serial will be enough to spot duplicate
+	 * RestrictInfos, including commuted copies, so we try that first.
 	 *
 	 * Another common case is that a scan_clauses entry is generated from the
 	 * same EquivalenceClass as some tidqual, and is therefore redundant with
@@ -3469,6 +3469,7 @@ create_tidscan_plan(PlannerInfo *root, TidPath *best_path,
 	 */
 	if (list_length(tidquals) == 1)
 	{
+		RestrictInfo *tidqual = linitial_node(RestrictInfo, tidquals);
 		List	   *qpqual = NIL;
 		ListCell   *l;
 
@@ -3478,7 +3479,7 @@ create_tidscan_plan(PlannerInfo *root, TidPath *best_path,
 
 			if (rinfo->pseudoconstant)
 				continue;		/* we may drop pseudoconstants here */
-			if (list_member_ptr(tidquals, rinfo))
+			if (rinfo->rinfo_serial == tidqual->rinfo_serial)
 				continue;		/* simple duplicate */
 			if (is_redundant_derived_clause(rinfo, tidquals))
 				continue;		/* derived from same EquivalenceClass */
