@@ -95,10 +95,18 @@ typedef void (*LogicalDecodeMessageCB) (struct LogicalDecodingContext *ctx,
 										const char *message);
 
 /*
- * Filter changes by origin.
+ * Filter changes by origin.  Return true to skip changes with the given origin,
+ * false to process them.
  */
 typedef bool (*LogicalDecodeFilterByOriginCB) (struct LogicalDecodingContext *ctx,
 											   ReplOriginId origin_id);
+
+/*
+ * Filter changes by relation file locator.  Return true to skip changes to the
+ * given relation, false to process them.
+ */
+typedef bool (*LogicalDecodeFilterByRelFileLocatorCB) (struct LogicalDecodingContext *ctx,
+													   RelFileLocator rlocator);
 
 /*
  * Called to shutdown an output plugin.
@@ -228,6 +236,7 @@ typedef struct OutputPluginCallbacks
 	LogicalDecodeCommitCB commit_cb;
 	LogicalDecodeMessageCB message_cb;
 	LogicalDecodeFilterByOriginCB filter_by_origin_cb;
+	LogicalDecodeFilterByRelFileLocatorCB filter_by_rlocator_cb;
 	LogicalDecodeShutdownCB shutdown_cb;
 
 	/* streaming of changes at prepare time */

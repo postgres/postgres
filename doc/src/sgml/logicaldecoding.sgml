@@ -808,6 +808,7 @@ typedef struct OutputPluginCallbacks
     LogicalDecodeCommitCB commit_cb;
     LogicalDecodeMessageCB message_cb;
     LogicalDecodeFilterByOriginCB filter_by_origin_cb;
+    LogicalDecodeFilterByRelFileLocatorCB filter_by_rlocator_cb;
     LogicalDecodeShutdownCB shutdown_cb;
     LogicalDecodeFilterPrepareCB filter_prepare_cb;
     LogicalDecodeBeginPrepareCB begin_prepare_cb;
@@ -830,7 +831,8 @@ typedef void (*LogicalOutputPluginInit) (struct OutputPluginCallbacks *cb);
      and <function>commit_cb</function> callbacks are required,
      while <function>startup_cb</function>, <function>truncate_cb</function>,
      <function>message_cb</function>, <function>filter_by_origin_cb</function>,
-     and <function>shutdown_cb</function> are optional.
+     <function>filter_by_rlocator_cb</function> and <function>shutdown_cb</function>
+     are optional.
      If <function>truncate_cb</function> is not set but a
      <command>TRUNCATE</command> is to be decoded, the action will be ignored.
     </para>
@@ -1118,6 +1120,41 @@ typedef bool (*LogicalDecodeFilterByOriginCB) (struct LogicalDecodingContext *ct
        more efficient.
      </para>
      </sect3>
+
+     <sect3 id="logicaldecoding-output-plugin-filter-rlocator">
+     <title>Relation Locator Filter Callback</title>
+
+     <para>
+      The optional <function>filter_by_rlocator_cb</function> callback is
+      called to determine whether a data change performed on a table whose
+      locator (filenode) equals <parameter>rlocator</parameter> can be skipped
+      because the output plugin is not interested in it.
+<programlisting>
+typedef bool (*LogicalDecodeFilterByRelFileLocatorCB) (struct LogicalDecodingContext *ctx,
+                                                       RelFileLocator rlocator);
+</programlisting>
+      The <parameter>ctx</parameter> parameter has the same content as for
+      the other callbacks; no information other than the file locator is available.
+      To signal that changes referring to the relation whose file locator is
+      <parameter>rlocator</parameter> are irrelevant, return true; they will then
+      be filtered away. Return false otherwise.
+      The other callbacks (including the <function>filter_by_origin_cb</function>)
+      will not be called for changes that have been filtered away.
+      Only changes that insert, update or delete rows are passed to this
+      filter; other changes, such as <command>TRUNCATE</command>, are not.
+      Since the callback is invoked for every such change in the database,
+      including those on system catalogs, it should be cheap.
+     </para>
+     <para>
+      To allow reconstruction of out-of-line values, the filter must also
+      retain changes for the TOAST relation of each retained table.
+     </para>
+     <para>
+      This can be used by decoders that are interested in only one relation or
+      a small set of them, as does the <command>REPACK</command> command with
+      the <literal>CONCURRENTLY</literal> option.
+     </para>
+    </sect3>
 
     <sect3 id="logicaldecoding-output-plugin-message">
      <title>Generic Message Callback</title>
