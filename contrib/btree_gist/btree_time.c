@@ -246,6 +246,19 @@ gbt_timetz_consistent(PG_FUNCTION_ARGS)
 	/* All cases served by this function are inexact */
 	*recheck = true;
 
+	/*
+	 * Because we compress stored index entries into time+zone only, two
+	 * timetz values that are different according to timetz_cmp() may have
+	 * equal index entries.  So we need to weaken < to <= etc while searching
+	 * the index.
+	 */
+	if (strategy == BTLessStrategyNumber)
+		strategy = BTLessEqualStrategyNumber;
+	else if (strategy == BTGreaterStrategyNumber)
+		strategy = BTGreaterEqualStrategyNumber;
+	else if (strategy == BtreeGistNotEqualStrategyNumber)
+		PG_RETURN_BOOL(true);
+
 	qqq = query->time + (query->zone * INT64CONST(1000000));
 
 	key.lower = (GBT_NUMKEY *) &kkk->lower;
