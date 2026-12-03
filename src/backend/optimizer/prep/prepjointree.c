@@ -328,18 +328,32 @@ transform_MERGE_to_join(Query *parse)
 	 * Find all relations nullable by the join.  If that includes the source
 	 * relation, and it is itself a join, we must include all relations under
 	 * it, since there may be Vars above the new join referring to relations
-	 * under the source join.  That cannot happen for the target relation,
-	 * even if it's an expanded view subquery.
+	 * under the source join.  If the target relation is a trigger-updatable
+	 * view, we pull data from the expanded view subquery (identified by
+	 * parse->mergeTargetRelation), so it must be included if it's on the
+	 * nullable side of the join (but we don't need to include relations under
+	 * it, since the query cannot reference them directly).  If
+	 * parse->mergeTargetRelation == parse->resultRelation, we have a regular
+	 * target table, whose attributes are not read from the join.
+	 *
+	 * Note: for a trigger-updatable view, this causes Vars in MERGE actions
+	 * to be marked, but not target Vars in the RETURNING list --- see
+	 * ApplyRetrieveRule(), which points the latter at parse->resultRelation
+	 * (the unmodified copy of the target RTE, whose values are supplied by
+	 * ModifyTable, not read from the join), while leaving the former to refer
+	 * to the expanded view subquery (parse->mergeTargetRelation).
 	 */
 	if (jointype == JOIN_LEFT)
 		nullable_relids = get_relids_in_jointree(source, true, true);
-	else if (jointype == JOIN_RIGHT)
+	else if (jointype == JOIN_RIGHT &&
+			 parse->mergeTargetRelation != parse->resultRelation)
 		nullable_relids = bms_make_singleton(parse->mergeTargetRelation);
 	else if (jointype == JOIN_FULL)
 	{
 		nullable_relids = get_relids_in_jointree(source, true, true);
-		nullable_relids = bms_add_member(nullable_relids,
-										 parse->mergeTargetRelation);
+		if (parse->mergeTargetRelation != parse->resultRelation)
+			nullable_relids = bms_add_member(nullable_relids,
+											 parse->mergeTargetRelation);
 	}
 	else
 		nullable_relids = NULL;

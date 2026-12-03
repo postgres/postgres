@@ -1923,6 +1923,41 @@ WHEN MATCHED AND c.oid = 'pg_depend'::regclass THEN
 	UPDATE SET reltuples = reltuples - 1
 RETURNING c.oid;
 
+-- Check OLD and NEW virtual columns in MERGE RETURNING
+CREATE TABLE merge_virtual (id int PRIMARY KEY, a int,
+  g int GENERATED ALWAYS AS (coalesce(a, 999)) VIRTUAL,
+  c int GENERATED ALWAYS AS (42) VIRTUAL);
+INSERT INTO merge_virtual (id, a) VALUES (1, 10), (2, 20), (3, 30), (4, 40);
+
+BEGIN;
+WITH m AS (
+  MERGE INTO merge_virtual t
+    USING (VALUES (1, 100), (2, 200), (5, 500)) AS s(id, a) ON t.id = s.id
+    WHEN MATCHED AND s.id = 1 THEN UPDATE SET a = s.a
+    WHEN MATCHED AND t.c = 42 THEN DELETE
+    WHEN NOT MATCHED BY TARGET THEN INSERT (id, a) VALUES (s.id, s.a)
+    RETURNING WITH (OLD AS o, NEW AS n)
+              coalesce(n.id, o.id) AS id, merge_action() AS action,
+              o.g AS old_g, n.g AS new_g, o.c AS old_c, n.c AS new_c, o, n
+)
+SELECT * FROM m ORDER BY id;
+ROLLBACK;
+
+WITH m AS (
+  MERGE INTO merge_virtual t
+    USING (VALUES (1, 100), (2, 200), (5, 500)) AS s(id, a) ON t.id = s.id
+    WHEN MATCHED AND s.id = 1 THEN UPDATE SET a = s.a
+    WHEN MATCHED AND t.c = 42 THEN DELETE
+    WHEN NOT MATCHED BY TARGET THEN INSERT (id, a) VALUES (s.id, s.a)
+    WHEN NOT MATCHED BY SOURCE AND t.g = 30 THEN UPDATE SET a = t.c + t.g
+    WHEN NOT MATCHED BY SOURCE AND t.c = 42 THEN DELETE
+    RETURNING WITH (OLD AS o, NEW AS n)
+              coalesce(n.id, o.id) AS id, merge_action() AS action,
+              o.g AS old_g, n.g AS new_g, o.c AS old_c, n.c AS new_c, o, n
+)
+SELECT * FROM m ORDER BY id;
+DROP TABLE merge_virtual;
+
 DROP TABLE target, target2;
 DROP TABLE source, source2;
 DROP FUNCTION merge_trigfunc();
