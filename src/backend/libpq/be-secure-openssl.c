@@ -2160,7 +2160,7 @@ initialize_dh(SSL_CTX *context, bool isServerStart)
 static bool
 initialize_groups(SSL_CTX *context, bool isServerStart)
 {
-	if (SSL_CTX_set1_groups_list(context, SSLECDHCurve) != 1)
+	if (SSL_CTX_set1_groups_list(context, SSLNamedGroups) != 1)
 	{
 		/*
 		 * OpenSSL 3.3.0 introduced proper error messages for group parsing
