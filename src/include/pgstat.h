@@ -252,6 +252,9 @@ typedef struct PgStat_TableXactStatus
 	PgStat_Counter tuples_inserted; /* tuples inserted in (sub)xact */
 	PgStat_Counter tuples_updated;	/* tuples updated in (sub)xact */
 	PgStat_Counter tuples_deleted;	/* tuples deleted in (sub)xact */
+	PgStat_Counter tuples_hot_updated;	/* tuples HOT updated in (sub)xact */
+	PgStat_Counter tuples_newpage_updated;	/* tuples updated to a new page in
+											 * (sub)xact */
 	bool		truncdropped;	/* relation truncated/dropped in this
 								 * (sub)xact */
 	/* tuples i/u/d prior to truncate/drop */

@@ -460,12 +460,14 @@ pgstat_count_heap_update(Relation rel, bool hot, bool newpage)
 
 		/*
 		 * tuples_hot_updated and tuples_newpage_updated counters are
-		 * nontransactional, so just advance them
+		 * nontransactional, but keep them with tuples_updated until the
+		 * (sub)transaction ends, so a flush does not publish them ahead of
+		 * it.
 		 */
 		if (hot)
-			pgstat_info->tab.counts_xact.tuples_hot_updated++;
+			pgstat_info->tab.trans->tuples_hot_updated++;
 		else if (newpage)
-			pgstat_info->tab.counts_xact.tuples_newpage_updated++;
+			pgstat_info->tab.trans->tuples_newpage_updated++;
 	}
 }
 
@@ -610,6 +612,10 @@ find_relstat_entry_kind(PgStat_Kind kind, Oid rel_id)
 		relstatus->tab.counts_xact.tuples_inserted += trans->tuples_inserted;
 		relstatus->tab.counts_xact.tuples_updated += trans->tuples_updated;
 		relstatus->tab.counts_xact.tuples_deleted += trans->tuples_deleted;
+		relstatus->tab.counts_xact.tuples_hot_updated +=
+			trans->tuples_hot_updated;
+		relstatus->tab.counts_xact.tuples_newpage_updated +=
+			trans->tuples_newpage_updated;
 	}
 
 	return relstatus;
@@ -643,6 +649,10 @@ AtEOXact_PgStat_Relations(PgStat_SubXactStatus *xact_state, bool isCommit)
 		relstat->tab.counts_xact.tuples_inserted += trans->tuples_inserted;
 		relstat->tab.counts_xact.tuples_updated += trans->tuples_updated;
 		relstat->tab.counts_xact.tuples_deleted += trans->tuples_deleted;
+		relstat->tab.counts_xact.tuples_hot_updated +=
+			trans->tuples_hot_updated;
+		relstat->tab.counts_xact.tuples_newpage_updated +=
+			trans->tuples_newpage_updated;
 		if (isCommit)
 		{
 			relstat->tab.truncdropped = trans->truncdropped;
@@ -715,6 +725,10 @@ AtEOSubXact_PgStat_Relations(PgStat_SubXactStatus *xact_state, bool isCommit, in
 					trans->upper->tuples_updated += trans->tuples_updated;
 					trans->upper->tuples_deleted += trans->tuples_deleted;
 				}
+				/* truncate/drop does not reset these */
+				trans->upper->tuples_hot_updated += trans->tuples_hot_updated;
+				trans->upper->tuples_newpage_updated +=
+					trans->tuples_newpage_updated;
 				relstat->tab.trans = trans->upper;
 				pfree(trans);
 			}
@@ -749,6 +763,10 @@ AtEOSubXact_PgStat_Relations(PgStat_SubXactStatus *xact_state, bool isCommit, in
 			relstat->tab.counts_xact.tuples_inserted += trans->tuples_inserted;
 			relstat->tab.counts_xact.tuples_updated += trans->tuples_updated;
 			relstat->tab.counts_xact.tuples_deleted += trans->tuples_deleted;
+			relstat->tab.counts_xact.tuples_hot_updated +=
+				trans->tuples_hot_updated;
+			relstat->tab.counts_xact.tuples_newpage_updated +=
+				trans->tuples_newpage_updated;
 			/* inserted tuples are dead, deleted tuples are unaffected */
 			relstat->tab.counts_xact.delta_dead_tuples +=
 				trans->tuples_inserted + trans->tuples_updated;
@@ -798,6 +816,9 @@ AtPrepare_PgStat_Relations(PgStat_SubXactStatus *xact_state)
  * reported to the stats system immediately, while the effects on live and
  * dead tuple counts are preserved in the 2PC state file.
  *
+ * HOT and new-page update counts are not saved in the 2PC state file, so
+ * add them to this backend's pending entry, to be reported from there.
+ *
  * Note: AtEOXact_PgStat_Relations is not called during PREPARE.
  */
 void
@@ -810,6 +831,10 @@ PostPrepare_PgStat_Relations(PgStat_SubXactStatus *xact_state)
 		PgStat_RelationStatus *relstat;
 
 		relstat = trans->parent;
+		relstat->tab.counts_xact.tuples_hot_updated +=
+			trans->tuples_hot_updated;
+		relstat->tab.counts_xact.tuples_newpage_updated +=
+			trans->tuples_newpage_updated;
 		relstat->tab.trans = NULL;
 	}
 }
