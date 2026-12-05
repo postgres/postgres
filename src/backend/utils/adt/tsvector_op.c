@@ -1563,7 +1563,8 @@ TS_phrase_output(ExecPhraseData *data,
 						palloc(max_npos * sizeof(WordEntryPos));
 					data->allocated = true;
 				}
-				data->pos[data->npos++] = output_pos;
+				/* Must clamp the possibly-offset position */
+				data->pos[data->npos++] = LIMITPOS(output_pos);
 			}
 			else
 			{
