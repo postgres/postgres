@@ -188,6 +188,11 @@ select strip(to_tsvector('simple', 'x y q y')) @@ '!(x <2> y)' AS "true";
 select to_tsvector('simple', 'x y q y') @@ '!foo' AS "true";
 select to_tsvector('simple', '') @@ '!foo' AS "true";
 
+-- phrase positions must not wrap around past the position limit (16383)
+SELECT 'b:16383 c:1 d:4 e:2'::tsvector @@ '(b & !(c <2> d)) <-> e'::tsquery AS "false";
+SELECT 'a:16383 c:1'::tsvector @@ '(a <-> !b) <-> c'::tsquery AS "false";
+SELECT 'a:16383 b:1 c:2 d:1'::tsvector @@ '(!(b <-> c) & a) <-> d'::tsquery AS "false";
+
 --ranking
 SELECT ts_rank(' a:1 s:2C d g'::tsvector, 'a | s');
 SELECT ts_rank(' a:1 sa:2C d g'::tsvector, 'a | s');
