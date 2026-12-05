@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 210" width="610" height="210" shape-rendering="geometricPrecision" version="1.0">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 434" width="830" height="434" shape-rendering="geometricPrecision" version="1.0">
   <defs>
     <filter id="f2" x="0" y="0" width="200%" height="200%">
       <feOffset result="offOut" in="SourceGraphic" dx="5" dy="5"/>
@@ -8,13 +8,26 @@
     </filter>
   </defs>
   <g stroke-width="1" stroke-linecap="square" stroke-linejoin="round">
-    <rect x="0" y="0" width="610" height="210" style="fill: #ffffff"/>
-    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M25.0 35.0 L25.0 175.0 L585.0 175.0 L585.0 35.0 z"/>
-    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M305.0 175.0 L485.0 175.0 L485.0 147.0 L305.0 147.0 z"/>
+    <rect x="0" y="0" width="830" height="434" style="fill: #ffffff"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-dasharray="5.000000,5.000000" stroke-miterlimit="0" stroke-linecap="butt" stroke-linejoin="round" fill="white" d="M25.0 35.0 L25.0 175.0 L195.0 175.0 L195.0 203.0 L85.0 203.0 L85.0 315.0 L25.0 315.0 L25.0 385.0 L805.0 385.0 L805.0 315.0 L325.0 315.0 L325.0 273.0 L765.0 273.0 L765.0 203.0 L305.0 203.0 L305.0 175.0 L805.0 175.0 L805.0 35.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-dasharray="5.000000,5.000000" stroke-miterlimit="0" stroke-linecap="butt" stroke-linejoin="round" fill="white" d="M85.0 273.0 L85.0 315.0 L25.0 315.0 L25.0 343.0 L805.0 343.0 L805.0 315.0 L325.0 315.0 L325.0 273.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-dasharray="5.000000,5.000000" stroke-miterlimit="0" stroke-linecap="butt" stroke-linejoin="round" fill="white" d="M195.0 203.0 L195.0 175.0 L305.0 175.0 L305.0 203.0 L765.0 203.0 L765.0 231.0 L85.0 231.0 L85.0 203.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M305.0 175.0 L705.0 175.0 L705.0 147.0 L305.0 147.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M325.0 231.0 L325.0 273.0 L85.0 273.0 L85.0 231.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M625.0 231.0 L625.0 273.0 L465.0 273.0 L465.0 231.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M325.0 231.0 L325.0 273.0 L465.0 273.0 L465.0 231.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M765.0 231.0 L765.0 273.0 L625.0 273.0 L625.0 231.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M585.0 343.0 L585.0 385.0 L445.0 385.0 L445.0 343.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M335.0 343.0 L335.0 385.0 L205.0 385.0 L205.0 343.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M585.0 343.0 L585.0 385.0 L715.0 385.0 L715.0 343.0 z"/>
     <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M25.0 35.0 L25.0 63.0 L195.0 63.0 L195.0 35.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M445.0 343.0 L445.0 385.0 L335.0 385.0 L335.0 343.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M115.0 343.0 L115.0 385.0 L25.0 385.0 L25.0 343.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M115.0 343.0 L115.0 385.0 L205.0 385.0 L205.0 343.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M805.0 343.0 L715.0 343.0 L715.0 385.0 L805.0 385.0 z"/>
     <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M305.0 147.0 L305.0 175.0 L195.0 175.0 L195.0 147.0 z"/>
     <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M325.0 63.0 L325.0 91.0 L265.0 91.0 L265.0 105.0 L235.0 105.0 L235.0 63.0 z"/>
-    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M585.0 147.0 L585.0 175.0 L485.0 175.0 L485.0 147.0 z"/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M805.0 147.0 L805.0 175.0 L705.0 175.0 L705.0 147.0 z"/>
     <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M195.0 35.0 L285.0 35.0 L285.0 63.0 L195.0 63.0 z"/>
     <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="white" d="M375.0 35.0 L375.0 63.0 L285.0 63.0 L285.0 35.0 z"/>
     <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M335.0 133.0 L335.0 105.0 L265.0 105.0 "/>
@@ -22,14 +35,41 @@
     <path stroke="none" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="#000000" d="M260.0 126.0 L265.0 140.0 L270.0 126.0 z"/>
     <path stroke="none" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="#000000" d="M330.0 126.0 L335.0 140.0 L340.0 126.0 z"/>
     <path stroke="none" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="#000000" d="M140.0 154.0 L130.0 161.0 L140.0 168.0 z"/>
+    <path stroke="none" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="#000000" d="M625.0 280.0 L620.0 294.0 L630.0 294.0 z"/>
     <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M265.0 105.0 L265.0 133.0 "/>
+    <path stroke="#000000" stroke-width="1.000000" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M645.0 301.0 L635.0 301.0 "/>
     <path stroke="#000000" stroke-width="1.000000" stroke-dasharray="5.000000,5.000000" stroke-miterlimit="0" stroke-linecap="butt" stroke-linejoin="round" fill="white" d="M375.0 49.0 L475.0 49.0 "/>
     <path stroke="#000000" stroke-width="1.000000" stroke-dasharray="5.000000,5.000000" stroke-miterlimit="0" stroke-linecap="butt" stroke-linejoin="round" fill="white" d="M135.0 161.0 L195.0 161.0 "/>
-    <text x="48" y="54" font-family="Courier" font-size="15" stroke="none" fill="#000000">PageHeaderData</text>
-    <text x="214" y="166" font-family="Courier" font-size="15" stroke="none" fill="#000000">Item</text>
-    <text x="216" y="54" font-family="Courier" font-size="15" stroke="none" fill="#000000">ItemId</text>
-    <text x="306" y="54" font-family="Courier" font-size="15" stroke="none" fill="#000000">ItemId</text>
-    <text x="324" y="166" font-family="Courier" font-size="15" stroke="none" fill="#000000">Item</text>
-    <text x="509" y="166" font-family="Courier" font-size="15" stroke="none" fill="#000000">Special</text>
+    <text x="100" y="250" font-family="Courier" font-size="13" stroke="none" fill="#000000">HeapTupleHeaderData</text>
+    <text x="100" y="264" font-family="Courier" font-size="13" stroke="none" fill="#000000">(23 bytes)</text>
+    <text x="220" y="362" font-family="Courier" font-size="13" stroke="none" fill="#000000">t_cid</text>
+    <text x="220" y="376" font-family="Courier" font-size="13" stroke="none" fill="#000000">or t_xvac</text>
+    <text x="54" y="54" font-family="Courier" font-size="13" stroke="none" fill="#000000">PageHeaderData</text>
+    <text x="136" y="362" font-family="Courier" font-size="13" stroke="none" fill="#000000">t_xmax</text>
+    <text x="205" y="404" font-family="Courier" font-size="13" stroke="none" fill="#000000">8 </text>
+    <text x="48" y="362" font-family="Courier" font-size="13" stroke="none" fill="#000000">t_xmin</text>
+    <text x="214" y="166" font-family="Courier" font-size="13" stroke="none" fill="#000000">Item</text>
+    <text x="218" y="54" font-family="Courier" font-size="13" stroke="none" fill="#000000">ItemId</text>
+    <text x="115" y="404" font-family="Courier" font-size="13" stroke="none" fill="#000000">4 </text>
+    <text x="308" y="54" font-family="Courier" font-size="13" stroke="none" fill="#000000">ItemId</text>
+    <text x="25" y="404" font-family="Courier" font-size="13" stroke="none" fill="#000000">0 </text>
+    <text x="480" y="250" font-family="Courier" font-size="13" stroke="none" fill="#000000">padding</text>
+    <text x="480" y="264" font-family="Courier" font-size="13" stroke="none" fill="#000000">(to MAXALIGN)</text>
+    <text x="476" y="362" font-family="Courier" font-size="13" stroke="none" fill="#000000">t_infomask2</text>
+    <text x="614" y="362" font-family="Courier" font-size="13" stroke="none" fill="#000000">t_infomask</text>
+    <text x="583" y="404" font-family="Courier" font-size="13" stroke="none" fill="#000000">20</text>
+    <text x="324" y="166" font-family="Courier" font-size="13" stroke="none" fill="#000000">Item</text>
+    <text x="625" y="306" font-family="Courier" font-size="13" stroke="none" fill="#ffffff">+ </text>
+    <text x="340" y="250" font-family="Courier" font-size="13" stroke="none" fill="#000000">null bitmap</text>
+    <text x="340" y="264" font-family="Courier" font-size="13" stroke="none" fill="#000000">(optional)</text>
+    <text x="372" y="362" font-family="Courier" font-size="13" stroke="none" fill="#000000">t_ctid</text>
+    <text x="443" y="404" font-family="Courier" font-size="13" stroke="none" fill="#000000">18</text>
+    <text x="333" y="404" font-family="Courier" font-size="13" stroke="none" fill="#000000">12</text>
+    <text x="732" y="166" font-family="Courier" font-size="13" stroke="none" fill="#000000">Special</text>
+    <text x="793" y="404" font-family="Courier" font-size="13" stroke="none" fill="#000000">23</text>
+    <text x="654" y="250" font-family="Courier" font-size="13" stroke="none" fill="#000000">user data</text>
+    <text x="671" y="306" font-family="Courier" font-size="13" stroke="none" fill="#000000">t_hoff</text>
+    <text x="741" y="362" font-family="Courier" font-size="13" stroke="none" fill="#000000">t_hoff</text>
+    <text x="713" y="404" font-family="Courier" font-size="13" stroke="none" fill="#000000">22</text>
   </g>
 </svg>

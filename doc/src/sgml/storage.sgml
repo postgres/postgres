@@ -1013,12 +1013,12 @@ data. Empty in ordinary tables.</entry>
    <entry>t_cid</entry>
    <entry>CommandId</entry>
    <entry>4 bytes</entry>
-   <entry>insert and/or delete CID stamp (overlays with t_xvac)</entry>
+   <entry>insert and/or delete CID stamp</entry>
   </row>
   <row>
    <entry>t_xvac</entry>
    <entry>TransactionId</entry>
-   <entry>4 bytes</entry>
+   <entry>4 bytes (overlays t_cid)</entry>
    <entry>XID for VACUUM operation moving a row version</entry>
   </row>
   <row>
