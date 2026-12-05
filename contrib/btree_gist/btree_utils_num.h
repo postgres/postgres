@@ -184,6 +184,7 @@ float_penalty_num_impl(double olower, double oupper,
  * Convert an Interval to an approximate equivalent number of seconds
  * (as a double).  Here because we need it for time/timetz as well as
  * interval.  See interval_cmp_internal for comparison.
+ * Caution: don't use this if the interval could be +-Infinity.
  */
 #define INTERVAL_TO_SEC(ivp) \
 	(((double) (ivp)->time) / ((double) USECS_PER_SEC) + \
