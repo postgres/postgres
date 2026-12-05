@@ -124,8 +124,48 @@ SELECT '178000000 years'::interval <-> '-178000000 years'::interval AS sub_overf
 (1 row)
 
 SELECT '-178956970 years -7 months'::interval <-> '1 mon'::interval AS negate_overflow;
- negate_overflow 
------------------
- infinity
+         negate_overflow          
+----------------------------------
+ @ 178956970 years 7 mons 30 days
 (1 row)
+
+SELECT make_interval(days => 178956971, hours => -2147483647) <-> make_interval(hours => 2147483647) AS fields_cancel;
+ fields_cancel 
+---------------
+ @ 10 hours
+(1 row)
+
+SELECT make_interval(hours => -2147483647) <-> make_interval(hours => 2147483647) AS time_overflow;
+             time_overflow              
+----------------------------------------
+ @ 497102 years 8 mons 10 days 14 hours
+(1 row)
+
+SELECT (make_interval(months => -2147483648) <-> '0') <
+       (make_interval(months => -2147483647, days => -2147483647) <-> '0') AS monotonic;
+ monotonic 
+-----------
+ t
+(1 row)
+
+-- KNN order must agree with the <-> operator
+CREATE TABLE intervalknn (a interval);
+INSERT INTO intervalknn VALUES ('-infinity'), ('0'),
+  (make_interval(days => 178956971, hours => -2147483647));
+CREATE INDEX intervalknnidx ON intervalknn USING gist (a);
+SELECT a, a <-> '-178000000 years' FROM intervalknn ORDER BY a <-> '-178000000 years';
+                 a                  |                      ?column?                      
+------------------------------------+----------------------------------------------------
+ @ 0                                | @ 178000000 years
+ @ 178956971 days -2147483647 hours | @ 178000000 years 178956971 days -2147483647 hours
+ -infinity                          | infinity
+(3 rows)
+
+SELECT a, a <-> make_interval(hours => 2147483647) FROM intervalknn ORDER BY a <-> make_interval(hours => 2147483647);
+                 a                  |      ?column?      
+------------------------------------+--------------------
+ @ 178956971 days -2147483647 hours | @ 10 hours
+ @ 0                                | @ 2147483647 hours
+ -infinity                          | infinity
+(3 rows)
 
