@@ -6,6 +6,7 @@
 #include "btree_gist.h"
 #include "btree_utils_num.h"
 #include "common/int.h"
+#include "common/int128.h"
 #include "utils/fmgrprotos.h"
 #include "utils/rel.h"
 #include "utils/sortsupport.h"
@@ -78,13 +79,25 @@ gbt_intvkey_cmp(const void *a, const void *b, FmgrInfo *flinfo)
 static double
 intr2num(const Interval *i)
 {
-	return INTERVAL_TO_SEC(i);
+	if (INTERVAL_IS_NOEND(i))
+		return get_float8_infinity();
+	else if (INTERVAL_IS_NOBEGIN(i))
+		return -get_float8_infinity();
+	else
+		return INTERVAL_TO_SEC(i);
 }
 
 static float8
 gbt_intv_dist(const void *a, const void *b, FmgrInfo *flinfo)
 {
-	return fabs(intr2num((const Interval *) a) - intr2num((const Interval *) b));
+	double		da = intr2num((const Interval *) a);
+	double		db = intr2num((const Interval *) b);
+
+	/* Inf - Inf would yield NaN, but we want to return zero instead */
+	if (da == db)
+		return 0.0;
+	else
+		return fabs(da - db);
 }
 
 /*
@@ -167,14 +180,86 @@ interval_dist(PG_FUNCTION_ARGS)
 	}
 
 	/*
-	 * Do what interval_mi() would do, except report interval +Infinity rather
-	 * than throwing an out-of-range error.
+	 * Do what interval_mi() would do, unless that results in a field
+	 * overflow.  We must not throw an out-of-range error here.
 	 */
 	if (pg_sub_s32_overflow(a->month, b->month, &result->month) ||
 		pg_sub_s32_overflow(a->day, b->day, &result->day) ||
 		pg_sub_s64_overflow(a->time, b->time, &result->time) ||
 		INTERVAL_NOT_FINITE(result))
-		INTERVAL_NOEND(result);
+	{
+		/*
+		 * A field overflowed, but we may be able to represent the difference
+		 * in an alternate fashion.  Compute the difference in the linear form
+		 * that interval comparison uses (a month is 30 days, a day is 24
+		 * hours).  Then try to convert back to some valid interval
+		 * representation.  Return +Infinity only if there is no valid
+		 * equivalent interval.
+		 */
+		INT128		span = int64_to_int128(a->time);
+		int32		usecs;
+		int32		secs;
+		int32		days;
+		int64		months;
+
+		int128_add_int64_mul_int64(&span,
+								   a->month * INT64CONST(30) + a->day,
+								   USECS_PER_DAY);
+		int128_sub_int64(&span, b->time);
+		int128_sub_int64_mul_int64(&span,
+								   b->month * INT64CONST(30) + b->day,
+								   USECS_PER_DAY);
+		/* span cannot be negative now, since we forced a >= b */
+		int128_div_mod_int32(&span, USECS_PER_SEC, &usecs);
+		int128_div_mod_int32(&span, SECS_PER_DAY, &secs);
+		int128_div_mod_int32(&span, DAYS_PER_MONTH, &days);
+
+		/*
+		 * span is now in months, and could be large, but days, secs, and
+		 * usecs are all bounded to typical ranges.  Fill the month field
+		 * first and let any excess spill into the day and then the time
+		 * field, so that we return +Infinity only for a span beyond every
+		 * finite interval.
+		 */
+		months = int128_to_int64(span);
+		if (months <= PG_INT32_MAX)
+		{
+			result->month = (int32) months;
+			result->day = days;
+			result->time = secs * USECS_PER_SEC + usecs;
+		}
+		else
+		{
+			int64		xdays;
+			int64		xtime;
+
+			result->month = PG_INT32_MAX;
+			xdays = (months - PG_INT32_MAX) * DAYS_PER_MONTH + days;
+			if (xdays <= PG_INT32_MAX)
+			{
+				result->day = (int32) xdays;
+				result->time = secs * USECS_PER_SEC + usecs;
+			}
+			else if (pg_mul_s64_overflow(xdays - PG_INT32_MAX, USECS_PER_DAY,
+										 &xtime) ||
+					 pg_add_s64_overflow(xtime, secs * USECS_PER_SEC + usecs,
+										 &xtime))
+			{
+				/* The difference can't fit, must report +Infinity */
+				INTERVAL_NOEND(result);
+			}
+			else
+			{
+				/*
+				 * In the edge case where xtime comes out as exactly
+				 * PG_INT64_MAX, we'll be setting result to +Infinity here,
+				 * but that's fine.  There are no larger finite intervals.
+				 */
+				result->day = PG_INT32_MAX;
+				result->time = xtime;
+			}
+		}
+	}
 
 	PG_RETURN_INTERVAL_P(result);
 }
@@ -317,7 +402,7 @@ gbt_intv_penalty(PG_FUNCTION_ARGS)
 	inew[0] = intr2num(&newentry->lower);
 	inew[1] = intr2num(&newentry->upper);
 
-	penalty_num(result, iorg[0], iorg[1], inew[0], inew[1]);
+	float_penalty_num(result, iorg[0], iorg[1], inew[0], inew[1]);
 
 	PG_RETURN_POINTER(result);
 }
