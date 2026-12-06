@@ -628,8 +628,8 @@ gistInitBuffering(GISTBuildState *buildstate)
 	Relation	index = buildstate->indexrel;
 	int			pagesPerBuffer;
 	Size		pageFreeSpace;
-	Size		itupAvgSize,
-				itupMinSize;
+	double		itupAvgSize;
+	Size		itupMinSize;
 	double		avgIndexTuplesPerPage,
 				maxIndexTuplesPerPage;
 	int			i;
