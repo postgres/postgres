@@ -1665,7 +1665,7 @@ _gin_parallel_merge(GinBuildState *state, IndexInfo *indexInfo)
 	GinBuffer  *buffer;
 
 	/* GIN tuples from workers, merged by leader */
-	double		numtuples = 0;
+	int64		numtuples = 0;
 
 	/* wait for workers to scan table and produce partial results */
 	reltuples = _gin_parallel_heapscan(state, &indexInfo->ii_BrokenHotChain);
