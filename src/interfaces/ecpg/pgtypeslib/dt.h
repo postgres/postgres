@@ -328,7 +328,7 @@ void		j2date(int jd, int *year, int *month, int *day);
 void		GetCurrentDateTime(struct tm *tm);
 int			date2j(int y, int m, int d);
 void		TrimTrailingZeros(char *str);
-void		dt2time(double jd, int *hour, int *min, int *sec, fsec_t *fsec);
+void		dt2time(timestamp jd, int *hour, int *min, int *sec, fsec_t *fsec);
 int			PGTYPEStimestamp_defmt_scan(char **str, char *fmt, timestamp * d,
 										int *year, int *month, int *day,
 										int *hour, int *minute, int *second,

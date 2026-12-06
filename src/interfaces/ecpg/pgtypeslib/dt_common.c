@@ -1069,7 +1069,7 @@ GetCurrentDateTime(struct tm *tm)
 }
 
 void
-dt2time(double jd, int *hour, int *min, int *sec, fsec_t *fsec)
+dt2time(timestamp jd, int *hour, int *min, int *sec, fsec_t *fsec)
 {
 	int64		time;
 
@@ -2071,7 +2071,7 @@ DecodeDateTime(char **field, int *ftype, int nf,
 									return -1;
 
 								tmask |= DTK_TIME_M;
-								dt2time((time * USECS_PER_DAY), &tm->tm_hour, &tm->tm_min, &tm->tm_sec, fsec);
+								dt2time((timestamp) (time * USECS_PER_DAY), &tm->tm_hour, &tm->tm_min, &tm->tm_sec, fsec);
 							}
 							break;
 
