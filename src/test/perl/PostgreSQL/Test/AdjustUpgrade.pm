@@ -310,6 +310,16 @@ sub adjust_database_contents
 		}
 	}
 
+	# Version 19 made Datum 8 bytes everywhere, so int8 is by value. But
+	# when int8alias1/int8alias2 types are created on an older release,
+	# pg_dump records the old properties (with typbyval=false). And then
+	# the CREATE CAST fails.
+	if ($old_version < 19)
+	{
+		_add_st($result, 'regression', 'drop type int8alias1 cascade');
+		_add_st($result, 'regression', 'drop type int8alias2 cascade');
+	}
+
 	return $result;
 }
 
