@@ -377,7 +377,7 @@ lnext(const List *l, const ListCell *c)
 	Assert(c >= &l->elements[0] && c < &l->elements[l->length]);
 	c++;
 	if (c < &l->elements[l->length])
-		return (ListCell *) c;
+		return unconstify(ListCell *, c);
 	else
 		return NULL;
 }
