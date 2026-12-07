@@ -522,6 +522,8 @@ PG_FUNCTION_INFO_V1(injection_points_set_local);
 Datum
 injection_points_set_local(PG_FUNCTION_ARGS)
 {
+	static bool inj_local_cleanup_set = false;
+
 	/* Enable flag to add a runtime condition based on this process ID */
 	injection_point_local = true;
 
@@ -532,7 +534,11 @@ injection_points_set_local(PG_FUNCTION_ARGS)
 	 * Register a before_shmem_exit callback to remove any injection points
 	 * linked to this process.
 	 */
-	before_shmem_exit(injection_points_cleanup, (Datum) 0);
+	if (!inj_local_cleanup_set)
+	{
+		before_shmem_exit(injection_points_cleanup, (Datum) 0);
+		inj_local_cleanup_set = true;
+	}
 
 	PG_RETURN_VOID();
 }
