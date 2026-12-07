@@ -9,7 +9,9 @@ use PostgreSQL::Test::Utils;
 use Test::More;
 
 my $node = PostgreSQL::Test::Cluster->new('node');
-$node->init;
+# Force UTF8 with a C locale so the encoding-mismatch path is exercised
+# deterministically regardless of which locales the host provides.
+$node->init(extra => [ '--encoding=UTF8', '--no-locale' ]);
 $node->start;
 
 $node->safe_psql('postgres', <<EOM);
@@ -18,7 +20,7 @@ EOM
 
 # Create a remote database with a different encoding.
 $node->safe_psql('postgres', <<EOM);
-CREATE DATABASE remote_eucjp
+CREATE DATABASE regression_eucjp
 	TEMPLATE template0
 	ENCODING 'EUC_JP'
 	LC_COLLATE 'C'
@@ -27,7 +29,7 @@ EOM
 
 # Create remote tables with/without column names containing non-ASCII
 # characters.
-$node->safe_psql('remote_eucjp', <<EOM);
+$node->safe_psql('regression_eucjp', <<EOM);
 SET client_encoding = 'UTF8';
 CREATE TABLE orders_nonascii (
 	"\x{756A}\x{53F7}" int, "\x{9867}\x{5BA2}" text,
@@ -57,7 +59,7 @@ my $host = $node->host;
 $node->safe_psql('postgres', <<EOM);
 SET client_encoding = 'UTF8';
 CREATE SERVER eucjpsrv FOREIGN DATA WRAPPER postgres_fdw
-	OPTIONS (host '$host', port '$port', dbname 'remote_eucjp');
+	OPTIONS (host '$host', port '$port', dbname 'regression_eucjp');
 ALTER SERVER eucjpsrv OPTIONS (ADD import_stats 'true');
 CREATE USER MAPPING FOR CURRENT_USER SERVER eucjpsrv;
 CREATE FOREIGN TABLE orders_nonascii (
