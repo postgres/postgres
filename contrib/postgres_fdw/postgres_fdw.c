@@ -26,6 +26,7 @@
 #include "executor/instrument.h"
 #include "foreign/fdwapi.h"
 #include "funcapi.h"
+#include "mb/pg_wchar.h"
 #include "miscadmin.h"
 #include "nodes/makefuncs.h"
 #include "nodes/nodeFuncs.h"
@@ -609,6 +610,7 @@ static RemoteAttributeMapping *build_remattrmap(Relation relation, List *va_cols
 												int *p_attrcnt, StringInfo column_list);
 static void free_remattrmap(RemoteAttributeMapping *map, int len);
 static bool attname_in_list(const char *attname, List *va_cols);
+static bool attname_ascii_only(const char *attname);
 static int	remattrmap_cmp(const void *v1, const void *v2);
 static bool match_attrmap(PGresult *res,
 						  const char *local_schemaname,
@@ -5918,6 +5920,9 @@ fetch_remote_statistics(Relation relation,
 		/* Try to get attribute stats if needed. */
 		if (attrcnt > 0)
 		{
+			const char *remote_encoding = NULL;
+			const char *local_encoding = NULL;
+
 			/*
 			 * The fetch_attstats query sends COLLATE "C" to the remote
 			 * server; if it hasn't got it, fallback to sampling.
@@ -5930,6 +5935,57 @@ fetch_remote_statistics(Relation relation,
 							   server->servername));
 				goto fetch_cleanup;
 			}
+
+			/*
+			 * If the remote server's encoding is unknown, fallback to
+			 * sampling.
+			 */
+			remote_encoding = PQparameterStatus(conn, "server_encoding");
+			if (remote_encoding == NULL)
+			{
+				ereport(WARNING,
+						errmsg("could not import statistics for foreign table \"%s.%s\" --- the encoding of foreign server \"%s\" is unknown",
+							   local_schemaname, local_relname,
+							   server->servername));
+				goto fetch_cleanup;
+			}
+
+			/*
+			 * When the fetch_attstats query is executed below, attribute
+			 * names come back encoded per client_encoding, which we set to
+			 * our own encoding in connection.c.  If any of them have
+			 * non-ASCII bytes and the remote server's encoding differs from
+			 * ours, that conversion isn't guaranteed to be one-to-one (e.g.
+			 * two distinct EUC_JP code points can both map to the same UTF8
+			 * one), so two differently-named remote columns could arrive with
+			 * identical bytes.  Also, even when that doesn't happen, remote
+			 * sorting of such columns with COLLATE "C" might still produce
+			 * different results than local sorting with strcmp().  Matching
+			 * statistics to columns by attribute name isn't safe then, so
+			 * fallback to sampling.  Note that plain ASCII names aren't at
+			 * risk: every server encoding we support is an ASCII-compatible
+			 * superset.
+			 */
+			local_encoding = GetDatabaseEncodingName();
+			if (strcmp(remote_encoding, local_encoding) != 0)
+				for (int mapidx = 0; mapidx < attrcnt; mapidx++)
+					if (!attname_ascii_only(remattrmap[mapidx].remote_attname))
+					{
+						ereport(WARNING,
+								errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
+								errmsg("could not import statistics for foreign table \"%s.%s\" --- unable to fetch attribute statistics for non-ASCII named column \"%s\" of remote table \"%s.%s\" because encoding \"%s\" of foreign server \"%s\" differs from local encoding \"%s\"",
+									   local_schemaname, local_relname,
+									   remattrmap[mapidx].remote_attname,
+									   remote_schemaname, remote_relname,
+									   remote_encoding, server->servername,
+									   local_encoding));
+						goto fetch_cleanup;
+					}
+
+			/* Sort the mappings by remote_attname if needed. */
+			if (attrcnt > 1)
+				qsort(remattrmap, attrcnt, sizeof(RemoteAttributeMapping),
+					  remattrmap_cmp);
 
 			/* Fetch attribute stats. */
 			remstats->att = attstats = fetch_attstats(conn,
@@ -6147,10 +6203,6 @@ build_remattrmap(Relation relation, List *va_cols,
 	}
 	appendStringInfoChar(column_list, ']');
 
-	/* Sort the mappings by remote_attname if needed. */
-	if (attrcnt > 1)
-		qsort(remattrmap, attrcnt, sizeof(RemoteAttributeMapping), remattrmap_cmp);
-
 	*p_attrcnt = attrcnt;
 	return remattrmap;
 }
@@ -6196,6 +6248,20 @@ attname_in_list(const char *attname, List *va_cols)
 			return true;
 	}
 	return false;
+}
+
+/*
+ * Test if an attribute name is ASCII-only.
+ */
+static bool
+attname_ascii_only(const char *attname)
+{
+	for (const unsigned char *p = (const unsigned char *) attname; *p; p++)
+	{
+		if (*p > 0x7F)
+			return false;
+	}
+	return true;
 }
 
 /*

@@ -393,8 +393,11 @@ OPTIONS (ADD password_required 'false');
 
       <para>
        Note that this option doesn't currently support the case where the
-       remote table is (or was once) inherited.  This is an implementation
-       restriction that might be fixed in a future release.
+       remote table is (or was once) inherited.  Also note that if the foreign
+       server's encoding doesn't match the local one, it doesn't currently
+       support remote column names containing non-ASCII characters either.
+       These are implementation restrictions that might be fixed in future
+       releases.
       </para>
      </listitem>
     </varlistentry>
