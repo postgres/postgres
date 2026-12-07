@@ -666,8 +666,8 @@ gistInitBuffering(GISTBuildState *buildstate)
 	}
 
 	/* Calculate average and maximal number of index tuples which fit to page */
-	avgIndexTuplesPerPage = pageFreeSpace / itupAvgSize;
-	maxIndexTuplesPerPage = pageFreeSpace / itupMinSize;
+	avgIndexTuplesPerPage = Max((double) pageFreeSpace / itupAvgSize, 1.0);
+	maxIndexTuplesPerPage = Max((double) pageFreeSpace / itupMinSize, 1.0);
 
 	/*
 	 * We need to calculate two parameters for the buffering algorithm:
@@ -723,9 +723,12 @@ gistInitBuffering(GISTBuildState *buildstate)
 		double		maxlowestlevelpages;
 
 		/* size of an average subtree at this levelStep (in pages). */
-		subtreesize =
-			(1 - pow(avgIndexTuplesPerPage, (double) (levelStep + 1))) /
-			(1 - avgIndexTuplesPerPage);
+		if (1.0 - avgIndexTuplesPerPage == 0)
+			subtreesize = (double) (levelStep + 1); /* avoid division by zero */
+		else
+			subtreesize =
+				(1.0 - pow(avgIndexTuplesPerPage, (double) (levelStep + 1))) /
+				(1.0 - avgIndexTuplesPerPage);
 
 		/* max number of pages at the lowest level of a subtree */
 		maxlowestlevelpages = pow(maxIndexTuplesPerPage, (double) levelStep);
@@ -805,7 +808,7 @@ calculatePagesPerBuffer(GISTBuildState *buildstate, int levelStep)
 	itupAvgSize = (double) buildstate->indtuplesSize /
 		(double) buildstate->indtuples;
 
-	avgIndexTuplesPerPage = pageFreeSpace / itupAvgSize;
+	avgIndexTuplesPerPage = Max(pageFreeSpace / itupAvgSize, 1.0);
 
 	/*
 	 * Recalculate required size of buffers.
