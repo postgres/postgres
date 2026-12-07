@@ -332,6 +332,8 @@ pgstat_io_snapshot_cb(void)
  * - Syslogger because it is not connected to shared memory
  * - Archiver because most relevant archiving IO is delegated to a
  *   specialized command or module
+ * - IO worker because asynchronous IO statistics are attributed to the
+ *   submitting backend rather than the worker
  *
  * Function returns true if BackendType participates in the cumulative stats
  * subsystem for IO and false if it does not.
@@ -351,6 +353,7 @@ pgstat_tracks_io_bktype(BackendType bktype)
 		case B_INVALID:
 		case B_DEAD_END_BACKEND:
 		case B_ARCHIVER:
+		case B_IO_WORKER:
 		case B_LOGGER:
 			return false;
 
@@ -362,7 +365,6 @@ pgstat_tracks_io_bktype(BackendType bktype)
 		case B_BG_WORKER:
 		case B_BG_WRITER:
 		case B_CHECKPOINTER:
-		case B_IO_WORKER:
 		case B_SLOTSYNC_WORKER:
 		case B_STANDALONE_BACKEND:
 		case B_STARTUP:

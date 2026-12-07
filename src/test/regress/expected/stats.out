@@ -60,14 +60,6 @@ datachecksums worker|relation|normal
 datachecksums worker|relation|vacuum
 datachecksums worker|wal|init
 datachecksums worker|wal|normal
-io worker|relation|bulkread
-io worker|relation|bulkwrite
-io worker|relation|init
-io worker|relation|normal
-io worker|relation|vacuum
-io worker|temp relation|normal
-io worker|wal|init
-io worker|wal|normal
 slotsync worker|relation|bulkread
 slotsync worker|relation|bulkwrite
 slotsync worker|relation|init
@@ -105,7 +97,7 @@ walsummarizer|wal|init
 walsummarizer|wal|normal
 walwriter|wal|init
 walwriter|wal|normal
-(89 rows)
+(81 rows)
 \a
 -- List of registered statistics kinds.
 SELECT id, name, fixed_amount,
