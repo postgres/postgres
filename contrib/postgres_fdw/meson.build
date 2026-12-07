@@ -52,6 +52,7 @@ tests += {
     'tests': [
       't/001_auth_scram.pl',
       't/010_subscription.pl',
+      't/020_stats_import.pl',
     ],
   },
 }
