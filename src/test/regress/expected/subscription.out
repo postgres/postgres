@@ -656,6 +656,12 @@ BEGIN;
 ALTER SUBSCRIPTION regress_testsub SET (failover);
 ERROR:  ALTER SUBSCRIPTION ... SET (failover) cannot run inside a transaction block
 COMMIT;
+-- fail - cannot alter slot_name and failover at the same time
+ALTER SUBSCRIPTION regress_testsub SET (slot_name = 'regress_testsub_new', failover = true);
+ERROR:  "slot_name" and "failover" cannot be altered at the same time
+-- fail - cannot alter slot_name and two_phase = false at the same time
+ALTER SUBSCRIPTION regress_testsub SET (slot_name = 'regress_testsub_new', two_phase = false);
+ERROR:  "slot_name" and "two_phase" cannot be altered at the same time
 -- ok, owning it is enough for this stuff
 ALTER SUBSCRIPTION regress_testsub SET (slot_name = NONE);
 DROP SUBSCRIPTION regress_testsub;

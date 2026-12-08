@@ -504,6 +504,12 @@ BEGIN;
 ALTER SUBSCRIPTION regress_testsub SET (failover);
 COMMIT;
 
+-- fail - cannot alter slot_name and failover at the same time
+ALTER SUBSCRIPTION regress_testsub SET (slot_name = 'regress_testsub_new', failover = true);
+
+-- fail - cannot alter slot_name and two_phase = false at the same time
+ALTER SUBSCRIPTION regress_testsub SET (slot_name = 'regress_testsub_new', two_phase = false);
+
 -- ok, owning it is enough for this stuff
 ALTER SUBSCRIPTION regress_testsub SET (slot_name = NONE);
 DROP SUBSCRIPTION regress_testsub;
