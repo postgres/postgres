@@ -1,0 +1,163 @@
+Parsed test spec with 2 sessions
+
+starting permutation: s1_desumm_minmax s1_summ_minmax s2_insert_minmax s2_wakeup s2_check_minmax
+injection_points_attach
+-----------------------
+                       
+(1 row)
+
+step s1_desumm_minmax: SELECT brin_desummarize_range('brin_summ_minmax_idx', 0);
+brin_desummarize_range
+----------------------
+                      
+(1 row)
+
+step s1_summ_minmax: SELECT brin_summarize_range('brin_summ_minmax_idx', 0); <waiting ...>
+step s2_insert_minmax: INSERT INTO brin_summ_minmax VALUES (5000);
+step s2_wakeup: 
+	SELECT injection_points_detach('brin-summarize-after-scan');
+	SELECT injection_points_wakeup('brin-summarize-after-scan');
+ <waiting ...>
+step s1_summ_minmax: <... completed>
+brin_summarize_range
+--------------------
+                   1
+(1 row)
+
+step s2_wakeup: <... completed>
+injection_points_detach
+-----------------------
+                       
+(1 row)
+
+injection_points_wakeup
+-----------------------
+                       
+(1 row)
+
+step s2_check_minmax: 
+	EXPLAIN (COSTS OFF) SELECT count(*) FROM brin_summ_minmax WHERE v = 5000;
+	SELECT count(*) FROM brin_summ_minmax WHERE v = 5000;
+
+QUERY PLAN                                           
+-----------------------------------------------------
+Aggregate                                            
+  ->  Bitmap Heap Scan on brin_summ_minmax           
+        Recheck Cond: (v = 5000)                     
+        ->  Bitmap Index Scan on brin_summ_minmax_idx
+              Index Cond: (v = 5000)                 
+(5 rows)
+
+count
+-----
+    1
+(1 row)
+
+
+starting permutation: s1_desumm_multi s1_summ_multi s2_insert_multi s2_wakeup s2_check_multi
+injection_points_attach
+-----------------------
+                       
+(1 row)
+
+step s1_desumm_multi: SELECT brin_desummarize_range('brin_summ_multi_idx', 0);
+brin_desummarize_range
+----------------------
+                      
+(1 row)
+
+step s1_summ_multi: SELECT brin_summarize_range('brin_summ_multi_idx', 0); <waiting ...>
+step s2_insert_multi: INSERT INTO brin_summ_multi VALUES (5000);
+step s2_wakeup: 
+	SELECT injection_points_detach('brin-summarize-after-scan');
+	SELECT injection_points_wakeup('brin-summarize-after-scan');
+ <waiting ...>
+step s1_summ_multi: <... completed>
+brin_summarize_range
+--------------------
+                   1
+(1 row)
+
+step s2_wakeup: <... completed>
+injection_points_detach
+-----------------------
+                       
+(1 row)
+
+injection_points_wakeup
+-----------------------
+                       
+(1 row)
+
+step s2_check_multi: 
+	EXPLAIN (COSTS OFF) SELECT count(*) FROM brin_summ_multi WHERE v = 5000;
+	SELECT count(*) FROM brin_summ_multi WHERE v = 5000;
+
+QUERY PLAN                                          
+----------------------------------------------------
+Aggregate                                           
+  ->  Bitmap Heap Scan on brin_summ_multi           
+        Recheck Cond: (v = 5000)                    
+        ->  Bitmap Index Scan on brin_summ_multi_idx
+              Index Cond: (v = 5000)                
+(5 rows)
+
+count
+-----
+    1
+(1 row)
+
+
+starting permutation: s1_desumm_bloom s1_summ_bloom s2_insert_bloom s2_wakeup s2_check_bloom
+injection_points_attach
+-----------------------
+                       
+(1 row)
+
+step s1_desumm_bloom: SELECT brin_desummarize_range('brin_summ_bloom_idx', 0);
+brin_desummarize_range
+----------------------
+                      
+(1 row)
+
+step s1_summ_bloom: SELECT brin_summarize_range('brin_summ_bloom_idx', 0); <waiting ...>
+step s2_insert_bloom: INSERT INTO brin_summ_bloom VALUES (5000);
+step s2_wakeup: 
+	SELECT injection_points_detach('brin-summarize-after-scan');
+	SELECT injection_points_wakeup('brin-summarize-after-scan');
+ <waiting ...>
+step s1_summ_bloom: <... completed>
+brin_summarize_range
+--------------------
+                   1
+(1 row)
+
+step s2_wakeup: <... completed>
+injection_points_detach
+-----------------------
+                       
+(1 row)
+
+injection_points_wakeup
+-----------------------
+                       
+(1 row)
+
+step s2_check_bloom: 
+	EXPLAIN (COSTS OFF) SELECT count(*) FROM brin_summ_bloom WHERE v = 5000;
+	SELECT count(*) FROM brin_summ_bloom WHERE v = 5000;
+
+QUERY PLAN                                          
+----------------------------------------------------
+Aggregate                                           
+  ->  Bitmap Heap Scan on brin_summ_bloom           
+        Recheck Cond: (v = 5000)                    
+        ->  Bitmap Index Scan on brin_summ_bloom_idx
+              Index Cond: (v = 5000)                
+(5 rows)
+
+count
+-----
+    1
+(1 row)
+
