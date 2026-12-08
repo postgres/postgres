@@ -497,6 +497,7 @@ SELECT * FROM base_tbl;
   5 | Unspecified
 (6 rows)
 
+SET jit = on;
 SET jit_above_cost = 0;
 MERGE INTO rw_view1 t
   USING (VALUES (0, 'ROW 0'), (1, 'ROW 1'),
@@ -513,6 +514,7 @@ MERGE INTO rw_view1 t
 (3 rows)
 
 SET jit_above_cost TO DEFAULT;
+SET jit TO DEFAULT;
 SELECT * FROM base_tbl ORDER BY a;
  a  |      b      
 ----+-------------
