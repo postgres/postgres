@@ -2895,6 +2895,16 @@ brin_minmax_multi_union(PG_FUNCTION_ARGS)
 	pfree(serialized_a);
 	col_a->bv_values[0] = PointerGetDatum(brin_range_serialize(ranges_a));
 
+	/*
+	 * If "a" was built by brin_minmax_multi_add_value(), bv_mem_value still
+	 * holds its expanded ranges, and brin_form_tuple() would serialize those
+	 * into bv_values again, overwriting the merged value we just stored.
+	 * Forget the expanded ranges: from now on the serialized value is the
+	 * authoritative one, as for a summary deserialized from an index tuple.
+	 */
+	col_a->bv_mem_value = PointerGetDatum(NULL);
+	col_a->bv_serialize = NULL;
+
 	PG_RETURN_VOID();
 }
 
