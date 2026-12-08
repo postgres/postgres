@@ -1746,6 +1746,7 @@ analyze agg_data_20k;
 
 set enable_hashagg = false;
 
+set jit = on;
 set jit_above_cost = 0;
 
 explain (costs off)
@@ -1768,6 +1769,7 @@ select * from
     group by g/2) as s;
 
 set jit_above_cost to default;
+set jit to default;
 
 create table agg_group_3 as
 select (g/2)::numeric as c1, sum(7::int4) as c2, count(*) as c3
@@ -1782,6 +1784,7 @@ select (g/2)::numeric as c1, array_agg(g::numeric) as c2, count(*) as c3
 set enable_hashagg = true;
 set enable_groupagg = false;
 
+set jit = on;
 set jit_above_cost = 0;
 
 explain (costs off)
@@ -1804,6 +1807,7 @@ select * from
     group by g/2) as s;
 
 set jit_above_cost to default;
+set jit to default;
 
 create table agg_hash_3 as
 select (g/2)::numeric as c1, sum(7::int4) as c2, count(*) as c3

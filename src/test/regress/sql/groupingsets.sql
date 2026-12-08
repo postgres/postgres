@@ -620,6 +620,7 @@ set work_mem='64kB';
 
 set enable_groupagg = true;
 set enable_hashagg = false;
+set jit = on;
 set jit_above_cost = 0;
 
 explain (costs off)
@@ -644,6 +645,8 @@ select g100, g10, sum(g::numeric), count(*), max(g::text)
 from gs_data_1 group by cube (g1000, g100,g10);
 
 set enable_groupagg = true;
+set jit_above_cost to default;
+set jit to default;
 set work_mem to default;
 set hash_mem_multiplier to default;
 

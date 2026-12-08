@@ -155,6 +155,7 @@ SELECT count(*) FROM
 SET work_mem='64kB';
 -- Produce results with sorting.
 SET enable_hashagg=FALSE;
+SET jit = on;
 SET jit_above_cost=0;
 EXPLAIN (costs off)
 SELECT DISTINCT g%1000 FROM generate_series(0,9999) g;
@@ -169,6 +170,7 @@ SELECT DISTINCT g%1000 FROM generate_series(0,9999) g;
 CREATE TABLE distinct_group_1 AS
 SELECT DISTINCT g%1000 FROM generate_series(0,9999) g;
 SET jit_above_cost TO DEFAULT;
+SET jit TO DEFAULT;
 CREATE TABLE distinct_group_2 AS
 SELECT DISTINCT (g%1000)::text FROM generate_series(0,9999) g;
 SET enable_seqscan = 0;
@@ -188,6 +190,7 @@ RESET enable_seqscan;
 SET enable_hashagg=TRUE;
 -- Produce results with hash aggregation.
 SET enable_groupagg=FALSE;
+SET jit = on;
 SET jit_above_cost=0;
 EXPLAIN (costs off)
 SELECT DISTINCT g%1000 FROM generate_series(0,9999) g;
@@ -201,6 +204,7 @@ SELECT DISTINCT g%1000 FROM generate_series(0,9999) g;
 CREATE TABLE distinct_hash_1 AS
 SELECT DISTINCT g%1000 FROM generate_series(0,9999) g;
 SET jit_above_cost TO DEFAULT;
+SET jit TO DEFAULT;
 CREATE TABLE distinct_hash_2 AS
 SELECT DISTINCT (g%1000)::text FROM generate_series(0,9999) g;
 SET enable_groupagg=TRUE;
