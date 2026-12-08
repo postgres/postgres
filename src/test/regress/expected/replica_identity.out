@@ -263,6 +263,19 @@ Indexes:
     "test_replica_identity4_pkey" PRIMARY KEY, btree (id) REPLICA IDENTITY
 Partitions: test_replica_identity4_1 FOR VALUES IN (1)
 
+-- \d+ shows a non-default replica identity of a partitioned table
+ALTER TABLE ONLY test_replica_identity4 REPLICA IDENTITY FULL;
+\d+ test_replica_identity4
+                    Partitioned table "public.test_replica_identity4"
+ Column |  Type   | Collation | Nullable | Default | Storage | Stats target | Description 
+--------+---------+-----------+----------+---------+---------+--------------+-------------
+ id     | integer |           | not null |         | plain   |              | 
+Partition key: LIST (id)
+Indexes:
+    "test_replica_identity4_pkey" PRIMARY KEY, btree (id)
+Partitions: test_replica_identity4_1 FOR VALUES IN (1)
+Replica Identity: FULL
+
 DROP TABLE test_replica_identity;
 DROP TABLE test_replica_identity2;
 DROP TABLE test_replica_identity3;
