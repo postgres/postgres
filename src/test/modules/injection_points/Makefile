@@ -17,7 +17,8 @@ REGRESS_OPTS = --dlpath=$(top_builddir)/src/test/regress
 # See https://postgr.es/m/088AB35D-0860-494A-A9CF-8B301543AA51@yandex-team.ru
 WAIT_CLEANUP_TST = $(if $(filter win32,$(PORTNAME)),,wait_cleanup)
 
-ISOLATION = inplace \
+ISOLATION = brin_summarize_insert \
+	    inplace \
 	    reindex_concurrently_deferred \
 	    reindex_concurrently_toast \
 	    syscache-update-pruned \
