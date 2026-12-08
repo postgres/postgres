@@ -2286,6 +2286,24 @@ DETAIL:  <replaceable class="parameter">detailed_explanation</replaceable>[: <re
      <xref linkend="logical-replication-conflict-log-schema"/>.
     </para>
 
+    <para>
+     The conflict log destination and the conflict log table of each
+     subscription in the current database can be found in
+     <link linkend="catalog-pg-subscription"><structname>pg_subscription</structname></link>:
+<programlisting>
+SELECT subname, subconflictlogdest,
+       subconflictlogrelid::regclass AS conflict_log_table
+FROM pg_subscription
+WHERE subdbid = (SELECT oid FROM pg_database
+                 WHERE datname = current_database());
+ subname | subconflictlogdest |        conflict_log_table
+---------+--------------------+-----------------------------------
+ sub1    | log                | -
+ sub2    | all                | pg_conflict.pg_conflict_log_16402
+(2 rows)
+</programlisting>
+    </para>
+
     <note>
      <para>
       Only resolved conflicts (logged at <literal>LOG</literal> level where the
