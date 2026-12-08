@@ -9551,6 +9551,8 @@ xlog_redo(XLogReaderState *record)
 			{
 				if (info == XLOG_FPI)
 					elog(ERROR, "XLOG_FPI record did not contain a full-page image");
+
+				XLogMarkBlockSkippedForRedo(record, block_id);
 				continue;
 			}
 

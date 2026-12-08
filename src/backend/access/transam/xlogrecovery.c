@@ -1999,6 +1999,20 @@ ApplyWalRecord(XLogReaderState *xlogreader, XLogRecord *record, TimeLineID *repl
 	GetRmgr(record->xl_rmid).rm_redo(xlogreader);
 
 	/*
+	 * Verify that redo accounted for every block reference. Ignoring a block
+	 * reference can leave a full-page image unrestored or a relation shorter
+	 * than it should be.
+	 */
+#ifdef USE_ASSERT_CHECKING
+	for (int block_id = 0; block_id <= xlogreader->record->max_block_id; block_id++)
+	{
+		DecodedBkpBlock *blk = &xlogreader->record->blocks[block_id];
+
+		Assert(!blk->in_use || blk->handled);
+	}
+#endif
+
+	/*
 	 * After redo, check whether the backup pages associated with the WAL
 	 * record are consistent with the existing pages. This check is done only
 	 * if consistency check is enabled for this record.
