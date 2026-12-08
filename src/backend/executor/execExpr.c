@@ -2862,6 +2862,21 @@ ExecInitSubPlanExpr(SubPlan *subplan,
 
 	sstate = ExecInitSubPlan(subplan, state->parent);
 
+	/*
+	 * Propagate any EEO_FLAG_HAS_OLD/NEW flags from the subplan's test
+	 * expression to the caller's ExprState.
+	 *
+	 * This is necessary for ExecProcessReturning() to ensure that it sets up
+	 * the required old/new tuple slots --- the subplan's test expression is
+	 * compiled into its own ExprState (sstate->testexpr), but it is evaluated
+	 * in the caller's ExprContext.  We need not worry about sstate->projLeft,
+	 * since that's built from sstate->testexpr, so it cannot have any flags
+	 * that sstate->testexpr lacks.
+	 */
+	if (sstate->testexpr)
+		state->flags |= (sstate->testexpr->flags &
+						 (EEO_FLAG_HAS_OLD | EEO_FLAG_HAS_NEW));
+
 	/* add SubPlanState nodes to state->parent->subPlan */
 	state->parent->subPlan = lappend(state->parent->subPlan,
 									 sstate);

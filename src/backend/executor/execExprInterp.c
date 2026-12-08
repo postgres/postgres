@@ -5427,6 +5427,22 @@ ExecEvalSubPlan(ExprState *state, ExprEvalStep *op, ExprContext *econtext)
 	/* could potentially be nested, so make sure there's enough stack */
 	check_stack_depth();
 
+	/*
+	 * Propagate the "OLD/NEW row is NULL" flags from the caller's ExprState
+	 * to the subplan ExprStates.  This is required when evaluating a subplan
+	 * in a RETURNING list --- see ExecProcessReturning().
+	 */
+#define OLD_NEW_NULL_FLAGS (EEO_FLAG_OLD_IS_NULL | EEO_FLAG_NEW_IS_NULL)
+
+	if (sstate->testexpr)
+		sstate->testexpr->flags =
+			(sstate->testexpr->flags & ~OLD_NEW_NULL_FLAGS) |
+			(state->flags & OLD_NEW_NULL_FLAGS);
+	if (sstate->projLeft)
+		sstate->projLeft->pi_state.flags =
+			(sstate->projLeft->pi_state.flags & ~OLD_NEW_NULL_FLAGS) |
+			(state->flags & OLD_NEW_NULL_FLAGS);
+
 	*op->resvalue = ExecSubPlan(sstate, econtext, op->resnull);
 }
 

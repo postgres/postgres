@@ -468,3 +468,156 @@ MERGE INTO ret_nn USING (VALUES (2), (3)) AS src(a) ON ret_nn.a = src.a
   RETURNING merge_action(), old.a IS NULL, new.a IS NULL;
 
 DROP TABLE ret_nn;
+
+--
+-- Bug #19929: OLD/NEW in subplans
+--
+CREATE TABLE ret_sp (a int PRIMARY KEY, b text);
+CREATE VIEW ret_spv AS SELECT a, b, COALESCE(a, 0) AS c FROM ret_sp;
+
+-- test original crash
+INSERT INTO ret_sp VALUES (1, 'one') RETURNING old.a IN (SELECT 1);
+UPDATE ret_sp SET a = a + 10 RETURNING old.a IN (SELECT 1), new.a IN (SELECT 11);
+DELETE FROM ret_sp RETURNING EXISTS (SELECT WHERE new.a = 11);
+
+MERGE INTO ret_sp t USING (VALUES (1)) AS s(k) ON t.a = s.k
+  WHEN NOT MATCHED THEN INSERT VALUES (s.k, 'one')
+  RETURNING merge_action(), old.a IN (SELECT 1), new.a IN (SELECT 1);
+
+MERGE INTO ret_sp t USING (VALUES (1)) AS s(k) ON t.a = s.k
+  WHEN MATCHED THEN DELETE
+  RETURNING merge_action(), old.a IN (SELECT 1), new.a IN (SELECT 1);
+
+-- test system/wholerow columns
+INSERT INTO ret_sp VALUES (1, 'one')
+  RETURNING old.a IN (SELECT 1) AS old_a_hashed,
+            old.a < ANY (SELECT 5) AS old_a_nonhashed,
+            old::text IN (SELECT '(,)') AS old_whole_in,
+            EXISTS (SELECT WHERE old::text = '(,)') AS old_whole_exists,
+            old.tableoid IN (SELECT 0::oid) AS old_tableoid,
+            new.a IN (SELECT 1) AS new_a,
+            new::text IN (SELECT '(1,one)') AS new_whole_in,
+            new.tableoid IN (SELECT 'ret_sp'::regclass::oid) AS new_tableoid;
+
+UPDATE ret_sp SET a = a + 10
+  RETURNING old.a IN (SELECT 1) AS old_hashed,
+            new.a IN (SELECT 11) AS new_hashed,
+            old.a < ANY (SELECT 5) AS old_nonhashed,
+            new.a > ALL (SELECT 5 UNION ALL SELECT 10) AS new_all,
+            ROW(old.a, new.a) < ANY (SELECT 5, 20) AS rowcmp_nonhashed,
+            (old.a, new.a) = ANY (SELECT 1, 11) AS rowcmp_hashed,
+            old::text IN (SELECT '(1,one)') AS old_whole,
+            new::text IN (SELECT '(11,one)') AS new_whole,
+            old.tableoid IN (SELECT 'ret_sp'::regclass::oid) AS old_tableoid,
+            new.tableoid IN (SELECT 'ret_sp'::regclass::oid) AS new_tableoid;
+
+DELETE FROM ret_sp
+  RETURNING new.a IN (SELECT 11) AS new_a_hashed,
+            new.a < ANY (SELECT 15) AS new_a_nonhashed,
+            new.tableoid::text IN (SELECT '0') AS new_tableoid,
+            EXISTS (SELECT WHERE new::text = '(,)') AS new_whole_exists,
+            EXISTS (SELECT WHERE new.a = 11) AS new_a_exists,
+            old.a IN (SELECT 11) AS old_a_hashed,
+            old.a < ANY (SELECT 15) AS old_a_nonhashed,
+            old::text IN (SELECT '(11,one)') AS old_whole_in,
+            old.tableoid IN (SELECT 'ret_sp'::regclass::oid) AS old_tableoid;
+
+MERGE INTO ret_sp t USING (VALUES (1)) AS s(k) ON t.a = s.k
+  WHEN NOT MATCHED THEN INSERT VALUES (s.k, 'one')
+  RETURNING merge_action(),
+            EXISTS (SELECT WHERE old::text = '(,)') AS old_whole_exists,
+            EXISTS (SELECT WHERE new::text = '(1,one)') AS new_whole_exists;
+
+MERGE INTO ret_sp t USING (VALUES (-1)) AS s(k) ON t.a = s.k
+  WHEN NOT MATCHED BY SOURCE THEN DELETE
+  RETURNING merge_action(),
+            old::text IN (SELECT '(1,one)') AS old_whole,
+            new::text IN (SELECT '(,)') AS new_whole;
+
+-- test nested subplans
+INSERT INTO ret_sp VALUES (1, 'one')
+  RETURNING (SELECT old.a IN (SELECT 1)) AS nested_param,
+            ((old.a IN (SELECT 1)) IS NULL) IN (SELECT true) AS nested_lhs_hashed,
+            ((old.a IN (SELECT 1)) IS NULL) >= ANY (SELECT true) AS nested_lhs_nonhashed,
+            (SELECT old::text IN (SELECT '(,)')) AS nested_whole;
+
+UPDATE ret_sp SET a = a + 10
+  RETURNING (SELECT new.a IN (SELECT 11)) AS nested_param,
+            ((new.a IN (SELECT 11)) IS NULL) IN (SELECT false) AS nested_lhs_hashed,
+            ((new.a IN (SELECT 11)) IS NULL) <= ANY (SELECT false) AS nested_lhs_nonhashed;
+
+DELETE FROM ret_sp
+  RETURNING (SELECT new.a IN (SELECT 11)) AS nested_param,
+            ((new.a IN (SELECT 11)) IS NULL) IN (SELECT true) AS nested_lhs_hashed,
+            ((new.a IN (SELECT 11)) IS NULL) >= ANY (SELECT true) AS nested_lhs_nonhashed,
+            (SELECT new::text IN (SELECT '(,)')) AS nested_whole;
+
+-- test ReturningExpr nodes using auto-updatable view
+INSERT INTO ret_spv VALUES (1, 'one')
+  RETURNING old.c IN (SELECT 0) AS old_c_hashed,
+            old.c < ANY (SELECT 5) AS old_c_nonhashed,
+            new.c IN (SELECT 1) AS new_c;
+
+UPDATE ret_spv SET a = a + 10
+  RETURNING old.c IN (SELECT 1) AS old_c,
+            new.c IN (SELECT 11) AS new_c;
+
+DELETE FROM ret_spv
+  RETURNING new.c IN (SELECT 0) AS new_c_hashed,
+            new.c < ANY (SELECT 15) AS new_c_nonhashed,
+            old.c IN (SELECT 11) AS old_c;
+
+-- test INSERT ... ON CONFLICT DO UPDATE
+INSERT INTO ret_sp VALUES (1, 'uno') ON CONFLICT (a) DO UPDATE SET b = excluded.b
+  RETURNING old.b IN (SELECT 'uno') AS old_b,
+            new.b IN (SELECT 'uno') AS new_b,
+            old::text IN (SELECT '(1,uno)') AS old_whole,
+            new::text IN (SELECT '(1,uno)') AS new_whole;
+
+INSERT INTO ret_sp VALUES (1, 'one') ON CONFLICT (a) DO UPDATE SET b = excluded.b
+  RETURNING old.b IN (SELECT 'uno') AS old_b,
+            new.b IN (SELECT 'one') AS new_b,
+            old::text IN (SELECT '(1,uno)') AS old_whole,
+            new::text IN (SELECT '(1,one)') AS new_whole;
+
+-- check that a hashed subplan clears OLD_IS_NULL between rows
+WITH ins AS (
+  INSERT INTO ret_sp VALUES (2, 'two'), (1, 'updated')
+    ON CONFLICT (a) DO UPDATE SET b = excluded.b
+    RETURNING new.a AS id,
+              old::text IN (SELECT '(1,one)'::text) AS old_matches
+)
+SELECT * FROM ins ORDER BY id DESC;
+
+DELETE FROM ret_sp;
+
+-- test with JIT forced on
+BEGIN;
+SET LOCAL jit = on;
+SET LOCAL jit_above_cost = 0;
+
+INSERT INTO ret_sp VALUES (1, 'one')
+  RETURNING old.a IN (SELECT 1) AS old_a_hashed,
+            old.a < ANY (SELECT 5) AS old_a_nonhashed,
+            EXISTS (SELECT WHERE old::text = '(,)') AS old_whole_exists,
+            old.tableoid::text IN (SELECT '0') AS old_tableoid,
+            new.a IN (SELECT 1) AS new_a;
+
+UPDATE ret_sp SET a = a + 10
+  RETURNING old.a IN (SELECT 1) AS old_a_hashed,
+            new.a IN (SELECT 11) AS new_a_hashed,
+            ROW(old.a, new.a) < ANY (SELECT 5, 20) AS rowcmp,
+            old::text IN (SELECT '(1,one)') AS old_whole,
+            new::text IN (SELECT '(11,one)') AS new_whole;
+
+DELETE FROM ret_sp
+  RETURNING new.a IN (SELECT 1) AS new_a_hashed,
+            new.a < ANY (SELECT 5) AS new_a_nonhashed,
+            EXISTS (SELECT WHERE new::text = '(,)') AS new_whole_exists,
+            new.tableoid::text IN (SELECT '0') AS new_tableoid,
+            old.a IN (SELECT 11) AS old_a;
+
+ROLLBACK;
+
+DROP VIEW ret_spv;
+DROP TABLE ret_sp;
