@@ -203,13 +203,19 @@ foreach my $stats_kind (@var_stats_kinds)
 		"variable-sized stats of entry2 lost after crash recovery for $kind_name"
 	);
 
-	# Test drop of all variable-sized stats.
+	# Test drop of all variable-sized stats.  The entry is created in the
+	# same session as the drop so that it is freed immediately.  The
+	# relation stats are flushed before the drop so that they are visible
+	# to the check done after it.
 	$node->safe_psql(
 		'postgres',
 		q(create table if not exists test_drop_all (a int);
 		  insert into test_drop_all values (1);
-		  select test_custom_stats_var_create('entry5', 'Test entry 5')));
-	$node->safe_psql('postgres', q(select test_custom_stats_var_drop_all()));
+		  select pg_stat_force_next_flush();));
+	$node->safe_psql(
+		'postgres',
+		q(select test_custom_stats_var_create('entry5', 'Test entry 5');
+		  select test_custom_stats_var_drop_all();));
 	$result = $node->safe_psql('postgres',
 		qq(select entry_count from pg_stat_kind_info where name = '$kind_name')
 	);
