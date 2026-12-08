@@ -257,6 +257,11 @@ ALTER SUBSCRIPTION <replaceable class="parameter">name</replaceable> RENAME TO <
       <link linkend="sql-createsubscription-params-with-failover"><literal>failover</literal></link>
       option is enabled.
      </para>
+
+     <para>
+      The <literal>slot_name</literal> parameter cannot be specified together
+      with <literal>failover</literal> in the same command.
+     </para>
     </listitem>
    </varlistentry>
 
