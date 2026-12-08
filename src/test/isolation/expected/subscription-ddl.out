@@ -1,0 +1,54 @@
+Parsed test spec with 3 sessions
+
+starting permutation: s3_lock_clt s2_alter_owner s1_drop_sub s3_commit
+step s3_lock_clt: BEGIN; SELECT regress_lock_clt();
+regress_lock_clt
+----------------
+                
+(1 row)
+
+step s2_alter_owner: ALTER SUBSCRIPTION regress_sub_ddl OWNER TO regress_sub_ddl_user2; <waiting ...>
+step s1_drop_sub: DROP SUBSCRIPTION regress_sub_ddl; <waiting ...>
+step s3_commit: COMMIT;
+step s2_alter_owner: <... completed>
+step s1_drop_sub: <... completed>
+ERROR:  tuple concurrently updated
+
+starting permutation: s1_alter_log s1_begin s1_alter_table s2_drop_sub s1_commit s1_check_orphan_clt
+step s1_alter_log: ALTER SUBSCRIPTION regress_sub_ddl SET (conflict_log_destination = 'log');
+step s1_begin: BEGIN;
+step s1_alter_table: ALTER SUBSCRIPTION regress_sub_ddl SET (conflict_log_destination = 'table');
+step s2_drop_sub: DROP SUBSCRIPTION regress_sub_ddl; <waiting ...>
+step s1_commit: COMMIT;
+step s2_drop_sub: <... completed>
+step s1_check_orphan_clt: 
+	SELECT count(*) AS orphan_clts
+	FROM pg_class c
+	WHERE c.relnamespace = 'pg_conflict'::regnamespace
+	  AND NOT EXISTS (SELECT 1 FROM pg_subscription s
+					  WHERE s.subconflictlogrelid = c.oid);
+
+orphan_clts
+-----------
+          0
+(1 row)
+
+
+starting permutation: s1_begin s1_alter_log s2_alter_log s1_commit s1_check_state
+step s1_begin: BEGIN;
+step s1_alter_log: ALTER SUBSCRIPTION regress_sub_ddl SET (conflict_log_destination = 'log');
+step s2_alter_log: ALTER SUBSCRIPTION regress_sub_ddl SET (conflict_log_destination = 'log'); <waiting ...>
+step s1_commit: COMMIT;
+step s2_alter_log: <... completed>
+step s1_check_state: 
+	SELECT s.subname, s.subowner::regrole, s.subconflictlogdest,
+		   c.relowner::regrole AS clt_owner
+	FROM pg_subscription s
+	LEFT JOIN pg_class c ON c.oid = s.subconflictlogrelid
+	WHERE s.subname = 'regress_sub_ddl';
+
+subname        |subowner             |subconflictlogdest|clt_owner
+---------------+---------------------+------------------+---------
+regress_sub_ddl|regress_sub_ddl_user1|log               |         
+(1 row)
+
