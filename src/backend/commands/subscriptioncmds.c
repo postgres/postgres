@@ -2039,6 +2039,16 @@ AlterSubscription(ParseState *pstate, AlterSubscriptionStmt *stmt,
 					CheckAlterSubOption(sub, "failover", update_failover,
 										isTopLevel);
 
+					/*
+					 * Modifying the failover slot option requires a slot
+					 * lookup by slot name, so changing the slot name at the
+					 * same time is not allowed.
+					 */
+					if (IsSet(opts.specified_opts, SUBOPT_SLOT_NAME))
+						ereport(ERROR,
+								(errcode(ERRCODE_SYNTAX_ERROR),
+								 errmsg("\"slot_name\" and \"failover\" cannot be altered at the same time")));
+
 					values[Anum_pg_subscription_subfailover - 1] =
 						BoolGetDatum(opts.failover);
 					replaces[Anum_pg_subscription_subfailover - 1] = true;
