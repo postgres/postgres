@@ -1129,7 +1129,14 @@ relmap_redo(XLogReaderState *record)
 		 * unnecessary, but harmless. If we wanted to avoid it, we could add a
 		 * flag to the WAL record to indicate which operation is being
 		 * performed.
+		 *
+		 * The new map may point to relation files whose contents are valid
+		 * only once WAL up to this record has been replayed, so update the
+		 * minimum recovery point to cover this record before the map reaches
+		 * disk, like the buffer manager does for data pages.
 		 */
+		XLogFlush(record->EndRecPtr);
+
 		LWLockAcquire(RelationMappingLock, LW_EXCLUSIVE);
 		write_relmap_file(&newmap, false, true, false,
 						  xlrec->dbid, xlrec->tsid, dbpath);
