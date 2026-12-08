@@ -1855,6 +1855,15 @@ CheckPointTwoPhase(XLogRecPtr redo_horizon)
 			char	   *buf;
 			int			len;
 
+			/*
+			 * A two-phase file must not reach disk before its PREPARE WAL
+			 * record, so issue an extra flush.  This matters during recovery,
+			 * so as the minimum recovery point is updated before a two-phase
+			 * state file reaches disk.  This is a no-op outside recovery as
+			 * the record has been flushed when preparing the transaction.
+			 */
+			XLogFlush(gxact->prepare_end_lsn);
+
 			XlogReadTwoPhaseData(gxact->prepare_start_lsn, &buf, &len);
 			RecreateTwoPhaseFile(gxact->xid, buf, len);
 			gxact->ondisk = true;
