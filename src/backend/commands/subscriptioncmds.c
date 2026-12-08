@@ -1731,18 +1731,22 @@ AlterSubscription(ParseState *pstate, AlterSubscriptionStmt *stmt,
 
 	rel = table_open(SubscriptionRelationId, RowExclusiveLock);
 
-	/* Fetch the existing tuple. */
-	tup = SearchSysCacheCopy2(SUBSCRIPTIONNAME, ObjectIdGetDatum(MyDatabaseId),
-							  CStringGetDatum(stmt->subname));
+	/*
+	 * Lock the subscription so nobody else can do anything with it. Use
+	 * get_object_address() in case the subscription was dropped or renamed
+	 * while waiting for the lock. Like RemoveObjects() and RenameSchema(),
+	 * ownership is checked after acquiring the lock.
+	 */
+	myself = get_object_address(OBJECT_SUBSCRIPTION,
+								(Node *) makeString(stmt->subname),
+								NULL, AccessExclusiveLock, false);
+	subid = myself.objectId;
 
+	tup = SearchSysCacheCopy1(SUBSCRIPTIONOID, ObjectIdGetDatum(subid));
 	if (!HeapTupleIsValid(tup))
-		ereport(ERROR,
-				(errcode(ERRCODE_UNDEFINED_OBJECT),
-				 errmsg("subscription \"%s\" does not exist",
-						stmt->subname)));
+		elog(ERROR, "cache lookup failed for subscription %u", subid);
 
 	form = (Form_pg_subscription) GETSTRUCT(tup);
-	subid = form->oid;
 
 	/* must be owner */
 	if (!object_ownercheck(SubscriptionRelationId, subid, GetUserId()))
@@ -1868,15 +1872,10 @@ AlterSubscription(ParseState *pstate, AlterSubscriptionStmt *stmt,
 				 errmsg("password_required=false is superuser-only"),
 				 errhint("Subscriptions with the password_required option set to false may only be created or modified by the superuser.")));
 
-	/* Lock the subscription so nobody else can do anything with it. */
-	LockSharedObject(SubscriptionRelationId, subid, 0, AccessExclusiveLock);
-
 	/* Form a new tuple. */
 	memset(values, 0, sizeof(values));
 	memset(nulls, false, sizeof(nulls));
 	memset(replaces, false, sizeof(replaces));
-
-	ObjectAddressSet(myself, SubscriptionRelationId, subid);
 
 	switch (stmt->kind)
 	{
@@ -2782,25 +2781,29 @@ DropSubscription(DropSubscriptionStmt *stmt, bool isTopLevel)
 	 */
 	rel = table_open(SubscriptionRelationId, RowExclusiveLock);
 
-	tup = SearchSysCache2(SUBSCRIPTIONNAME, ObjectIdGetDatum(MyDatabaseId),
-						  CStringGetDatum(stmt->subname));
-
-	if (!HeapTupleIsValid(tup))
+	/*
+	 * Lock the subscription so nobody else can do anything with it (including
+	 * the replication workers). Use get_object_address() in case the
+	 * subscription was dropped or renamed while waiting for the lock. Like
+	 * RemoveObjects() and RenameSchema(), ownership is checked after
+	 * acquiring the lock.
+	 */
+	myself = get_object_address(OBJECT_SUBSCRIPTION,
+								(Node *) makeString(stmt->subname),
+								NULL, AccessExclusiveLock, stmt->missing_ok);
+	if (!OidIsValid(myself.objectId))
 	{
 		table_close(rel, NoLock);
-
-		if (!stmt->missing_ok)
-			ereport(ERROR,
-					(errcode(ERRCODE_UNDEFINED_OBJECT),
-					 errmsg("subscription \"%s\" does not exist",
-							stmt->subname)));
-		else
-			ereport(NOTICE,
-					(errmsg("subscription \"%s\" does not exist, skipping",
-							stmt->subname)));
-
+		ereport(NOTICE,
+				(errmsg("subscription \"%s\" does not exist, skipping",
+						stmt->subname)));
 		return;
 	}
+	subid = myself.objectId;
+
+	tup = SearchSysCache1(SUBSCRIPTIONOID, ObjectIdGetDatum(subid));
+	if (!HeapTupleIsValid(tup))
+		elog(ERROR, "cache lookup failed for subscription %u", subid);
 
 	datum = SysCacheGetAttr(SUBSCRIPTIONOID, tup,
 							Anum_pg_subscription_subconninfo, &isnull);
@@ -2808,7 +2811,6 @@ DropSubscription(DropSubscriptionStmt *stmt, bool isTopLevel)
 		subconninfo = TextDatumGetCString(datum);
 
 	form = (Form_pg_subscription) GETSTRUCT(tup);
-	subid = form->oid;
 	subowner = form->subowner;
 	subserver = form->subserver;
 	subconflictlogrelid = form->subconflictlogrelid;
@@ -2822,12 +2824,6 @@ DropSubscription(DropSubscriptionStmt *stmt, bool isTopLevel)
 
 	/* DROP hook for the subscription being removed */
 	InvokeObjectDropHook(SubscriptionRelationId, subid, 0);
-
-	/*
-	 * Lock the subscription so nobody else can do anything with it (including
-	 * the replication workers).
-	 */
-	LockSharedObject(SubscriptionRelationId, subid, 0, AccessExclusiveLock);
 
 	/* Get subname */
 	datum = SysCacheGetAttrNotNull(SUBSCRIPTIONOID, tup,
@@ -2856,13 +2852,7 @@ DropSubscription(DropSubscriptionStmt *stmt, bool isTopLevel)
 	if (slotname)
 		PreventInTransactionBlock(isTopLevel, "DROP SUBSCRIPTION");
 
-	ObjectAddressSet(myself, SubscriptionRelationId, subid);
 	EventTriggerSQLDropAddObject(&myself, true, true);
-
-	/* Remove the tuple from catalog. */
-	CatalogTupleDelete(rel, &tup->t_self);
-
-	ReleaseSysCache(tup);
 
 	/*
 	 * Stop all the subscription workers immediately.
@@ -2917,6 +2907,15 @@ DropSubscription(DropSubscriptionStmt *stmt, bool isTopLevel)
 	 */
 	drop_sub_conflict_log_table(subid, subname, subconflictlogrelid,
 								stmt->behavior, true);
+
+	/*
+	 * Delete the pg_subscription tuple after dropping the conflict log table,
+	 * keeping the lock acquisition order consistent with ALTER SUBSCRIPTION
+	 * and ALTER SUBSCRIPTION ... OWNER TO.
+	 */
+	CatalogTupleDelete(rel, &tup->t_self);
+
+	ReleaseSysCache(tup);
 
 	/*
 	 * Remove the no-longer-useful entry in the launcher's table of apply
