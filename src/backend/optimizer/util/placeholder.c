@@ -212,7 +212,12 @@ find_placeholders_recurse(PlannerInfo *root, Node *jtnode)
 		return;
 	if (IsA(jtnode, RangeTblRef))
 	{
-		/* No quals to deal with here */
+		int			varno = ((RangeTblRef *) jtnode)->rtindex;
+		RangeTblEntry *rte = root->simple_rte_array[varno];
+
+		/* Process any securityQuals attached to the RTE */
+		if (root->qual_security_level > 0)
+			find_placeholders_in_expr(root, (Node *) rte->securityQuals);
 	}
 	else if (IsA(jtnode, FromExpr))
 	{
