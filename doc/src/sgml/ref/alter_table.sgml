@@ -234,8 +234,9 @@ WITH ( MODULUS <replaceable class="parameter">numeric_literal</replaceable>, REM
     <term><literal>SET</literal>/<literal>DROP NOT NULL</literal></term>
     <listitem>
      <para>
-      These forms change whether a column is marked to allow null
-      values or to reject null values.
+      These forms change whether a column is marked to allow or to
+      reject null values by creating, validating, or removing a
+      not-null constraint.
      </para>
 
      <para>
@@ -243,25 +244,51 @@ WITH ( MODULUS <replaceable class="parameter">numeric_literal</replaceable>, REM
       provided none of the records in the table contain a
       <literal>NULL</literal> value for the column.  Ordinarily this is
       checked during the <literal>ALTER TABLE</literal> by scanning the
-      entire table, unless <literal>NOT VALID</literal> is specified;
-      however, if a valid <literal>CHECK</literal> constraint exists
-      (and is not dropped in the same command) which proves no
+      entire table; however, if a valid <literal>CHECK</literal> constraint
+      exists (and is not dropped in the same command) which proves no
       <literal>NULL</literal> can exist, then the table scan is skipped.
-      If a column has an invalid not-null constraint,
-      <literal>SET NOT NULL</literal> validates it.
      </para>
 
      <para>
-      If this table is a partition, one cannot perform <literal>DROP NOT NULL</literal>
-      on a column if it is marked <literal>NOT NULL</literal> in the parent
-      table.  To drop the <literal>NOT NULL</literal> constraint from all the
+      If the column has an invalid not-null constraint,
+      <literal>SET NOT NULL</literal> validates it by scanning the table.
+      Unless <literal>ONLY</literal> is given, descendant tables'
+      constraints that are not already valid are validated too; if the table
+      has descendants, <literal>ONLY</literal> is an error, unless the
+      constraint is <literal>NO INHERIT</literal>, which can only be
+      validated using <literal>ONLY</literal>.
+     </para>
+
+     <para>
+      If the column has no not-null constraint, a new one is created.
+      Unless <literal>ONLY</literal> is given, it is also created in
+      descendant tables that lack one.  If any descendant has an invalid
+      not-null constraint on the column, or a <literal>NO INHERIT</literal>
+      one, the command fails; an invalid constraint must be validated first.
+      With <literal>ONLY</literal>, a table that is not partitioned but has
+      inheritance children gets a <literal>NO INHERIT</literal> constraint
+      and descendants are not examined; for a partitioned table that has
+      partitions, <literal>ONLY</literal> is rejected.
+     </para>
+
+     <para>
+      <literal>DROP NOT NULL</literal> removes the constraint from the table.
+      If <literal>ONLY</literal> is specified, the constraint is not removed
+      from descendants. If <literal>ONLY</literal> is not specified, the
+      constraint may still be kept in some descendants, if they inherit it
+      from another parent or they have a local definition thereof.
+      If the table is a partition, the constraint cannot be removed if
+      a corresponding constraint exists in the parent table.
+      To drop the <literal>NOT NULL</literal> constraint from all the
       partitions, perform <literal>DROP NOT NULL</literal> on the parent
-      table.  Even if there is no <literal>NOT NULL</literal> constraint on the
+      table.
+     </para>
+
+     <para>
+      Even if there is no <literal>NOT NULL</literal> constraint on the
       parent, such a constraint can still be added to individual partitions,
       if desired; that is, the children can disallow nulls even if the parent
-      allows them, but not the other way around.  It is also possible to drop
-      the <literal>NOT NULL</literal> constraint from <literal>ONLY</literal>
-      the parent table, which does not remove it from the children.
+      allows them, but not the other way around.
      </para>
     </listitem>
    </varlistentry>
@@ -607,7 +634,12 @@ WITH ( MODULUS <replaceable class="parameter">numeric_literal</replaceable>, REM
       In addition to changing the inheritability status of the constraint,
       in the case where a non-inheritable constraint is being marked
       inheritable, if the table has children, an equivalent constraint
-      will be added to them. If marking an inheritable constraint as
+      will be added to them.  For a not-null constraint, the added
+      constraints are <literal>NOT VALID</literal> if the constraint being
+      marked inheritable is; if it is valid, the command fails when a child
+      already has an invalid not-null constraint on the column, which must be
+      validated first.
+      If marking an inheritable constraint as
       non-inheritable on a table with children, then the corresponding
       constraint on children will be marked as no longer inherited,
       but not removed.

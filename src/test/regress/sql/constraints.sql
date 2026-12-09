@@ -1129,3 +1129,155 @@ COMMENT ON CONSTRAINT inv_ck ON DOMAIN constraint_comments_dom IS 'comment on in
 CREATE TABLE regress_notnull1 (a integer);
 CREATE TABLE regress_notnull2 () INHERITS (regress_notnull1);
 ALTER TABLE ONLY regress_notnull2 ALTER COLUMN a SET NOT NULL;
+
+-- Not-null constraints in inheritance trees: validity must be consistent.
+-- A validated constraint must not sit above a NOT VALID one, because the
+-- descendant may contain nulls.  The nnv_state view shows the not-null
+-- constraint on column "a" of the nnv_* tables, if any.
+CREATE VIEW nnv_state AS
+  SELECT c.relname, co.conname, co.convalidated, co.coninhcount,
+         co.conislocal, co.connoinherit, a.attnotnull
+  FROM pg_class c
+       JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'a'
+       LEFT JOIN pg_constraint co ON co.conrelid = c.oid AND co.contype = 'n'
+                                 AND co.conkey[1] = a.attnum
+  WHERE c.relname ~ '^nnv_' AND c.relkind IN ('r', 'p');
+
+-- SET NOT NULL must not propagate a valid constraint to a NOT VALID one,
+-- and the failure must undo the other subcommands
+CREATE TABLE nnv_p (a int);
+CREATE TABLE nnv_c (a int) INHERITS (nnv_p);
+INSERT INTO nnv_c VALUES (NULL);
+ALTER TABLE nnv_c ADD CONSTRAINT nn NOT NULL a NOT VALID;
+ALTER TABLE nnv_p ADD COLUMN b int, ALTER COLUMN a SET NOT NULL;	-- error
+SELECT * FROM nnv_state ORDER BY relname;
+SELECT count(*) FROM pg_attribute WHERE attname = 'b'
+  AND attrelid IN ('nnv_p'::regclass, 'nnv_c'::regclass);
+DELETE FROM nnv_c;
+ALTER TABLE nnv_c VALIDATE CONSTRAINT nn;
+ALTER TABLE nnv_p ALTER COLUMN a SET NOT NULL;
+ALTER TABLE nnv_p ALTER COLUMN a SET NOT NULL;			-- repeat
+SELECT * FROM nnv_state ORDER BY relname;
+DROP TABLE nnv_p, nnv_c;
+
+-- same for a partition holding an old null; wrong results must not occur
+CREATE TABLE nnv_p (a int) PARTITION BY LIST (a);
+CREATE TABLE nnv_p1 PARTITION OF nnv_p FOR VALUES IN (1);
+CREATE TABLE nnv_pd PARTITION OF nnv_p DEFAULT;
+INSERT INTO nnv_p VALUES (1);
+INSERT INTO nnv_pd VALUES (NULL);
+ALTER TABLE nnv_pd ADD CONSTRAINT nn NOT NULL a NOT VALID;
+CREATE TABLE nnv_o (x int NOT NULL);
+INSERT INTO nnv_o VALUES (2);
+ALTER TABLE nnv_p ALTER COLUMN a SET NOT NULL;			-- error
+ALTER TABLE ONLY nnv_p ALTER COLUMN a SET NOT NULL;		-- error
+SELECT * FROM nnv_state ORDER BY relname;
+SELECT count(*) FROM nnv_p WHERE a IS NULL;
+SELECT count(*) FROM nnv_o WHERE x NOT IN (SELECT a FROM nnv_p);
+DELETE FROM nnv_pd;
+ALTER TABLE nnv_pd VALIDATE CONSTRAINT nn;
+ALTER TABLE nnv_p ALTER COLUMN a SET NOT NULL;
+SELECT * FROM nnv_state ORDER BY relname;
+SELECT count(*) FROM nnv_o WHERE x NOT IN (SELECT a FROM nnv_p);
+DROP TABLE nnv_p, nnv_o;
+
+-- a valid constraint cannot go through a missing intermediate constraint to
+-- a NOT VALID leaf, by SET NOT NULL or by ALTER CONSTRAINT INHERIT
+CREATE TABLE nnv_p (a int);
+CREATE TABLE nnv_m (a int) INHERITS (nnv_p);
+CREATE TABLE nnv_c (a int) INHERITS (nnv_m);
+ALTER TABLE nnv_c ADD CONSTRAINT nn NOT NULL a NOT VALID;
+ALTER TABLE nnv_p ALTER COLUMN a SET NOT NULL;			-- error
+ALTER TABLE nnv_p ADD CONSTRAINT nn NOT NULL a NO INHERIT;
+ALTER TABLE nnv_p ALTER CONSTRAINT nn INHERIT;			-- error
+SELECT * FROM nnv_state ORDER BY relname;			-- nnv_m still has no constraint
+DROP TABLE nnv_p, nnv_m, nnv_c;
+
+-- A NOT VALID parent constraint, made inheritable, gets a NOT VALID one
+-- created for each descendant that lacks it (nnv_m), and accepts existing
+-- NOT VALID (nnv_c) or valid (nnv_c0) ones.  The old nulls in nnv_m and
+-- nnv_c are no problem: nothing is scanned, but the new constraint on nnv_m
+-- is enforced.
+CREATE TABLE nnv_p (a int);
+CREATE TABLE nnv_m (a int) INHERITS (nnv_p);
+CREATE TABLE nnv_c (a int) INHERITS (nnv_m);
+CREATE TABLE nnv_c0 (a int NOT NULL) INHERITS (nnv_m);
+INSERT INTO nnv_m VALUES (NULL);
+INSERT INTO nnv_c VALUES (NULL);
+ALTER TABLE nnv_c ADD CONSTRAINT leaf NOT NULL a NOT VALID;
+ALTER TABLE nnv_p ADD CONSTRAINT root NOT NULL a NO INHERIT NOT VALID;
+ALTER TABLE nnv_p ALTER CONSTRAINT root INHERIT;
+ALTER TABLE nnv_p ALTER CONSTRAINT root INHERIT;		-- repeat
+SELECT * FROM nnv_state ORDER BY relname;
+SELECT conenforced FROM pg_constraint
+  WHERE conrelid = 'nnv_m'::regclass AND contype = 'n';
+SELECT count(*) FROM nnv_p WHERE a IS NULL;		-- old nulls remain
+INSERT INTO nnv_m VALUES (NULL);				-- error
+DROP TABLE nnv_p, nnv_m, nnv_c, nnv_c0;
+
+-- diamond with a further descendant: parent counts, no double counting
+CREATE TABLE nnv_p (a int);
+CREATE TABLE nnv_m1 () INHERITS (nnv_p);
+CREATE TABLE nnv_m2 () INHERITS (nnv_p);
+CREATE TABLE nnv_c () INHERITS (nnv_m1, nnv_m2);
+CREATE TABLE nnv_d () INHERITS (nnv_c);
+ALTER TABLE nnv_p ADD CONSTRAINT root NOT NULL a NO INHERIT NOT VALID;
+ALTER TABLE nnv_p ALTER CONSTRAINT root INHERIT;
+ALTER TABLE nnv_p ALTER CONSTRAINT root INHERIT;		-- repeat
+SELECT * FROM nnv_state ORDER BY relname;
+DROP TABLE nnv_p, nnv_m1, nnv_m2, nnv_c, nnv_d;
+-- valid parent, NOT VALID bottom of a diamond
+CREATE TABLE nnv_p (a int);
+CREATE TABLE nnv_m1 () INHERITS (nnv_p);
+CREATE TABLE nnv_m2 () INHERITS (nnv_p);
+CREATE TABLE nnv_c () INHERITS (nnv_m1, nnv_m2);
+CREATE TABLE nnv_d () INHERITS (nnv_c);
+ALTER TABLE nnv_d ADD CONSTRAINT nn NOT NULL a NOT VALID;
+ALTER TABLE nnv_p ALTER COLUMN a SET NOT NULL;			-- error
+SELECT * FROM nnv_state ORDER BY relname;
+ALTER TABLE nnv_d VALIDATE CONSTRAINT nn;
+ALTER TABLE nnv_p ALTER COLUMN a SET NOT NULL;
+SELECT * FROM nnv_state ORDER BY relname;
+DROP TABLE nnv_p, nnv_m1, nnv_m2, nnv_c, nnv_d;
+
+-- ONLY, and a NO INHERIT constraint below
+CREATE TABLE nnv_p (a int);
+CREATE TABLE nnv_c (a int) INHERITS (nnv_p);
+ALTER TABLE nnv_c ADD CONSTRAINT nn NOT NULL a NO INHERIT NOT VALID;
+ALTER TABLE nnv_p ALTER COLUMN a SET NOT NULL;			-- error
+ALTER TABLE ONLY nnv_p ALTER COLUMN a SET NOT NULL;		-- ok, NO INHERIT
+SELECT * FROM nnv_state ORDER BY relname;
+DROP TABLE nnv_p, nnv_c;
+
+-- SET NOT NULL on an inherited-only NOT VALID constraint validates it and
+-- makes it local at once; a failure undoes both
+CREATE TABLE nnv_p (a int);
+CREATE TABLE nnv_m (a int) INHERITS (nnv_p);
+CREATE TABLE nnv_c (a int) INHERITS (nnv_m);
+INSERT INTO nnv_c VALUES (NULL);
+ALTER TABLE nnv_p ADD CONSTRAINT nn NOT NULL a NOT VALID;
+ALTER TABLE nnv_m ALTER COLUMN a SET NOT NULL;			-- error
+ALTER TABLE ONLY nnv_m ALTER COLUMN a SET NOT NULL;		-- error
+SELECT * FROM nnv_state ORDER BY relname;
+DELETE FROM nnv_c;
+ALTER TABLE nnv_m ALTER COLUMN a SET NOT NULL;
+ALTER TABLE nnv_m ALTER COLUMN a SET NOT NULL;			-- repeat
+SELECT * FROM nnv_state ORDER BY relname;			-- nnv_m and nnv_c valid, only nnv_m local
+DROP TABLE nnv_p, nnv_m, nnv_c;
+
+-- A NOT VALID constraint inherited from one parent blocks SET NOT NULL on
+-- another parent until it is validated.
+CREATE TABLE nnv_q1 (a int);
+CREATE TABLE nnv_q2 (a int);
+CREATE TABLE nnv_qc () INHERITS (nnv_q1, nnv_q2);
+ALTER TABLE nnv_q2 ADD CONSTRAINT nn NOT NULL a NOT VALID;
+ALTER TABLE nnv_q1 ALTER COLUMN a SET NOT NULL;			-- error
+ALTER TABLE nnv_qc VALIDATE CONSTRAINT nn;
+ALTER TABLE nnv_q1 ALTER COLUMN a SET NOT NULL;
+SELECT conrelid::regclass AS rel, conname, convalidated, coninhcount, conislocal
+  FROM pg_constraint
+  WHERE contype = 'n' AND conrelid::regclass::text LIKE 'nnv\_q%'
+  ORDER BY conrelid::regclass::text;
+DROP TABLE nnv_q1, nnv_q2, nnv_qc;
+
+DROP VIEW nnv_state;

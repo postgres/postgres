@@ -776,8 +776,9 @@ AdjustNotNullInheritance(Oid relid, AttrNumber attnum, const char *new_conname,
 		if (!is_notvalid && !conform->convalidated)
 			ereport(ERROR,
 					errcode(ERRCODE_OBJECT_NOT_IN_PREREQUISITE_STATE),
-					errmsg("incompatible NOT VALID constraint \"%s\" on relation \"%s\"",
-						   NameStr(conform->conname), get_rel_name(relid)),
+			/*- translator: first %s is a constraint characteristic, eg. NOT VALID */
+					errmsg("incompatible %s constraint \"%s\" on relation \"%s\"",
+						   "NOT VALID", NameStr(conform->conname), get_rel_name(relid)),
 					errhint("You might need to validate it using %s.",
 							"ALTER TABLE ... VALIDATE CONSTRAINT"));
 
