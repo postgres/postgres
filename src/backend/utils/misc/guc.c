@@ -38,6 +38,7 @@
 #include "guc_internal.h"
 #include "libpq/pqformat.h"
 #include "libpq/protocol.h"
+#include "mb/pg_wchar.h"
 #include "miscadmin.h"
 #include "parser/scansup.h"
 #include "port/pg_bitutils.h"
@@ -2546,11 +2547,30 @@ ReportGUCOption(struct config_generic *record)
 		strcmp(val, record->last_reported) != 0)
 	{
 		StringInfoData msgbuf;
+		char	   *conv;
 
-		pq_beginmessage(&msgbuf, PqMsg_ParameterStatus);
-		pq_sendstring(&msgbuf, record->name);
-		pq_sendstring(&msgbuf, val);
-		pq_endmessage(&msgbuf);
+		/*
+		 * Skip the report if the value cannot be converted to the client
+		 * encoding.
+		 */
+		conv = pg_server_to_client_noerror(val, strlen(val));
+		if (conv == NULL)
+			ereport(WARNING,
+					(errcode(ERRCODE_UNTRANSLATABLE_CHARACTER),
+					 errmsg("could not report value of parameter \"%s\" to the client",
+							record->name),
+					 errdetail("The value cannot be converted to client encoding \"%s\".",
+							   pg_get_client_encoding_name())));
+		else
+		{
+			pq_beginmessage(&msgbuf, PqMsg_ParameterStatus);
+			pq_sendstring(&msgbuf, record->name);
+			pq_sendbytes(&msgbuf, conv, strlen(conv) + 1);
+			pq_endmessage(&msgbuf);
+
+			if (conv != val)
+				pfree(conv);
+		}
 
 		/*
 		 * We need a long-lifespan copy.  If guc_strdup() fails due to OOM,

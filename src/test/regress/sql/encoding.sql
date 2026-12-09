@@ -252,3 +252,9 @@ EXPLAIN (COSTS OFF) SELECT * FROM TEXT_TBL WHERE f1 SIMILAR TO U&'[\00FC\00E9]_'
 SELECT U&"real\00A7_name" FROM (select 1) AS x(real_name);
 -- JSON errcontext: truncate long data.
 SELECT repeat(U&'\00A7', 30)::json;
+
+-- GUC report with a value that cannot be converted to client_encoding.
+SET client_encoding = 'LATIN1';
+SET timezone = U&'<\20AC>-3';
+RESET timezone;
+RESET client_encoding;

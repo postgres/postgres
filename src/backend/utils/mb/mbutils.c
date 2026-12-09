@@ -95,7 +95,8 @@ static int	pending_client_encoding = PG_SQL_ASCII;
 
 /* Internal functions */
 static char *perform_default_encoding_conversion(const char *src,
-												 int len, bool is_client_to_server);
+												 int len, bool is_client_to_server,
+												 bool noError);
 static int	cliplen(const char *str, int len, int limit);
 
 pg_noreturn
@@ -731,7 +732,7 @@ pg_any_to_server(const char *s, int len, int encoding)
 
 	/* Fast path if we can use cached conversion function */
 	if (encoding == ClientEncoding->encoding)
-		return perform_default_encoding_conversion(s, len, true);
+		return perform_default_encoding_conversion(s, len, true, false);
 
 	/* General case ... will not work outside transactions */
 	return (char *) pg_do_encoding_conversion((unsigned char *) unconstify(char *, s),
@@ -749,6 +750,35 @@ char *
 pg_server_to_client(const char *s, int len)
 {
 	return pg_server_to_any(s, len, ClientEncoding->encoding);
+}
+
+/*
+ * Convert server encoding to client encoding, without throwing an error.
+ *
+ * Same as pg_server_to_client()/pg_server_to_any(), except that NULL is
+ * returned if the string cannot be converted.
+ */
+char *
+pg_server_to_client_noerror(const char *s, int len)
+{
+	int			encoding = ClientEncoding->encoding;
+
+	if (len <= 0)
+		return unconstify(char *, s);	/* empty string is always valid */
+
+	if (encoding == DatabaseEncoding->encoding ||
+		encoding == PG_SQL_ASCII)
+		return unconstify(char *, s);	/* assume data is valid */
+
+	if (DatabaseEncoding->encoding == PG_SQL_ASCII)
+	{
+		/* No conversion is possible, but we must validate the result */
+		if (!pg_verify_mbstr(encoding, s, len, true))
+			return NULL;
+		return unconstify(char *, s);
+	}
+
+	return perform_default_encoding_conversion(s, len, false, true);
 }
 
 /*
@@ -775,7 +805,7 @@ pg_server_to_any(const char *s, int len, int encoding)
 
 	/* Fast path if we can use cached conversion function */
 	if (encoding == ClientEncoding->encoding)
-		return perform_default_encoding_conversion(s, len, false);
+		return perform_default_encoding_conversion(s, len, false, false);
 
 	/* General case ... will not work outside transactions */
 	return (char *) pg_do_encoding_conversion((unsigned char *) unconstify(char *, s),
@@ -789,12 +819,17 @@ pg_server_to_any(const char *s, int len, int encoding)
  *	this function does not access database at all, it is safe to call
  *	outside transactions.  If the conversion has not been set up by
  *	SetClientEncoding(), no conversion is performed.
+ *
+ *	If noError is true, NULL is returned instead of throwing an error if
+ *	the string cannot be converted.
  */
 static char *
 perform_default_encoding_conversion(const char *src, int len,
-									bool is_client_to_server)
+									bool is_client_to_server,
+									bool noError)
 {
 	char	   *result;
+	int			converted;
 	int			src_encoding,
 				dest_encoding;
 	FmgrInfo   *flinfo;
@@ -830,13 +865,20 @@ perform_default_encoding_conversion(const char *src, int len,
 		MemoryContextAllocHuge(CurrentMemoryContext,
 							   (Size) len * MAX_CONVERSION_GROWTH + 1);
 
-	FunctionCall6(flinfo,
-				  Int32GetDatum(src_encoding),
-				  Int32GetDatum(dest_encoding),
-				  CStringGetDatum(src),
-				  CStringGetDatum(result),
-				  Int32GetDatum(len),
-				  BoolGetDatum(false));
+	converted = DatumGetInt32(FunctionCall6(flinfo,
+											Int32GetDatum(src_encoding),
+											Int32GetDatum(dest_encoding),
+											CStringGetDatum(src),
+											CStringGetDatum(result),
+											Int32GetDatum(len),
+											BoolGetDatum(noError)));
+
+	/* Conversion was successful iff it consumed the whole input */
+	if (noError && converted != len)
+	{
+		pfree(result);
+		return NULL;
+	}
 
 	/*
 	 * Release extra space if there might be a lot --- see comments in

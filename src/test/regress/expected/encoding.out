@@ -463,3 +463,10 @@ SELECT repeat(U&'\00A7', 30)::json;
 ERROR:  invalid input syntax for type json
 DETAIL:  Token "§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§" is invalid.
 CONTEXT:  JSON data, line 1: ...§§§§§§§§§§§§§§§§§§§§§§§§
+-- GUC report with a value that cannot be converted to client_encoding.
+SET client_encoding = 'LATIN1';
+SET timezone = U&'<\20AC>-3';
+WARNING:  could not report value of parameter "TimeZone" to the client
+DETAIL:  The value cannot be converted to client encoding "LATIN1".
+RESET timezone;
+RESET client_encoding;
