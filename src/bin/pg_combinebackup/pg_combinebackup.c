@@ -143,6 +143,7 @@ main(int argc, char *argv[])
 		{"clone", no_argument, NULL, 4},
 		{"copy", no_argument, NULL, 5},
 		{"copy-file-range", no_argument, NULL, 6},
+		{"transfer-mode", required_argument, NULL, 7},
 		{NULL, 0, NULL, 0}
 	};
 
@@ -220,6 +221,18 @@ main(int argc, char *argv[])
 				break;
 			case 6:
 				opt.copy_method = COPY_METHOD_COPY_FILE_RANGE;
+				break;
+			case 7:
+				if (strcmp(optarg, "clone") == 0)
+					opt.copy_method = COPY_METHOD_CLONE;
+				else if (strcmp(optarg, "copy") == 0)
+					opt.copy_method = COPY_METHOD_COPY;
+				else if (strcmp(optarg, "copy-file-range") == 0)
+					opt.copy_method = COPY_METHOD_COPY_FILE_RANGE;
+				else if (strcmp(optarg, "link") == 0)
+					opt.copy_method = COPY_METHOD_LINK;
+				else
+					pg_fatal("invalid argument for option %s", "--transfer-mode");
 				break;
 			default:
 				/* getopt_long already emitted a complaint */
@@ -443,7 +456,7 @@ main(int argc, char *argv[])
 
 	/* Warn about the possibility of compromising the backups, when link mode */
 	if (opt.copy_method == COPY_METHOD_LINK)
-		pg_log_warning("--link mode was used; any modifications to the output "
+		pg_log_warning("link mode was used; any modifications to the output "
 					   "directory might destructively modify input directories");
 
 	/* It's a success, so don't remove the output directories. */
@@ -788,19 +801,22 @@ help(const char *progname)
 	printf(_("  %s [OPTION]... DIRECTORY...\n"), progname);
 	printf(_("\nOptions:\n"));
 	printf(_("  -d, --debug               generate lots of debugging output\n"));
-	printf(_("  -k, --link                link files instead of copying\n"));
+	printf(_("  -k, --link                (same as --transfer-mode=link, deprecated)\n"));
 	printf(_("  -n, --dry-run             do not actually do anything\n"));
 	printf(_("  -N, --no-sync             do not wait for changes to be written safely to disk\n"));
 	printf(_("  -o, --output=DIRECTORY    output directory\n"));
 	printf(_("  -T, --tablespace-mapping=OLDDIR=NEWDIR\n"
 			 "                            relocate tablespace in OLDDIR to NEWDIR\n"));
-	printf(_("      --clone               clone (reflink) files instead of copying\n"));
-	printf(_("      --copy                copy files (default)\n"));
-	printf(_("      --copy-file-range     copy using copy_file_range() system call\n"));
+	printf(_("      --clone               (same as --transfer-mode=clone, deprecated)\n"));
+	printf(_("      --copy                (same as --transfer-mode=copy, deprecated)\n"));
+	printf(_("      --copy-file-range     (same as --transfer-mode=copy-file-range,\n"
+			 "                            deprecated)\n"));
 	printf(_("      --manifest-checksums=SHA{224,256,384,512}|CRC32C|NONE\n"
 			 "                            use algorithm for manifest checksums\n"));
 	printf(_("      --no-manifest         suppress generation of backup manifest\n"));
 	printf(_("      --sync-method=METHOD  set method for syncing files to disk\n"));
+	printf(_("      --transfer-mode=MODE  set file transfer mode to \"clone\",\n"
+			 "                            \"copy\" (default), \"copy-file-range\", or \"link\"\n"));
 	printf(_("  -V, --version             output version information, then exit\n"));
 	printf(_("  -?, --help                show this help, then exit\n"));
 

@@ -1,7 +1,7 @@
 # Copyright (c) 2025-2026, PostgreSQL Global Development Group
 #
 # This test aims to validate that hard links are created as expected in the
-# output directory, when running pg_combinebackup with --link mode.
+# output directory, when running pg_combinebackup in link mode.
 
 use strict;
 use warnings FATAL => 'all';
@@ -84,7 +84,7 @@ my $restore = PostgreSQL::Test::Cluster->new('restore');
 $restore->init_from_backup(
 	$primary, 'backup2',
 	combine_with_prior => ['backup1'],
-	combine_mode => '--link');
+	combine_mode => '--transfer-mode=link');
 
 # Ensure files have the expected count of hard links. We expect all data files
 # from test_1 to contain 2 hard links, because they were not touched between the
