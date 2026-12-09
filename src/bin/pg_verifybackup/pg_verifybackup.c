@@ -22,6 +22,7 @@
 #include "access/xlog_internal.h"
 #include "common/logging.h"
 #include "common/parse_manifest.h"
+#include "fe_utils/option_utils.h"
 #include "fe_utils/simple_list.h"
 #include "getopt_long.h"
 #include "pg_verifybackup.h"
@@ -258,9 +259,8 @@ main(int argc, char **argv)
 	}
 
 	/* Complain if the specified arguments conflict */
-	if (show_progress && quiet)
-		pg_fatal("cannot specify both %s and %s",
-				 "-P/--progress", "-q/--quiet");
+	check_mut_excl_opts(show_progress, "-P/--progress",
+						quiet, "-q/--quiet");
 
 	/* Unless --no-parse-wal was specified, we will need pg_waldump. */
 	if (!no_parse_wal)

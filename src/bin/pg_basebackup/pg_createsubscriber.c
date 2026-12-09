@@ -26,6 +26,7 @@
 #include "common/pg_prng.h"
 #include "common/restricted_token.h"
 #include "datatype/timestamp.h"
+#include "fe_utils/option_utils.h"
 #include "fe_utils/recovery_gen.h"
 #include "fe_utils/simple_list.h"
 #include "fe_utils/string_utils.h"
@@ -2416,27 +2417,14 @@ main(int argc, char **argv)
 	}
 
 	/* Validate that --all is not used with incompatible options */
-	if (opt.all_dbs)
-	{
-		char	   *bad_switch = NULL;
-
-		if (num_dbs > 0)
-			bad_switch = "--database";
-		else if (num_pubs > 0)
-			bad_switch = "--publication";
-		else if (num_replslots > 0)
-			bad_switch = "--replication-slot";
-		else if (num_subs > 0)
-			bad_switch = "--subscription";
-
-		if (bad_switch)
-		{
-			pg_log_error("options %s and %s cannot be used together",
-						 bad_switch, "-a/--all");
-			pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-			exit(1);
-		}
-	}
+	check_mut_excl_opts(num_dbs > 0, "-d/--database",
+						opt.all_dbs, "-a/--all");
+	check_mut_excl_opts(num_pubs > 0, "--publication",
+						opt.all_dbs, "-a/--all");
+	check_mut_excl_opts(num_replslots > 0, "--replication-slot",
+						opt.all_dbs, "-a/--all");
+	check_mut_excl_opts(num_subs > 0, "--subscription",
+						opt.all_dbs, "-a/--all");
 
 	/* Any non-option arguments? */
 	if (optind < argc)

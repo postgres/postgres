@@ -59,7 +59,7 @@ $primary->command_fails_like(
 # Test invalid options
 command_fails_like(
 	[ 'pg_verifybackup', '--progress', '--quiet', $backup_path ],
-	qr{cannot specify both -P/--progress and -q/--quiet},
+	qr{options -P/--progress and -q/--quiet cannot be used together},
 	'cannot use --progress and --quiet at the same time');
 
 # Corrupt the PG_VERSION file.

@@ -3460,8 +3460,8 @@ main(int argc, char *argv[])
 		return 0;
 	}
 
-	if (pwprompt && pwfilename)
-		pg_fatal("password prompt and password file cannot be specified together");
+	check_mut_excl_opts(pwprompt, "-W/--pwprompt",
+						pwfilename != NULL, "--pwfile");
 
 	check_authmethod_unspecified(&authmethodlocal);
 	check_authmethod_unspecified(&authmethodhost);

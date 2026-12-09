@@ -770,12 +770,8 @@ main(int argc, char **argv)
 		exit(1);
 	}
 
-	if (do_drop_slot && do_create_slot)
-	{
-		pg_log_error("cannot use --create-slot together with --drop-slot");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(do_create_slot, "--create-slot",
+						do_drop_slot, "--drop-slot");
 
 	if (replication_slot == NULL && (do_drop_slot || do_create_slot))
 	{
@@ -786,12 +782,8 @@ main(int argc, char **argv)
 		exit(1);
 	}
 
-	if (synchronous && !do_sync)
-	{
-		pg_log_error("cannot use --synchronous together with --no-sync");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(synchronous, "--synchronous",
+						!do_sync, "--no-sync");
 
 	/*
 	 * Required arguments

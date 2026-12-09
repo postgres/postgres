@@ -113,12 +113,12 @@ my @options = (
 	[
 		'-t XOR -T',
 		'-N -l --aggregate-interval=5 --log-prefix=notused -t 1000 -T 1',
-		[qr{specify either }]
+		[qr{-t/--transactions and -T/--time cannot be used}]
 	],
 	[
 		'-T XOR -t',
 		'-P 1 --progress-timestamp -l --sampling-rate=0.001 -T 10 -t 1000',
-		[qr{specify either }]
+		[qr{-t/--transactions and -T/--time cannot be used}]
 	],
 	[ 'bad variable', '--define foobla', [qr{invalid variable definition}] ],
 	[ 'invalid fillfactor', '-F 1', [qr{-F/--fillfactor must be in range}] ],
@@ -208,7 +208,7 @@ my @options = (
 	[
 		'sampling XOR aggregate',
 		'-l --sampling-rate=0.1 --aggregate-interval=3',
-		[qr{sampling .* aggregation .* cannot be used at the same time}]
+		[qr{--sampling-rate and --aggregate-interval cannot be used}]
 	],
 	[
 		'aggregate => log', '--aggregate-interval=3',

@@ -73,6 +73,8 @@ main(int argc, char *argv[])
 	SimpleStringList objects = {NULL, NULL};
 	int			concurrentCons = 1;
 	unsigned int tbl_count = 0;
+	bool		analyze_only;
+	const char *analyze_opt;
 	int			ret;
 
 	/* initialize options */
@@ -243,52 +245,40 @@ main(int argc, char *argv[])
 	 */
 	check_objfilter(vacopts.objfilter);
 
-	if (vacopts.mode == MODE_ANALYZE ||
-		vacopts.mode == MODE_ANALYZE_IN_STAGES)
-	{
-		if (vacopts.full)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "full");
-		if (vacopts.freeze)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "freeze");
-		if (vacopts.disable_page_skipping)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "disable-page-skipping");
-		if (vacopts.no_index_cleanup)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "no-index-cleanup");
-		if (vacopts.force_index_cleanup)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "force-index-cleanup");
-		if (!vacopts.do_truncate)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "no-truncate");
-		if (!vacopts.process_main)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "no-process-main");
-		if (!vacopts.process_toast)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "no-process-toast");
-		/* allow 'and_analyze' with 'analyze_only' */
-	}
+	analyze_only = (vacopts.mode == MODE_ANALYZE ||
+					vacopts.mode == MODE_ANALYZE_IN_STAGES);
+	if (vacopts.mode == MODE_ANALYZE_IN_STAGES)
+		analyze_opt = "--analyze-in-stages";
+	else
+		analyze_opt = "-Z/--analyze-only";
+
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						vacopts.full, "-f/--full");
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						vacopts.freeze, "-F/--freeze");
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						vacopts.disable_page_skipping, "--disable-page-skipping");
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						vacopts.no_index_cleanup, "--no-index-cleanup");
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						vacopts.force_index_cleanup, "--force-index-cleanup");
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						!vacopts.do_truncate, "--no-truncate");
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						!vacopts.process_main, "--no-process-main");
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						!vacopts.process_toast, "--no-process-toast");
+	/* allow 'and_analyze' with 'analyze_only' */
 
 	/* Prohibit full and analyze_only options with parallel option */
-	if (vacopts.parallel_workers >= 0)
-	{
-		if (vacopts.mode == MODE_ANALYZE ||
-			vacopts.mode == MODE_ANALYZE_IN_STAGES)
-			pg_fatal("cannot use the \"%s\" option when performing only analyze",
-					 "parallel");
-		if (vacopts.full)
-			pg_fatal("cannot use the \"%s\" option when performing full vacuum",
-					 "parallel");
-	}
+	check_mut_excl_opts(analyze_only, analyze_opt,
+						vacopts.parallel_workers >= 0, "-P/--parallel");
+	check_mut_excl_opts(vacopts.parallel_workers >= 0, "-P/--parallel",
+						vacopts.full, "-f/--full");
 
 	/* Prohibit --no-index-cleanup and --force-index-cleanup together */
-	if (vacopts.no_index_cleanup && vacopts.force_index_cleanup)
-		pg_fatal("cannot use the \"%s\" option with the \"%s\" option",
-				 "no-index-cleanup", "force-index-cleanup");
+	check_mut_excl_opts(vacopts.no_index_cleanup, "--no-index-cleanup",
+						vacopts.force_index_cleanup, "--force-index-cleanup");
 
 	/*
 	 * buffer-usage-limit is not allowed with VACUUM FULL unless ANALYZE is
@@ -330,17 +320,9 @@ check_objfilter(uint32 objfilter)
 		(objfilter & OBJFILTER_DATABASE))
 		pg_fatal("cannot vacuum all databases and a specific one at the same time");
 
-	if ((objfilter & OBJFILTER_TABLE) &&
-		(objfilter & OBJFILTER_SCHEMA))
-		pg_fatal("cannot vacuum all tables in schema(s) and specific table(s) at the same time");
-
-	if ((objfilter & OBJFILTER_TABLE) &&
-		(objfilter & OBJFILTER_SCHEMA_EXCLUDE))
-		pg_fatal("cannot vacuum specific table(s) and exclude schema(s) at the same time");
-
-	if ((objfilter & OBJFILTER_SCHEMA) &&
-		(objfilter & OBJFILTER_SCHEMA_EXCLUDE))
-		pg_fatal("cannot vacuum all tables in schema(s) and exclude schema(s) at the same time");
+	check_mut_excl_opts((objfilter & OBJFILTER_TABLE) != 0, "-t/--table",
+						(objfilter & OBJFILTER_SCHEMA) != 0, "-n/--schema",
+						(objfilter & OBJFILTER_SCHEMA_EXCLUDE) != 0, "-N/--exclude-schema");
 }
 
 

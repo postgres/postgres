@@ -244,12 +244,8 @@ main(int argc, char **argv)
 		exit(1);
 	}
 
-	if (datadir_source != NULL && connstr_source != NULL)
-	{
-		pg_log_error("only one of --source-pgdata or --source-server can be specified");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(datadir_source != NULL, "--source-pgdata",
+						connstr_source != NULL, "--source-server");
 
 	if (datadir_target == NULL)
 	{

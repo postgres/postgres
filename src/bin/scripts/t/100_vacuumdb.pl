@@ -200,7 +200,7 @@ $node->command_fails_like(
 		'--table' => 'pg_class',
 		'postgres',
 	],
-	qr/cannot vacuum specific table\(s\) and exclude schema\(s\) at the same time/,
+	qr/options -t\/--table and -N\/--exclude-schema cannot be used together/,
 	'cannot use options --exclude-schema and ---table at the same time');
 $node->command_fails_like(
 	[
@@ -209,7 +209,7 @@ $node->command_fails_like(
 		'--table' => 'pg_class',
 		'postgres'
 	],
-	qr/cannot vacuum all tables in schema\(s\) and specific table\(s\) at the same time/,
+	qr/options -t\/--table and -n\/--schema cannot be used together/,
 	'cannot use options --schema and ---table at the same time');
 $node->command_fails_like(
 	[
@@ -218,7 +218,7 @@ $node->command_fails_like(
 		'--exclude-schema' => '"Foo"',
 		'postgres'
 	],
-	qr/cannot vacuum all tables in schema\(s\) and exclude schema\(s\) at the same time/,
+	qr/options -n\/--schema and -N\/--exclude-schema cannot be used together/,
 	'cannot use options --schema and --exclude-schema at the same time');
 $node->issues_sql_like(
 	[ 'vacuumdb', '--all', '--exclude-schema' => 'pg_catalog' ],

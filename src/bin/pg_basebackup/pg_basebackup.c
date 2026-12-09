@@ -2585,12 +2585,8 @@ main(int argc, char **argv)
 	 * Can't use --format with --target. Without --target, default format is
 	 * tar.
 	 */
-	if (backup_target != NULL && format != '\0')
-	{
-		pg_log_error("cannot specify both format and backup target");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(format != '\0', "-F/--format",
+						backup_target != NULL, "-t/--target");
 	if (format == '\0')
 		format = 'p';
 
@@ -2603,12 +2599,8 @@ main(int argc, char **argv)
 		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
 		exit(1);
 	}
-	if (basedir != NULL && backup_target != NULL)
-	{
-		pg_log_error("cannot specify both output directory and backup target");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(basedir != NULL, "-D/--pgdata",
+						backup_target != NULL, "-t/--target");
 
 	/*
 	 * If the user has not specified where to perform backup compression,
@@ -2699,16 +2691,10 @@ main(int argc, char **argv)
 	/*
 	 * Sanity checks for replication slot options.
 	 */
+	check_mut_excl_opts(no_slot, "--no-slot",
+						replication_slot != NULL, "-S/--slot");
 	if (no_slot)
-	{
-		if (replication_slot)
-		{
-			pg_log_error("--no-slot cannot be used with slot name");
-			pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-			exit(1);
-		}
 		temp_replication_slot = false;
-	}
 
 	if (create_slot)
 	{
@@ -2719,27 +2705,15 @@ main(int argc, char **argv)
 			pg_log_error_hint("Try \"%s --help\" for more information.", progname);
 			exit(1);
 		}
-
-		if (no_slot)
-		{
-			pg_log_error("%s and %s are incompatible options",
-						 "--create-slot", "--no-slot");
-			pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-			exit(1);
-		}
 	}
 
 	/*
 	 * Sanity checks on WAL directory.
 	 */
+	check_mut_excl_opts(xlog_dir != NULL, "--waldir",
+						backup_target != NULL, "-t/--target");
 	if (xlog_dir)
 	{
-		if (backup_target != NULL)
-		{
-			pg_log_error("WAL directory location cannot be specified along with a backup target");
-			pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-			exit(1);
-		}
 		if (format != 'p')
 		{
 			pg_log_error("WAL directory location can only be specified in plain mode");
@@ -2760,32 +2734,16 @@ main(int argc, char **argv)
 	/*
 	 * Sanity checks for progress reporting options.
 	 */
-	if (showprogress && !estimatesize)
-	{
-		pg_log_error("%s and %s are incompatible options",
-					 "--progress", "--no-estimate-size");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(showprogress, "-P/--progress",
+						!estimatesize, "--no-estimate-size");
 
 	/*
 	 * Sanity checks for backup manifest options.
 	 */
-	if (!manifest && manifest_checksums != NULL)
-	{
-		pg_log_error("%s and %s are incompatible options",
-					 "--no-manifest", "--manifest-checksums");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
-
-	if (!manifest && manifest_force_encode)
-	{
-		pg_log_error("%s and %s are incompatible options",
-					 "--no-manifest", "--manifest-force-encode");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(!manifest, "--no-manifest",
+						manifest_checksums != NULL, "--manifest-checksums");
+	check_mut_excl_opts(!manifest, "--no-manifest",
+						manifest_force_encode, "--manifest-force-encode");
 
 	/* connection in replication mode to server */
 	conn = GetConnection();

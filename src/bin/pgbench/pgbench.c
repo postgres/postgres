@@ -7263,8 +7263,8 @@ main(int argc, char **argv)
 			pg_fatal("some of the specified options cannot be used in benchmarking mode");
 	}
 
-	if (nxacts > 0 && duration > 0)
-		pg_fatal("specify either a number of transactions (-t) or a duration (-T), not both");
+	check_mut_excl_opts(nxacts > 0, "-t/--transactions",
+						duration > 0, "-T/--time");
 
 	/* Use DEFAULT_NXACTS if neither nxacts nor duration is specified. */
 	if (nxacts <= 0 && duration <= 0)
@@ -7275,8 +7275,8 @@ main(int argc, char **argv)
 		pg_fatal("log sampling (--sampling-rate) is allowed only when logging transactions (-l)");
 
 	/* --sampling-rate may not be used with --aggregate-interval */
-	if (sample_rate > 0.0 && agg_interval > 0)
-		pg_fatal("log sampling (--sampling-rate) and aggregation (--aggregate-interval) cannot be used at the same time");
+	check_mut_excl_opts(sample_rate > 0.0, "--sampling-rate",
+						agg_interval > 0, "--aggregate-interval");
 
 	if (agg_interval > 0 && !use_log)
 		pg_fatal("log aggregation is allowed only when actually logging transactions");

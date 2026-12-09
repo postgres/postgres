@@ -903,19 +903,15 @@ main(int argc, char **argv)
 		exit(1);
 	}
 
-	if (do_drop_slot && (do_create_slot || do_start_slot))
-	{
-		pg_log_error("cannot use --create-slot or --start together with --drop-slot");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(do_create_slot, "--create-slot",
+						do_drop_slot, "--drop-slot");
+	check_mut_excl_opts(do_start_slot, "--start",
+						do_drop_slot, "--drop-slot");
 
-	if (XLogRecPtrIsValid(startpos) && (do_create_slot || do_drop_slot))
-	{
-		pg_log_error("cannot use --create-slot or --drop-slot together with --startpos");
-		pg_log_error_hint("Try \"%s --help\" for more information.", progname);
-		exit(1);
-	}
+	check_mut_excl_opts(do_create_slot, "--create-slot",
+						XLogRecPtrIsValid(startpos), "-I/--startpos");
+	check_mut_excl_opts(do_drop_slot, "--drop-slot",
+						XLogRecPtrIsValid(startpos), "-I/--startpos");
 
 	if (XLogRecPtrIsValid(endpos) && !do_start_slot)
 	{

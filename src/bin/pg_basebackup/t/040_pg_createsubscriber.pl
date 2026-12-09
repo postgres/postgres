@@ -414,7 +414,7 @@ command_fails_like(
 		'--database' => $db1,
 		'--all',
 	],
-	qr/options --database and -a\/--all cannot be used together/,
+	qr/options -d\/--database and -a\/--all cannot be used together/,
 	'fail if --database is used with --all');
 
 # run pg_createsubscriber with '--publication' and '--all' and verify
