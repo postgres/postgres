@@ -2051,11 +2051,12 @@ GetSnapshotDataReuse(Snapshot snapshot)
 	 * contents:
 	 *
 	 * As explained in transam/README, the set of xids considered running by
-	 * GetSnapshotData() cannot change while ProcArrayLock is held. Snapshot
-	 * contents only depend on transactions with xids and xactCompletionCount
-	 * is incremented whenever a transaction with an xid finishes (while
-	 * holding ProcArrayLock exclusively). Thus the xactCompletionCount check
-	 * ensures we would detect if the snapshot would have changed.
+	 * GetSnapshotData() cannot change while ProcArrayLock is held.
+	 * xactCompletionCount is incremented whenever a transaction with an xid
+	 * finishes, and during end-of-recovery processing when snapshot contents
+	 * may change.  These changes and the counter increments are protected by
+	 * ProcArrayLock in exclusive mode, so an unchanged counter means that the
+	 * snapshot contents can be reused.
 	 *
 	 * As the snapshot contents are the same as it was before, it is safe to
 	 * re-enter the snapshot's xmin into the PGPROC array. None of the rows
@@ -2335,11 +2336,9 @@ GetSnapshotData(Snapshot snapshot)
 		 * depending upon when the snapshot was taken, or change normal
 		 * snapshot processing so it matches.
 		 *
-		 * Note: It is possible for recovery to end before we finish taking
-		 * the snapshot, and for newly assigned transaction ids to be added to
-		 * the ProcArray.  xmax cannot change while we hold ProcArrayLock, so
-		 * those newly added transaction ids would be filtered away, so we
-		 * need not be concerned about them.
+		 * Recovery cannot end while we hold ProcArrayLock, since
+		 * StartupXLOG() acquires it exclusively when setting
+		 * SharedRecoveryState to RECOVERY_STATE_DONE.
 		 */
 		subcount = KnownAssignedXidsGetAndSetXmin(snapshot->subxip, &xmin,
 												  xmax);
