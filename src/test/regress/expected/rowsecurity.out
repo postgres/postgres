@@ -4829,6 +4829,23 @@ SELECT * FROM r1;
  3 | 30 | 300
 (2 rows)
 
+-- Ensure that PHVs in security quals get PlaceHolderInfos
+CREATE INDEX ON r1 ((a * 10));
+SET enable_seqscan = off;
+EXPLAIN (COSTS OFF) SELECT a FROM r1 GROUP BY GROUPING SETS (a, ());
+                                  QUERY PLAN                                  
+------------------------------------------------------------------------------
+ MixedAggregate
+   Hash Key: r1.a
+   Group Key: ()
+   ->  Index Scan using r1_a_10_idx on r1
+         Index Cond: ((a * 10) > 10)
+         Filter: (((SubPlan expr_1) < 400) AND (((a * 10) * 10) = (a * 100)))
+         SubPlan expr_1
+           ->  Result
+(8 rows)
+
+RESET enable_seqscan;
 DROP TABLE r1;
 -- Check dependency handling
 RESET SESSION AUTHORIZATION;
