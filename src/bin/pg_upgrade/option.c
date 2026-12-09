@@ -63,6 +63,7 @@ parseCommandLine(int argc, char *argv[])
 		{"no-statistics", no_argument, NULL, 5},
 		{"set-char-signedness", required_argument, NULL, 6},
 		{"swap", no_argument, NULL, 7},
+		{"transfer-mode", required_argument, NULL, 8},
 
 		{NULL, 0, NULL, 0}
 	};
@@ -234,6 +235,21 @@ parseCommandLine(int argc, char *argv[])
 				user_opts.transfer_mode = TRANSFER_MODE_SWAP;
 				break;
 
+			case 8:
+				if (strcmp(optarg, "clone") == 0)
+					user_opts.transfer_mode = TRANSFER_MODE_CLONE;
+				else if (strcmp(optarg, "copy") == 0)
+					user_opts.transfer_mode = TRANSFER_MODE_COPY;
+				else if (strcmp(optarg, "copy-file-range") == 0)
+					user_opts.transfer_mode = TRANSFER_MODE_COPY_FILE_RANGE;
+				else if (strcmp(optarg, "link") == 0)
+					user_opts.transfer_mode = TRANSFER_MODE_LINK;
+				else if (strcmp(optarg, "swap") == 0)
+					user_opts.transfer_mode = TRANSFER_MODE_SWAP;
+				else
+					pg_fatal("invalid argument for option %s", "--transfer-mode");
+				break;
+
 			default:
 				fprintf(stderr, _("Try \"%s --help\" for more information.\n"),
 						os_info.progname);
@@ -314,7 +330,7 @@ usage(void)
 	printf(_("  -d, --old-datadir=DATADIR     old cluster data directory\n"));
 	printf(_("  -D, --new-datadir=DATADIR     new cluster data directory\n"));
 	printf(_("  -j, --jobs=NUM                number of simultaneous processes or threads to use\n"));
-	printf(_("  -k, --link                    link instead of copying files to new cluster\n"));
+	printf(_("  -k, --link                    (same as --transfer-mode=link, deprecated)\n"));
 	printf(_("  -N, --no-sync                 do not wait for changes to be written safely to disk\n"));
 	printf(_("  -o, --old-options=OPTIONS     old cluster options to pass to the server\n"));
 	printf(_("  -O, --new-options=OPTIONS     new cluster options to pass to the server\n"));
@@ -325,14 +341,18 @@ usage(void)
 	printf(_("  -U, --username=NAME           cluster superuser (default \"%s\")\n"), os_info.user);
 	printf(_("  -v, --verbose                 enable verbose internal logging\n"));
 	printf(_("  -V, --version                 display version information, then exit\n"));
-	printf(_("  --clone                       clone instead of copying files to new cluster\n"));
-	printf(_("  --copy                        copy files to new cluster (default)\n"));
-	printf(_("  --copy-file-range             copy files to new cluster with copy_file_range\n"));
+	printf(_("  --clone                       (same as --transfer-mode=clone, deprecated)\n"));
+	printf(_("  --copy                        (same as --transfer-mode=copy, deprecated)\n"));
+	printf(_("  --copy-file-range             (same as --transfer-mode=copy-file-range,\n"
+			 "                                deprecated)\n"));
 	printf(_("  --no-statistics               do not import statistics from old cluster\n"));
 	printf(_("  --set-char-signedness=OPTION  set new cluster char signedness to \"signed\" or\n"
 			 "                                \"unsigned\"\n"));
-	printf(_("  --swap                        move data directories to new cluster\n"));
+	printf(_("  --swap                        (same as --transfer-mode=swap, deprecated)\n"));
 	printf(_("  --sync-method=METHOD          set method for syncing files to disk\n"));
+	printf(_("  --transfer-mode=MODE          set file transfer mode to \"clone\",\n"
+			 "                                \"copy\" (default), \"copy-file-range\", \"link\",\n"
+			 "                                or \"swap\"\n"));
 	printf(_("  -?, --help                    show this help, then exit\n"));
 	printf(_("\n"
 			 "Before running pg_upgrade you must:\n"

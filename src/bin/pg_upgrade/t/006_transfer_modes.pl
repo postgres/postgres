@@ -119,7 +119,7 @@ sub test_mode
 			'--socketdir' => $new->host,
 			'--old-port' => $old->port,
 			'--new-port' => $new->port,
-			$mode
+			'--transfer-mode' => $mode
 		],
 		qr/.* not supported on this platform|could not .* between old and new data directories: .*/,
 		qr/^$/,
@@ -196,10 +196,10 @@ sub test_mode
 # builds.
 chdir ${PostgreSQL::Test::Utils::tmp_check};
 
-test_mode('--clone');
-test_mode('--copy');
-test_mode('--copy-file-range');
-test_mode('--link');
-test_mode('--swap');
+test_mode('clone');
+test_mode('copy');
+test_mode('copy-file-range');
+test_mode('link');
+test_mode('swap');
 
 done_testing();

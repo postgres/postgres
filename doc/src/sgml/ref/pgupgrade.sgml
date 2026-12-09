@@ -133,8 +133,11 @@ PostgreSQL documentation
      <varlistentry>
       <term><option>-k</option></term>
       <term><option>--link</option></term>
-      <listitem><para>use hard links instead of copying files to the new
-      cluster</para></listitem>
+      <listitem>
+       <para>
+        Deprecated spelling of <option>--transfer-mode=link</option>.
+       </para>
+      </listitem>
      </varlistentry>
 
      <varlistentry>
@@ -221,19 +224,7 @@ PostgreSQL documentation
       <term><option>--clone</option></term>
       <listitem>
        <para>
-        Use efficient file cloning (also known as <quote>reflinks</quote> on
-        some systems) instead of copying files to the new cluster.  This can
-        result in near-instantaneous copying of the data files, giving the
-        speed advantages of <option>-k</option>/<option>--link</option> while
-        leaving the old cluster untouched.
-       </para>
-
-       <para>
-        File cloning is only supported on some operating systems and file
-        systems.  If it is selected but not supported, the
-        <application>pg_upgrade</application> run will error.  At present, it
-        is supported on Linux (kernel 4.5 or later) with Btrfs and XFS (on
-        file systems created with reflink support), and on macOS with APFS.
+        Deprecated spelling of <option>--transfer-mode=clone</option>.
        </para>
       </listitem>
      </varlistentry>
@@ -242,9 +233,7 @@ PostgreSQL documentation
       <term><option>--copy</option></term>
       <listitem>
        <para>
-        Copy files to the new cluster.  This is the default.  (See also
-        <option>--link</option>, <option>--clone</option>,
-        <option>--copy-file-range</option>, and <option>--swap</option>.)
+        Deprecated spelling of <option>--transfer-mode=copy</option>.
        </para>
       </listitem>
      </varlistentry>
@@ -253,11 +242,8 @@ PostgreSQL documentation
       <term><option>--copy-file-range</option></term>
       <listitem>
        <para>
-        Use the <function>copy_file_range</function> system call for efficient
-        copying.  On some file systems this gives results similar to
-        <option>--clone</option>, sharing physical disk blocks, while on others
-        it may still copy blocks, but do so via an optimized path.  At present,
-        it is supported on Linux and FreeBSD.
+        Deprecated spelling of
+        <option>--transfer-mode=copy-file-range</option>.
        </para>
       </listitem>
      </varlistentry>
@@ -328,24 +314,7 @@ PostgreSQL documentation
       <term><option>--swap</option></term>
       <listitem>
        <para>
-        Move the data directories from the old cluster to the new cluster.
-        Then, replace the catalog files with those generated for the new
-        cluster.  This mode can outperform <option>--link</option>,
-        <option>--clone</option>, <option>--copy</option>, and
-        <option>--copy-file-range</option>, especially on clusters with many
-        relations.
-       </para>
-       <para>
-        However, this mode creates many garbage files in the old cluster, which
-        can prolong the file synchronization step if
-        <option>--sync-method=syncfs</option> is used.  Therefore, it is
-        recommended to use <option>--sync-method=fsync</option> with
-        <option>--swap</option>.
-       </para>
-       <para>
-        Additionally, once the file transfer step begins, the old cluster will
-        be destructively modified and therefore will no longer be safe to
-        start.  See <xref linkend="pgupgrade-step-revert"/> for details.
+        Deprecated spelling of <option>--transfer-mode=swap</option>.
        </para>
       </listitem>
      </varlistentry>
@@ -369,6 +338,98 @@ PostgreSQL documentation
        </para>
        <para>
         This option has no effect when <option>--no-sync</option> is used.
+       </para>
+      </listitem>
+     </varlistentry>
+
+     <varlistentry>
+      <term><option>--transfer-mode=</option><replaceable>mode</replaceable></term>
+      <listitem>
+       <para>
+        Specifies how files are transferred from the old cluster to the new
+        cluster.  <replaceable>mode</replaceable> can be one of the following:
+
+        <variablelist>
+         <varlistentry>
+          <term><literal>clone</literal></term>
+          <listitem>
+           <para>
+            Use efficient file cloning (also known as <quote>reflinks</quote>
+            on some systems) instead of copying files to the new cluster.
+            This can result in near-instantaneous copying of the data files,
+            giving the speed advantages of <literal>link</literal> while
+            leaving the old cluster untouched.
+           </para>
+
+           <para>
+            File cloning is only supported on some operating systems and file
+            systems.  If it is selected but not supported, the
+            <application>pg_upgrade</application> run will error.  At
+            present, it is supported on Linux (kernel 4.5 or later) with Btrfs
+            and XFS (on file systems created with reflink support), and on
+            macOS with APFS.
+           </para>
+          </listitem>
+         </varlistentry>
+
+         <varlistentry>
+          <term><literal>copy</literal></term>
+          <listitem>
+           <para>
+            Copy files to the new cluster.  This is the default.
+           </para>
+          </listitem>
+         </varlistentry>
+
+         <varlistentry>
+          <term><literal>copy-file-range</literal></term>
+          <listitem>
+           <para>
+            Use the <function>copy_file_range</function> system call for
+            efficient copying.  On some file systems this gives results
+            similar to <literal>clone</literal>, sharing physical disk blocks,
+            while on others it may still copy blocks, but do so via an
+            optimized path.  At present, it is supported on Linux and FreeBSD.
+           </para>
+          </listitem>
+         </varlistentry>
+
+         <varlistentry>
+          <term><literal>link</literal></term>
+          <listitem>
+           <para>
+            Use hard links instead of copying files to the new cluster.
+           </para>
+          </listitem>
+         </varlistentry>
+
+         <varlistentry>
+          <term><literal>swap</literal></term>
+          <listitem>
+           <para>
+            Move the data directories from the old cluster to the new cluster.
+            Then, replace the catalog files with those generated for the new
+            cluster.  This mode can outperform <literal>link</literal>,
+            <literal>clone</literal>, <literal>copy</literal>, and
+            <literal>copy-file-range</literal>, especially on clusters with
+            many relations.
+           </para>
+           <para>
+            However, this mode creates many garbage files in the old cluster,
+            which can prolong the file synchronization step if
+            <option>--sync-method=syncfs</option> is used.  Therefore, it is
+            recommended to use <option>--sync-method=fsync</option> with
+            <literal>swap</literal>.
+           </para>
+           <para>
+            Additionally, once the file transfer step begins, the old cluster
+            will be destructively modified and therefore will no longer be
+            safe to start.  See <xref linkend="pgupgrade-step-revert"/> for
+            details.
+           </para>
+          </listitem>
+         </varlistentry>
+        </variablelist>
        </para>
       </listitem>
      </varlistentry>
@@ -598,8 +659,7 @@ pg_upgrade.exe
      running. <command>pg_upgrade --check</command> will also outline any
      manual adjustments you will need to make after the upgrade.  If you
      are going to be using link, clone, copy-file-range, or swap mode, you
-     should use the option <option>--link</option>, <option>--clone</option>,
-     <option>--copy-file-range</option>, or <option>--swap</option> with
+     should use the option <option>--transfer-mode</option> with
      <option>--check</option> to enable mode-specific checks.
      <command>pg_upgrade</command> requires write permission in the current directory.
     </para>
@@ -890,15 +950,15 @@ psql --username=postgres --file=script.sql postgres
 
       <listitem>
        <para>
-        If neither <option>--link</option> nor <option>--swap</option> was
-        used, the old cluster was unmodified;  it can be restarted.
+        If neither link mode nor swap mode was used, the old cluster was
+        unmodified;  it can be restarted.
        </para>
       </listitem>
 
       <listitem>
        <para>
-        If the <option>--link</option> option was used, the data
-        files might be shared between the old and new cluster:
+        If link mode was used, the data files might be shared between the
+        old and new cluster:
 
         <itemizedlist>
          <listitem>
@@ -933,8 +993,8 @@ psql --username=postgres --file=script.sql postgres
 
       <listitem>
        <para>
-        If the <option>--swap</option> option was used, the old cluster might
-        be destructively modified:
+        If swap mode was used, the old cluster might be destructively
+        modified:
 
         <itemizedlist>
          <listitem>
