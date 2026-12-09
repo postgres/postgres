@@ -2332,6 +2332,12 @@ INSERT INTO r1 VALUES (4);
 INSERT INTO r1 VALUES (3);
 SELECT * FROM r1;
 
+-- Ensure that PHVs in security quals get PlaceHolderInfos
+CREATE INDEX ON r1 ((a * 10));
+SET enable_seqscan = off;
+EXPLAIN (COSTS OFF) SELECT a FROM r1 GROUP BY GROUPING SETS (a, ());
+RESET enable_seqscan;
+
 DROP TABLE r1;
 
 -- Check dependency handling
