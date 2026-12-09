@@ -638,6 +638,11 @@ SELECT setval('sequence_test_temp1', 1);  -- ok
 SELECT setval('sequence_test2', 1);  -- error
 ERROR:  cannot execute setval() in a read-only transaction
 ROLLBACK;
+-- sequence can have the same name as existing type
+BEGIN;
+CREATE TYPE no_collision_problem AS ENUM ('dummy');
+CREATE SEQUENCE no_collision_problem;
+ROLLBACK;
 -- privileges tests
 CREATE USER regress_seq_user;
 -- nextval
