@@ -208,9 +208,9 @@ jobs:
       # used centrally. We don't just want to use ubuntu-latest, as it's not
       # implausible there will be breakage when that switches to the next
       # ubuntu version.
-      runs_on_linux: ${{ vars.PG_CI_RUNS_ON_LINUX || 'ubuntu-24.04' }}
-      runs_on_windows: ${{ vars.PG_CI_RUNS_ON_WINDOWS || 'windows-2022' }}
-      runs_on_macos: ${{ vars.PG_CI_RUNS_ON_MACOS || 'macos-15' }}
+      runs_on_linux: ${{ vars.PG_CI_RUNS_ON_LINUX || 'ubuntu-26.04' }}
+      runs_on_windows: ${{ vars.PG_CI_RUNS_ON_WINDOWS || 'windows-2025' }}
+      runs_on_macos: ${{ vars.PG_CI_RUNS_ON_MACOS || 'macos-26' }}
 
       # Exports:
       #
@@ -964,7 +964,9 @@ jobs:
       # 'io'` (the 3.12 `io.py` calling into 3.9's `_io`).
       #
       # Drop Mercurial's directory from PATH so the hostedtoolcache
-      # python3.dll wins the DLL search.
+      # python3.dll wins the DLL search. The windows-2025 image doesn't
+      # include Mercurial, but older images can still be selected via
+      # PG_CI_RUNS_ON_WINDOWS.
       - name: Remove Mercurial from PATH
         shell: pwsh
         run: |
@@ -992,8 +994,7 @@ jobs:
       - name: Install dependencies
         shell: pwsh
         run: |
-          # meson is not preinstalled, at least on windows-2022. Install via
-          # pip
+          # meson is not preinstalled on the runner images. Install via pip
           echo ::group::pip
           python -m pip install --upgrade meson
           if (!$?) { throw 'cmdfail' }
