@@ -202,9 +202,9 @@ typedef struct SnapshotData
 	pairingheap_node ph_node;	/* link in the RegisteredSnapshots heap */
 
 	/*
-	 * The transaction completion count at the time GetSnapshotData() built
-	 * this snapshot. Allows to avoid re-computing static snapshots when no
-	 * transactions completed since the last GetSnapshotData().
+	 * The shared xactCompletionCount at the time GetSnapshotData() built this
+	 * snapshot.  The snapshot can be reused while that counter remains
+	 * unchanged.  Zero disables reuse.
 	 */
 	uint64		snapXactCompletionCount;
 } SnapshotData;

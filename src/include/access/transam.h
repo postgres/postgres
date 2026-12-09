@@ -239,11 +239,11 @@ typedef struct TransamVariablesData
 											 * committed or aborted */
 
 	/*
-	 * Number of top-level transactions with xids (i.e. which may have
-	 * modified the database) that completed in some form since the start of
-	 * the server. This currently is solely used to check whether
-	 * GetSnapshotData() needs to recompute the contents of the snapshot, or
-	 * not. There are likely other users of this.  Always above 1.
+	 * Counter used by GetSnapshotData() to decide whether it needs to
+	 * recompute the snapshot contents.  Incremented when transactions with
+	 * xids complete and during end-of-recovery processing when snapshot
+	 * contents may change.  Initialized to 1, since a snapshot's
+	 * snapXactCompletionCount of 0 disables reuse.
 	 */
 	uint64		xactCompletionCount;
 
