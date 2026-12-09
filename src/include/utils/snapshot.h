@@ -209,9 +209,9 @@ typedef struct SnapshotData
 	XLogRecPtr	lsn;			/* position in the WAL stream when taken */
 
 	/*
-	 * The transaction completion count at the time GetSnapshotData() built
-	 * this snapshot. Allows to avoid re-computing static snapshots when no
-	 * transactions completed since the last GetSnapshotData().
+	 * The shared xactCompletionCount at the time GetSnapshotData() built this
+	 * snapshot.  The snapshot can be reused while that counter remains
+	 * unchanged.  Zero disables reuse.
 	 */
 	uint64		snapXactCompletionCount;
 } SnapshotData;
