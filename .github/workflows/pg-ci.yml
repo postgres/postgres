@@ -560,6 +560,8 @@ jobs:
   # - tests with LANG=C to give ICU some buildfarm-uncovered coverage. Also,
   #   newer Python insists on changing LC_CTYPE away from C, prevent that with
   #   PYTHONCOERCECLOCALE.
+  # - Specifies configuration options that test reading/writing/copying of node trees
+  # - Specifies debug_parallel_query=regress, to catch related issues during CI
   linux-meson-32:
     name: Linux - Meson (32-bit)
     needs: [setup, sanity-check]
@@ -575,7 +577,15 @@ jobs:
       - name: Update Environment
         env:
           SANITIZER_FLAGS: -fsanitize=alignment,undefined
-          PG_TEST_SERVER_POSTGRES_OPTS: io_method=io_uring
+          # Several buildfarm animals enable these options. Without testing them
+          # during CI, it would be easy to cause breakage on the buildfarm with CI
+          # passing.
+          PG_TEST_SERVER_POSTGRES_OPTS: >-
+            io_method=io_uring
+            debug_copy_parse_plan_trees=on
+            debug_write_read_parse_plan_trees=on
+            debug_raw_expression_coverage_test=on
+            debug_parallel_query=regress
           CC: ccache gcc -m32
           CXX: ccache g++ -m32
         run: *linux_update_config_cmd
@@ -707,8 +717,6 @@ jobs:
   #
   # SPECIAL:
   # - Enables --clone for pg_upgrade and pg_combinebackup
-  # - Specifies configuration options that test reading/writing/copying of node trees
-  # - Specifies debug_parallel_query=regress, to catch related issues during CI
   macos:
     name: macOS - Meson
     needs: [setup, sanity-check]
@@ -745,19 +753,10 @@ jobs:
 
       CC: ccache cc
       CXX: ccache c++
-      CFLAGS: -Og -ggdb
-      CXXFLAGS: -Og -ggdb
+      CFLAGS: -O2 -ggdb
+      CXXFLAGS: -O2 -ggdb
       PG_TEST_PG_UPGRADE_MODE: --clone
       PG_TEST_PG_COMBINEBACKUP_MODE: --clone
-
-      # Several buildfarm animals enable these options. Without testing them
-      # during CI, it would be easy to cause breakage on the buildfarm with CI
-      # passing.
-      PG_TEST_SERVER_POSTGRES_OPTS: >-
-        debug_copy_parse_plan_trees=on
-        debug_write_read_parse_plan_trees=on
-        debug_raw_expression_coverage_test=on
-        debug_parallel_query=regress
 
     steps:
       - *nix_sysinfo_step
