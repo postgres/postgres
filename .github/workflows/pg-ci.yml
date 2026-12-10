@@ -440,7 +440,7 @@ jobs:
         if: failure() && !cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: logs-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
               **/*.log
               **/*.diffs
