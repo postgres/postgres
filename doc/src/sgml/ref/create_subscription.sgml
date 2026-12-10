@@ -183,9 +183,11 @@ CREATE SUBSCRIPTION <replaceable class="parameter">subscription_name</replaceabl
         <listitem>
          <para>
           Name of the publisher's replication slot to use.  The default is
-          to use the name of the subscription for the slot name. The name cannot
-          be <literal>pg_conflict_detection</literal> as it is reserved for the
-          conflict detection.
+          to use the name of the subscription for the slot name, in which
+          case the subscription name must be a valid replication slot name
+          (see <xref linkend="streaming-replication-slots-manipulation"/>).
+          The name cannot be <literal>pg_conflict_detection</literal> as it
+          is reserved for the conflict detection.
          </para>
 
          <para>
@@ -196,7 +198,10 @@ CREATE SUBSCRIPTION <replaceable class="parameter">subscription_name</replaceabl
           <literal>false</literal>.  Use this when you will be creating the
           replication slot later manually. See
           <xref linkend="logical-replication-subscription-examples-deferred-slot"/>
-          for examples.
+          for examples.  Note that a replication slot named
+          <literal>none</literal> cannot be used by a subscription, and a
+          subscription named <literal>none</literal> requires
+          <literal>slot_name</literal> to be specified.
          </para>
 
          <para>

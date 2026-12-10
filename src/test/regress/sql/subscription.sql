@@ -88,6 +88,14 @@ CREATE SUBSCRIPTION regress_testsub3 CONNECTION 'dbname=regress_doesnotexist' PU
 ALTER SUBSCRIPTION regress_testsub3 ENABLE;
 ALTER SUBSCRIPTION regress_testsub3 REFRESH PUBLICATION;
 
+-- fail - the default slot name (the subscription name) must be a valid slot name
+CREATE SUBSCRIPTION "regress_TestSub" CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false);
+-- these names can't start with "regress_", so hide the warning about that
+SET client_min_messages = ERROR;
+CREATE SUBSCRIPTION pg_conflict_detection CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false);
+CREATE SUBSCRIPTION none CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false);
+RESET client_min_messages;
+
 -- fail - origin must be either none or any
 CREATE SUBSCRIPTION regress_testsub4 CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (slot_name = NONE, connect = false, origin = foo);
 

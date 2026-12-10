@@ -786,7 +786,38 @@ CreateSubscription(ParseState *pstate, CreateSubscriptionStmt *stmt,
 
 	if (!IsSet(opts.specified_opts, SUBOPT_SLOT_NAME) &&
 		opts.slot_name == NULL)
+	{
+		int			err_code;
+		char	   *err_msg = NULL;
+		char	   *err_hint = NULL;
+
+		/*
+		 * The default slot name must be valid, like an explicit one.  The
+		 * message and hint are already translated, hence the _internal
+		 * variants.
+		 */
+		if (!ReplicationSlotValidateNameInternal(stmt->subname, false,
+												 &err_code, &err_msg,
+												 &err_hint))
+			ereport(ERROR,
+					errcode(err_code),
+					errmsg_internal("%s", err_msg),
+					errdetail("The subscription name is used as the replication slot name when slot_name is not specified."),
+					(err_hint != NULL) ? errhint_internal("%s", err_hint) : 0);
+
+		/*
+		 * slot_name = 'none' is treated as no slot, so "none" can't be the
+		 * default slot name either.
+		 */
+		if (strcmp(stmt->subname, "none") == 0)
+			ereport(ERROR,
+					errcode(ERRCODE_INVALID_NAME),
+					errmsg("replication slot name \"%s\" cannot be used for a subscription",
+						   stmt->subname),
+					errdetail("The subscription name is used as the replication slot name when slot_name is not specified."));
+
 		opts.slot_name = stmt->subname;
+	}
 
 	/* The default for synchronous_commit of subscriptions is off. */
 	if (opts.synchronous_commit == NULL)

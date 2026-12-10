@@ -131,6 +131,21 @@ ALTER SUBSCRIPTION regress_testsub3 ENABLE;
 ERROR:  cannot enable subscription that does not have a slot name
 ALTER SUBSCRIPTION regress_testsub3 REFRESH PUBLICATION;
 ERROR:  ALTER SUBSCRIPTION ... REFRESH PUBLICATION is not allowed for disabled subscriptions
+-- fail - the default slot name (the subscription name) must be a valid slot name
+CREATE SUBSCRIPTION "regress_TestSub" CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false);
+ERROR:  replication slot name "regress_TestSub" contains invalid character
+DETAIL:  The subscription name is used as the replication slot name when slot_name is not specified.
+HINT:  Replication slot names may only contain lower case letters, numbers, and the underscore character.
+-- these names can't start with "regress_", so hide the warning about that
+SET client_min_messages = ERROR;
+CREATE SUBSCRIPTION pg_conflict_detection CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false);
+ERROR:  replication slot name "pg_conflict_detection" is reserved
+DETAIL:  The subscription name is used as the replication slot name when slot_name is not specified.
+HINT:  The name "pg_conflict_detection" is reserved for the conflict detection slot.
+CREATE SUBSCRIPTION none CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false);
+ERROR:  replication slot name "none" cannot be used for a subscription
+DETAIL:  The subscription name is used as the replication slot name when slot_name is not specified.
+RESET client_min_messages;
 -- fail - origin must be either none or any
 CREATE SUBSCRIPTION regress_testsub4 CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (slot_name = NONE, connect = false, origin = foo);
 ERROR:  unrecognized origin value: "foo"
