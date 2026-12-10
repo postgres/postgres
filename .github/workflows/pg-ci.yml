@@ -300,8 +300,7 @@ jobs:
       # is already running" failures. SysV shm in the test also relies on
       # host-like IPC behavior.
       #
-      # --ulimit raises memlock and core dump size. Memlock is needed for
-      # running the AIO tests.
+      # --ulimit raises memlock, which is needed for running the AIO tests.
       options: &linux_container_options |
         --privileged --pid=host --ipc=host --ulimit memlock=-1:-1
     env:
@@ -544,6 +543,7 @@ jobs:
       - name: Test world
         shell: *su_postgres_shell
         run: |
+          ulimit -c unlimited
           make -s ${CHECK} ${CHECKFLAGS} -j$(nproc)
 
       - *linux_collect_cores_step
