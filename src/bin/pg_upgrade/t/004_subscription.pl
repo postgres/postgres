@@ -370,6 +370,17 @@ $old_sub->stop;
 $new_sub->append_conf('postgresql.conf',
 	"max_logical_replication_workers = 0");
 
+# Set default privileges in template0 on the new cluster to verify that
+# restored conflict log tables do not inherit them during pg_upgrade.
+$new_sub->start;
+$new_sub->safe_psql('postgres',
+	"ALTER DATABASE template0 WITH ALLOW_CONNECTIONS true");
+$new_sub->safe_psql('template0',
+	"ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO PUBLIC");
+$new_sub->safe_psql('postgres',
+	"ALTER DATABASE template0 WITH ALLOW_CONNECTIONS false");
+$new_sub->stop;
+
 # ------------------------------------------------------
 # Check that pg_upgrade is successful when all tables are in ready or in
 # init state (tab_upgraded and tab_upgraded1 tables are in ready state and
@@ -461,6 +472,11 @@ $result = $new_sub->safe_psql('postgres',
 is($result, qq(t|f),
 	"privileges granted on the subscription conflict log table should have been preserved"
 );
+
+$result = $new_sub->safe_psql('postgres',
+	"SELECT relacl IS NULL FROM pg_class WHERE relname = '$sub4_clt_name'");
+is($result, qq(t),
+	"restored conflict log table should not inherit default privileges");
 
 $result = $new_sub->safe_psql('postgres',
 	"SELECT obj_description($sub_clt_relid, 'pg_class')");

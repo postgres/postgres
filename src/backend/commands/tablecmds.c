@@ -17628,12 +17628,18 @@ ATExecChangeOwner(Oid relationOid, Oid newOwnerId, bool recursing, LOCKMODE lock
 		/*
 		 * Update owner dependency reference, if any.  A composite type has
 		 * none, because it's tracked for the pg_type entry instead of here;
-		 * indexes and TOAST tables don't have their own entries either.
+		 * indexes, TOAST tables, and conflict log tables don't have their own
+		 * entries either. Unlike TOAST tables, conflict log tables can carry
+		 * explicit ACL grants, so drop any ACL dependency for the new owner
+		 * without recording an owner dependency.
 		 */
-		if (tuple_class->relkind != RELKIND_COMPOSITE_TYPE &&
-			tuple_class->relkind != RELKIND_INDEX &&
-			tuple_class->relkind != RELKIND_PARTITIONED_INDEX &&
-			tuple_class->relkind != RELKIND_TOASTVALUE)
+		if (IsConflictLogTableClass(tuple_class))
+			deleteOwnerAclDependencies(RelationRelationId, relationOid,
+									   newOwnerId);
+		else if (tuple_class->relkind != RELKIND_COMPOSITE_TYPE &&
+				 tuple_class->relkind != RELKIND_INDEX &&
+				 tuple_class->relkind != RELKIND_PARTITIONED_INDEX &&
+				 tuple_class->relkind != RELKIND_TOASTVALUE)
 			changeDependencyOnOwner(RelationRelationId, relationOid,
 									newOwnerId);
 

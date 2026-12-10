@@ -216,6 +216,9 @@ extern void recordDependencyOnOwner(Oid classId, Oid objectId, Oid owner);
 extern void changeDependencyOnOwner(Oid classId, Oid objectId,
 									Oid newOwnerId);
 
+extern void deleteOwnerAclDependencies(Oid classId, Oid objectId,
+									   Oid newOwnerId);
+
 extern void recordDependencyOnTablespace(Oid classId, Oid objectId,
 										 Oid tablespace);
 

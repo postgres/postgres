@@ -584,8 +584,30 @@ SELECT COUNT(*) FROM :conflict_log_table;
 
 RESET ROLE;
 
--- Restore the original subscription owner.
+-- Grant a privilege to the target owner before REASSIGN OWNED BY to verify
+-- that no table owner dependency is recorded in pg_shdepend and that its
+-- prior ACL dependency on the conflict log table is removed (allowing the
+-- role to be dropped once ownership moves on).
+CREATE ROLE regress_clt_temp_owner;
+GRANT DELETE ON :conflict_log_table TO regress_clt_temp_owner;
+REASSIGN OWNED BY regress_subscription_user2 TO regress_clt_temp_owner;
+SELECT s.subowner::regrole, c.relowner::regrole,
+       (SELECT count(*) FROM pg_catalog.pg_shdepend d
+        WHERE d.classid = 'pg_catalog.pg_class'::regclass
+          AND d.objid = c.oid) AS clt_shdeps
+FROM pg_catalog.pg_subscription s
+JOIN pg_catalog.pg_class c ON c.oid = s.subconflictlogrelid
+WHERE s.subname = 'regress_conflict_test1';
+
+-- Verify DROP OWNED BY (even with CASCADE) skips subscriptions and their
+-- conflict log tables rather than failing to drop the table directly.
+DROP OWNED BY regress_clt_temp_owner CASCADE;
+SELECT COUNT(*) FROM :conflict_log_table;
+
+-- Restore the original subscription owner and verify the intermediate owner
+-- has no lingering ACL dependency blocking DROP ROLE.
 ALTER SUBSCRIPTION regress_conflict_test1 OWNER TO regress_subscription_user;
+DROP ROLE regress_clt_temp_owner;
 
 --
 -- ALTER SUBSCRIPTION - conflict_log_destination state transitions

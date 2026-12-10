@@ -214,6 +214,14 @@ REVOKE [ GRANT OPTION FOR ]
    or use <command>DROP OWNED BY</command> to get rid of the default privileges entry
    for the role.
   </para>
+
+  <para>
+   Default privileges are not applied to the
+   <link linkend="logical-replication-conflict-table-based-logging">conflict
+   log tables</link> that subscriptions create in the
+   <link linkend="ddl-schemas-conflict"><literal>pg_conflict</literal></link>
+   schema.  Privileges on a conflict log table must be granted explicitly.
+  </para>
  </refsect1>
 
  <refsect1 id="sql-alterdefaultprivileges-examples">

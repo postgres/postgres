@@ -360,6 +360,34 @@ changeDependencyOnOwner(Oid classId, Oid objectId, Oid newOwnerId)
 }
 
 /*
+ * deleteOwnerAclDependencies
+ *
+ * Drop any SHARED_DEPENDENCY_ACL entries for newOwnerId on an object (and
+ * its sub-objects).  This is for objects that record no
+ * SHARED_DEPENDENCY_OWNER entry of their own, such as conflict log tables,
+ * where calling changeDependencyOnOwner() would add an unwanted one.  We
+ * still must remove any prior ACL dependencies for the new owner for the
+ * reasons explained in changeDependencyOnOwner().
+ */
+void
+deleteOwnerAclDependencies(Oid classId, Oid objectId, Oid newOwnerId)
+{
+	Relation	sdepRel;
+
+	/* Pinned roles have no pg_shdepend entries, so nothing to delete. */
+	if (IsPinnedObject(AuthIdRelationId, newOwnerId))
+		return;
+
+	sdepRel = table_open(SharedDependRelationId, RowExclusiveLock);
+
+	shdepDropDependency(sdepRel, classId, objectId, 0, true,
+						AuthIdRelationId, newOwnerId,
+						SHARED_DEPENDENCY_ACL);
+
+	table_close(sdepRel, RowExclusiveLock);
+}
+
+/*
  * recordDependencyOnTablespace
  *
  * A convenient wrapper of recordSharedDependencyOn -- register the specified
