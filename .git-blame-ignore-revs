@@ -14,6 +14,9 @@
 #
 # $ git log --pretty=format:"%H # %cd%n# %s" $PGINDENTGITHASH -1 --date=iso
 
+05d296771878d1317e68d109c4157a05d66e7bd6 # 2026-12-10 14:39:49 +0900
+# Fix indentation of xlog.c
+
 bc192c898b21e7479d51f7537e8f407672dfbe20 # 2026-11-11 16:32:33 +0900
 # Fix indentation in 0b355d4277e
 
