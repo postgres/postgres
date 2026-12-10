@@ -2131,7 +2131,7 @@ ALTER TABLE nnv_q1 ALTER COLUMN a SET NOT NULL;
 SELECT conrelid::regclass AS rel, conname, convalidated, coninhcount, conislocal
   FROM pg_constraint
   WHERE contype = 'n' AND conrelid::regclass::text LIKE 'nnv\_q%'
-  ORDER BY conrelid::regclass::text;
+  ORDER BY conrelid::regclass::text COLLATE "C";
   rel   |      conname      | convalidated | coninhcount | conislocal 
 --------+-------------------+--------------+-------------+------------
  nnv_q1 | nnv_q1_a_not_null | t            |           0 | t
