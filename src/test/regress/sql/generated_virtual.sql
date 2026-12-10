@@ -943,6 +943,10 @@ explain (verbose, costs off)
 select * from gtest32 t group by grouping sets (a, b, c, d, e, f) having c = 20;
 select * from gtest32 t group by grouping sets (a, b, c, d, e, f) having c = 20;
 
+-- Ensure that variable-free expressions in FULL JOIN quals are wrapped into PHVs
+explain (costs off)
+select t1.a, t2.a from gtest32 t1 full join gtest32 t2 on t1.c = t2.a;
+
 -- Ensure that the virtual generated columns in ALTER COLUMN TYPE USING expression are expanded
 alter table gtest32 alter column e type bigint using b;
 
