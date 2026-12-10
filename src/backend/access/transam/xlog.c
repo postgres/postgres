@@ -2813,9 +2813,9 @@ UpdateMinRecoveryPoint(XLogRecPtr lsn, bool force)
 
 		/*
 		 * Other processes, like the checkpointer and the bgwriter, can get
-		 * here while the startup process is still doing crash recovery.
-		 * Don't clear updateMinRecoveryPoint for them: if archive recovery
-		 * was requested, the startup process sets minRecoveryPoint when crash
+		 * here while the startup process is still doing crash recovery. Don't
+		 * clear updateMinRecoveryPoint for them: if archive recovery was
+		 * requested, the startup process sets minRecoveryPoint when crash
 		 * recovery ends.
 		 */
 		LWLockAcquire(ControlFileLock, LW_SHARED);
