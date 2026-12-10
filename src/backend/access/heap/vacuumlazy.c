@@ -403,8 +403,8 @@ typedef struct LVRelState
 	BlockNumber eager_scan_max_fails_per_region;
 
 	/*
-	 * The number of eagerly scanned blocks vacuum failed to freeze (due to
-	 * age) in the current eager scan region. Vacuum resets it to
+	 * The number of eager freeze failures remaining before eager scanning is
+	 * suspended in the current eager scan region. Vacuum resets it to
 	 * eager_scan_max_fails_per_region each time it enters a new region of the
 	 * relation. If eager_scan_remaining_fails hits 0, eager scanning is
 	 * suspended until the next region. It is also 0 if eager scanning has
@@ -1488,9 +1488,8 @@ lazy_scan_heap(LVRelState *vacrel)
 		 * Count an eagerly scanned page as a failure or a success.
 		 *
 		 * Only lazy_scan_prune() freezes pages, so if we didn't get the
-		 * cleanup lock, we won't have frozen the page. However, we only count
-		 * pages that were too new to require freezing as eager freeze
-		 * failures.
+		 * cleanup lock, we won't have frozen the page. If we did get the lock,
+		 * count it as a failure unless we newly set the page all-frozen in the VM.
 		 *
 		 * We could gather more information from lazy_scan_noprune() about
 		 * whether or not there were tuples with XIDs or MXIDs older than the
