@@ -42,9 +42,31 @@ sub find_largest_lsn
 	return sprintf("%X/%08X", $max_hi, $max_lo);
 }
 
-# Initialize primary node
+# Check the data consistency of the instance while offline, by comparing
+# the on-disk relation blocks and pg_controldata.
+sub check_offline_consistency
+{
+	my ($node, $relpath, $blocksize, $test_name) = @_;
+	my $data_dir = $node->data_dir;
+	my $offline_max_lsn = find_largest_lsn($blocksize, "$data_dir/$relpath");
+
+	# Fetch minRecoveryPoint from the control file itself
+	my ($stdout, $stderr) = run_command([ 'pg_controldata', $data_dir ]);
+	my ($offline_recovery_lsn) =
+	  $stdout =~ /^Minimum recovery ending location:\s*(.*)$/m;
+	die "No minRecoveryPoint in control file found\n"
+	  unless defined($offline_recovery_lsn);
+
+	# minRecoveryPoint should never be older than the maximum LSN for all
+	# the pages on disk.
+	ok($offline_recovery_lsn ge $offline_max_lsn, $test_name);
+}
+
+# Initialize primary node.  Small WAL segments make crash recovery
+# request restartpoints sooner and more often; that is for the last
+# part of this test.
 my $primary = PostgreSQL::Test::Cluster->new('primary');
-$primary->init(allows_streaming => 1);
+$primary->init(allows_streaming => 1, extra => ['--wal-segsize=1']);
 
 # Set shared_buffers to a very low value to enforce discard and flush
 # of PostgreSQL buffers on standby, enforcing other processes than the
@@ -113,31 +135,66 @@ $standby->safe_psql('postgres', 'CHECKPOINT;');
 $primary->stop('immediate');
 $standby->stop('fast');
 
-# Check the data consistency of the instance while offline.  This is
-# done by directly scanning the on-disk relation blocks and what
-# pg_controldata lets know.
-my $standby_data = $standby->data_dir;
-my $offline_max_lsn =
-  find_largest_lsn($blocksize, "$standby_data/$relfilenode");
-
-# Fetch minRecoveryPoint from the control file itself
-my ($stdout, $stderr) = run_command([ 'pg_controldata', $standby_data ]);
-my @control_data = split("\n", $stdout);
-my $offline_recovery_lsn = undef;
-foreach (@control_data)
-{
-	if ($_ =~ /^Minimum recovery ending location:\s*(.*)$/mg)
-	{
-		$offline_recovery_lsn = $1;
-		last;
-	}
-}
-die "No minRecoveryPoint in control file found\n"
-  unless defined($offline_recovery_lsn);
-
-# minRecoveryPoint should never be older than the maximum LSN for all
-# the pages on disk.
-ok($offline_recovery_lsn ge $offline_max_lsn,
+check_offline_consistency($standby, $relfilenode, $blocksize,
 	"Check offline that table data is consistent with minRecoveryPoint");
+
+# Now restart the crashed primary as a standby.  It does crash recovery
+# first, then switches to archive recovery, where minRecoveryPoint has to
+# keep moving.  Generate enough WAL that crash recovery requests
+# restartpoints, one for each new segment.  The checkpointer has to handle
+# one of them before the switch to archive recovery for the test to detect
+# what we want.  This is not guaranteed in practice, but a smaller WAL
+# segment size combined with a larger table increase our odds.
+$primary->start;
+$standby->start;
+$primary->safe_psql('postgres', 'CHECKPOINT;');
+$primary->safe_psql('postgres',
+	"CREATE TABLE big AS SELECT repeat('x', 200) FROM generate_series(1, 20000);"
+);
+$primary->wait_for_catchup($standby);
+$primary->stop('immediate');
+$standby->promote;
+
+# Large enough that the startup process does not write out pages itself.
+$primary->append_conf(
+	'postgresql.conf', qq(
+shared_buffers = 128MB
+min_wal_size = 2MB
+max_wal_size = 2MB
+log_min_messages = debug2
+));
+$primary->enable_streaming($standby);
+my $log_offset = -s $primary->logfile;
+$primary->start;
+
+# Report if the checkpointer has handled a restartpoint request before the
+# switch to archive recovery.
+my $log = slurp_file($primary->logfile, $log_offset);
+my $skip_pos = index($log, 'skipping restartpoint, already performed');
+my $switch_pos =
+  index($log, 'reached end of WAL in pg_wal, entering archive recovery');
+if ($skip_pos >= 0 && $switch_pos >= 0 && $skip_pos < $switch_pos)
+{
+	note "XXX: restartpoint handled during crash recovery";
+}
+else
+{
+	diag "XXX: no restartpoint handled during crash recovery";
+}
+
+# This page is written out by the next restartpoint.
+$standby->safe_psql('postgres', 'CREATE TABLE test2 (a int);');
+my $relfilenode2 = $standby->safe_psql('postgres',
+	"SELECT pg_relation_filepath('test2'::regclass);");
+$standby->safe_psql('postgres', 'CHECKPOINT;');
+$standby->safe_psql('postgres', 'INSERT INTO test2 VALUES (1);');
+$standby->wait_for_catchup($primary);
+$primary->safe_psql('postgres', 'CHECKPOINT;');
+$standby->stop('immediate');
+$primary->stop('fast');
+
+check_offline_consistency($primary, $relfilenode2, $blocksize,
+	"Check offline that table data is consistent with minRecoveryPoint after crash recovery"
+);
 
 done_testing();
