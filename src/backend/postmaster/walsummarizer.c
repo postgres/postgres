@@ -452,12 +452,14 @@ WalSummarizerMain(const void *startup_data, size_t startup_data_len)
 										  switch_lsn, maximum_lsn,
 										  num_descendant_tlis, descendant_tlis);
 		Assert(XLogRecPtrIsValid(end_of_summary_lsn));
-		Assert(end_of_summary_lsn >= current_lsn);
 
 		/*
 		 * Update state for next loop iteration.
 		 *
-		 * Next summary file should start from exactly where this one ended.
+		 * Normally, the next summary starts where this one ended.  However, a
+		 * timeline switch may cause end_of_summary_lsn to precede
+		 * current_lsn. In that case, move back to the switch point; the next
+		 * iteration will resume summarization on the new timeline.
 		 */
 		current_lsn = end_of_summary_lsn;
 		exact = true;
