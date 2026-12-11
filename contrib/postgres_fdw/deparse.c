@@ -3749,6 +3749,16 @@ deparseBoolExpr(BoolExpr *node, deparse_expr_cxt *context)
 			deparseExpr(linitial(node->args), context);
 			appendStringInfoChar(buf, ')');
 			return;
+		case IMPLIES_EXPR:
+
+			/*
+			 * The planner replaces IMPLIES with the equivalent NOT and OR
+			 * during expression preprocessing, so we should never see an
+			 * IMPLIES_EXPR here.
+			 */
+		default:
+			elog(ERROR, "unrecognized boolop: %d", (int) node->boolop);
+			break;
 	}
 
 	appendStringInfoChar(buf, '(');
