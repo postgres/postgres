@@ -591,6 +591,9 @@ PrepareForIncrementalBackup(IncrementalBackupInfo *ib,
 	foreach(lc, required_wslist)
 	{
 		WalSummaryFile *ws = lfirst(lc);
+		XLogRecPtr	switchpoint = tliSwitchPoint(ws->tli, expectedTLEs, NULL);
+		bool		reaches_switchpoint = XLogRecPtrIsValid(switchpoint) &&
+			ws->end_lsn >= switchpoint;
 		WalSummaryIO wsio;
 		BlockRefTableReader *reader;
 		RelFileLocator rlocator;
@@ -609,6 +612,21 @@ PrepareForIncrementalBackup(IncrementalBackupInfo *ib,
 		while (BlockRefTableReaderNextRelation(reader, &rlocator, &forknum,
 											   &limit_block))
 		{
+			/*
+			 * A summary ending at or after the timeline switch point may
+			 * include truncations from WAL that was never replayed.  Even one
+			 * ending exactly at the switch point may contain such records,
+			 * since promotion can move its end LSN backwards.
+			 *
+			 * Summary entries have no LSNs, so we cannot identify these
+			 * truncations.  Ignoring the limit block is not enough:
+			 * processing the truncation may already have discarded needed
+			 * block references. Set the limit block to zero to force a full
+			 * backup of this fork.
+			 */
+			if (reaches_switchpoint && limit_block != InvalidBlockNumber)
+				limit_block = 0;
+
 			BlockRefTableSetLimitBlock(ib->brtab, &rlocator,
 									   forknum, limit_block);
 
