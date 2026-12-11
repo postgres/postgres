@@ -1411,8 +1411,9 @@ lazy_scan_heap(LVRelState *vacrel)
 		 * Count an eagerly scanned page as a failure or a success.
 		 *
 		 * Only lazy_scan_prune() freezes pages, so if we didn't get the
-		 * cleanup lock, we won't have frozen the page. If we did get the lock,
-		 * count it as a failure unless we newly set the page all-frozen in the VM.
+		 * cleanup lock, we won't have frozen the page. If we did get the
+		 * lock, count it as a failure unless we newly set the page all-frozen
+		 * in the VM.
 		 *
 		 * We could gather more information from lazy_scan_noprune() about
 		 * whether or not there were tuples with XIDs or MXIDs older than the
