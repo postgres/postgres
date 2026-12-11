@@ -60,12 +60,12 @@ SELECT 1 \watch 0.1
 \q
 ));
 
-$node->advance_wal(20);
+$node->advance_wal(1);
 
 # Run another checkpoint to set a new restore LSN.
 $node->safe_psql('postgres', q{checkpoint});
 
-$node->advance_wal(20);
+$node->advance_wal(1);
 
 # Run another checkpoint, this time in the background, and make it wait
 # on the injection point so that the checkpoint stops right before
