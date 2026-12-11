@@ -849,10 +849,6 @@ GetLatestLSN(TimeLineID *tli)
 	}
 	else
 	{
-		XLogRecPtr	flush_lsn;
-		TimeLineID	flush_tli;
-		XLogRecPtr	replay_lsn;
-		TimeLineID	replay_tli;
 		TimeLineID	insert_tli;
 
 		/*
@@ -871,26 +867,16 @@ GetLatestLSN(TimeLineID *tli)
 		}
 
 		/*
-		 * What we really want to know is how much WAL has been flushed to
-		 * disk, but the only flush position available is the one provided by
-		 * the walreceiver, which may not be running, because this could be
-		 * crash recovery or recovery via restore_command. So use either the
-		 * WAL receiver's flush position or the replay position, whichever is
-		 * further ahead, on the theory that if the WAL has been replayed then
-		 * it must also have been flushed to disk.
+		 * Otherwise, summarize only replayed WAL.  WAL received ahead of
+		 * replay might never be replayed if recovery stops at a target and
+		 * the server is promoted.  Summarizing truncations from such WAL
+		 * could cause incremental backups to omit needed blocks.
+		 *
+		 * Incremental backups taken during recovery need summaries only up to
+		 * their start LSN, which is based on a restartpoint and cannot be
+		 * ahead of replay.
 		 */
-		flush_lsn = GetWalRcvFlushRecPtr(NULL, &flush_tli);
-		replay_lsn = GetXLogReplayRecPtr(&replay_tli);
-		if (flush_lsn > replay_lsn)
-		{
-			*tli = flush_tli;
-			return flush_lsn;
-		}
-		else
-		{
-			*tli = replay_tli;
-			return replay_lsn;
-		}
+		return GetXLogReplayRecPtr(tli);
 	}
 }
 
