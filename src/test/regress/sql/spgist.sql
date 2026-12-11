@@ -106,4 +106,18 @@ select count(*) from spgist_quad_fp_tbl
 insert into spgist_quad_fp_tbl values (point(200, 5 - 5e-6));
 select count(*) from spgist_quad_fp_tbl
   where p <@ box(point(0, 4.99999), point(400, 4.9999995));
+
+-- test ~= match in a different quadrant from the query point
+insert into spgist_quad_fp_tbl values (point(0, 5 + 1.5e-6));
+select count(*) from spgist_quad_fp_tbl where p ~= point(0, 5 + 6e-7);
+
+-- near zero, ~= can accept points slightly more than EPSILON apart
+create table spgist_quad_round_tbl(p point);
+insert into spgist_quad_round_tbl
+  select point(-i, 1.9073486328125e-06) from generate_series(1, 300) i;
+create index spgist_quad_round_idx on spgist_quad_round_tbl using spgist(p);
+insert into spgist_quad_round_tbl values (point(0, 9.073486328125e-07));
+select count(*) from spgist_quad_round_tbl
+  where p ~= point(0, -9.26513671875e-08);
+drop table spgist_quad_round_tbl;
 reset enable_seqscan;

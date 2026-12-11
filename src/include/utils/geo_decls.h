@@ -41,6 +41,14 @@
 #define EPSILON					1.0E-06
 
 #ifdef EPSILON
+
+/*
+ * FPeq() compares the rounded difference of two values with EPSILON, so it
+ * can accept values slightly more than EPSILON apart, but never 2*EPSILON
+ * apart.  Some operations use this wider margin to account for this.
+ */
+#define TWO_EPSILON				(2 * EPSILON)
+
 #define FPzero(A)				(fabs(A) <= EPSILON)
 
 static inline bool
