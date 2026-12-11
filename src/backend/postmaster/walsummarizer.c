@@ -530,11 +530,12 @@ GetWalSummarizerState(TimeLineID *summarized_tli, XLogRecPtr *summarized_lsn,
  * Get the oldest LSN in this server's timeline history that has not yet been
  * summarized, and update shared memory state as appropriate.
  *
- * If *tli != NULL, it will be set to the TLI for the LSN that is returned.
+ * If tli != NULL, it will be set to the TLI for the LSN that is returned.
  *
- * If *lsn_is_exact != NULL, it will be set to true if the returned LSN is
- * necessarily the start of a WAL record and false if it's just the beginning
- * of a WAL segment.
+ * If lsn_is_exact != NULL, it will be set to true if the returned LSN can be
+ * used directly to start reading WAL records, or false if we need to search
+ * forward for the start of the next record.  Note that the LSN can be exact
+ * even if it points to the beginning of a WAL page.
  */
 XLogRecPtr
 GetOldestUnsummarizedLSN(TimeLineID *tli, bool *lsn_is_exact)
