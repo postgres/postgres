@@ -455,11 +455,9 @@ pgstat_tracks_io_object(BackendType bktype, IOObject io_object,
 		 io_context == IOCONTEXT_VACUUM))
 		return false;
 
-	if (bktype == B_AUTOVAC_LAUNCHER && io_context == IOCONTEXT_VACUUM)
-		return false;
-
-	if ((bktype == B_AUTOVAC_WORKER || bktype == B_AUTOVAC_LAUNCHER) &&
-		io_context == IOCONTEXT_BULKWRITE)
+	/* The autovacuum launcher only scans catalogs. */
+	if (bktype == B_AUTOVAC_LAUNCHER &&
+		(io_context == IOCONTEXT_VACUUM || io_context == IOCONTEXT_BULKWRITE))
 		return false;
 
 	return true;
@@ -504,7 +502,7 @@ pgstat_tracks_io_op(BackendType bktype, IOObject io_object,
 	 */
 	if (io_object == IOOBJECT_WAL && io_op == IOOP_READ &&
 		(bktype == B_WAL_RECEIVER || bktype == B_BG_WRITER ||
-		 bktype == B_AUTOVAC_LAUNCHER || bktype == B_AUTOVAC_WORKER ||
+		 bktype == B_AUTOVAC_LAUNCHER ||
 		 bktype == B_WAL_WRITER))
 		return false;
 
