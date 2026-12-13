@@ -27,13 +27,21 @@
  */
 #define READ_STREAM_MAINTENANCE 0x01
 
-/*
- * We usually avoid issuing prefetch advice automatically when sequential
- * access is detected, but this flag explicitly disables it, for cases that
- * might not be correctly detected.  Explicit advice is known to perform worse
- * than letting the kernel (at least Linux) detect sequential access.
+/* ---
+ * Opt-out of read-ahead advice (posix_fadvise) that simulates asynchronous
+ * I/O under io_method=sync.
+ *
+ * We usually avoid issuing advice automatically when sequential access is
+ * detected, but this flag explicitly disables it, for cases that might not be
+ * correctly detected.  Explicit advice is known to perform worse than letting
+ * the kernel (at least Linux) detect sequential access, so users with access
+ * patterns that are always sequential should always pass this flag.
+ *
+ * Users with other access patterns can also pass this flag, when advice
+ * doesn't reliably help them.
+ * ---
  */
-#define READ_STREAM_SEQUENTIAL 0x02
+#define READ_STREAM_NO_ADVICE 0x02
 
 /*
  * We usually ramp up from smaller reads to larger ones, to support users who
