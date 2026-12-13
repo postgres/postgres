@@ -402,11 +402,9 @@ pgstat_tracks_io_object(BackendType bktype, IOObject io_object,
 		 io_context == IOCONTEXT_VACUUM))
 		return false;
 
-	if (bktype == B_AUTOVAC_LAUNCHER && io_context == IOCONTEXT_VACUUM)
-		return false;
-
-	if ((bktype == B_AUTOVAC_WORKER || bktype == B_AUTOVAC_LAUNCHER) &&
-		io_context == IOCONTEXT_BULKWRITE)
+	/* The autovacuum launcher only scans catalogs. */
+	if (bktype == B_AUTOVAC_LAUNCHER &&
+		(io_context == IOCONTEXT_VACUUM || io_context == IOCONTEXT_BULKWRITE))
 		return false;
 
 	return true;
