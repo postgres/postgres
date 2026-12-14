@@ -158,8 +158,8 @@
         however only superusers can cancel superuser backends.
         As an exception, roles with privileges of
         <literal>pg_signal_autovacuum_worker</literal> are permitted to
-        cancel autovacuum worker processes, which are otherwise considered
-        superuser backends.
+        cancel autovacuum worker processes and the parallel workers they
+        launch, which are otherwise considered superuser backends.
        </para></entry>
       </row>
 
@@ -236,8 +236,8 @@
         however only superusers can terminate superuser backends.
         As an exception, roles with privileges of
         <literal>pg_signal_autovacuum_worker</literal> are permitted to
-        terminate autovacuum worker processes, which are otherwise considered
-        superuser backends.
+        terminate autovacuum worker processes and the parallel workers they
+        launch, which are otherwise considered superuser backends.
        </para>
        <para>
         If <parameter>timeout</parameter> is not specified or zero, this

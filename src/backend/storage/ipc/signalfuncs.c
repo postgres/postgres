@@ -82,13 +82,22 @@ pg_signal_backend(int pid, int sig)
 	 * not advertising a role might have the importance of a superuser-owned
 	 * backend, so treat it that way.  As an exception, we allow roles with
 	 * privileges of pg_signal_autovacuum_worker to signal autovacuum workers
-	 * (which do not advertise a role).
+	 * (which do not advertise a role) and the parallel workers launched by
+	 * them (which advertise the bootstrap superuser).
 	 *
 	 * Otherwise, users can signal backends for roles they have privileges of.
 	 */
 	if (!OidIsValid(proc->roleId) || superuser_arg(proc->roleId))
 	{
-		if (proc->backendType == B_AUTOVAC_WORKER)
+		/*
+		 * A parallel worker launched by an autovacuum worker is a bgworker
+		 * whose lock group leader is the autovacuum worker.
+		 */
+		PGPROC	   *leader = proc->lockGroupLeader;
+
+		if (proc->backendType == B_AUTOVAC_WORKER ||
+			(proc->backendType == B_BG_WORKER && leader != NULL &&
+			 leader->backendType == B_AUTOVAC_WORKER))
 		{
 			if (!has_privs_of_role(GetUserId(), ROLE_PG_SIGNAL_AUTOVACUUM_WORKER))
 				return SIGNAL_BACKEND_NOAUTOVAC;
