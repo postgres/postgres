@@ -114,3 +114,11 @@ DROP USER regress_dep_user2;
 DROP OWNED BY regress_dep_user2, regress_dep_user0;
 DROP USER regress_dep_user2;
 DROP USER regress_dep_user0;
+
+-- DROP OWNED of both the owner and a grantee of default privileges
+CREATE USER regress_dep_user1;
+CREATE USER regress_dep_user2;
+ALTER DEFAULT PRIVILEGES FOR ROLE regress_dep_user1
+  GRANT SELECT ON TABLES TO regress_dep_user2;
+DROP OWNED BY regress_dep_user1, regress_dep_user2;
+DROP USER regress_dep_user1, regress_dep_user2;
