@@ -297,5 +297,48 @@ ok( $node->log_contains(
 $node->safe_psql('postgres',
 	"SELECT injection_points_detach('parallel-vacuum-worker-start')");
 
+# Test 5:
+# Check that a role with privileges of pg_signal_autovacuum_worker can
+# terminate a parallel worker launched by an autovacuum worker.
+$node->safe_psql(
+	'postgres', qq{
+	CREATE ROLE regress_signal_av IN ROLE pg_signal_autovacuum_worker;
+	SELECT injection_points_attach('parallel-vacuum-worker-start', 'wait');
+	CREATE TABLE tbl_signal (a int, b int)
+	  WITH (autovacuum_parallel_workers = 1, autovacuum_vacuum_threshold = 1);
+	INSERT INTO tbl_signal SELECT g, g FROM generate_series(1, 100) g;
+	CREATE INDEX tbl_signal_a ON tbl_signal (a);
+	CREATE INDEX tbl_signal_b ON tbl_signal (b);
+	DELETE FROM tbl_signal;
+});
+
+$node->wait_for_event('parallel worker', 'parallel-vacuum-worker-start');
+
+my $worker_pid = $node->safe_psql(
+	'postgres', qq{
+	SELECT pid FROM pg_stat_activity
+	WHERE backend_type = 'parallel worker'
+	  AND wait_event = 'parallel-vacuum-worker-start';
+});
+
+# Detach the injection point so that it doesn't hold the parallel worker
+# again when autovacuum retries the table.  The held worker keeps waiting.
+$node->safe_psql('postgres',
+	"SELECT injection_points_detach('parallel-vacuum-worker-start')");
+
+$log_offset = -s $node->logfile;
+
+my $result = $node->safe_psql(
+	'postgres', qq{
+	SET ROLE regress_signal_av;
+	SELECT pg_terminate_backend($worker_pid);
+});
+is($result, 't',
+	'pg_signal_autovacuum_worker can terminate parallel autovacuum workers');
+
+$node->wait_for_log(
+	qr/FATAL: .*terminating background worker "parallel worker" due to administrator command/,
+	$log_offset);
+
 $node->stop;
 done_testing();
