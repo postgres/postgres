@@ -9,12 +9,14 @@ pltcl_sources = files(
 )
 
 gen_pltclerrcodes = files('generate-pltclerrcodes.pl')
-pltcl_sources += custom_target('pltclerrcodes.h',
+pltclerrcodes = custom_target('pltclerrcodes.h',
   input: files('../../backend/utils/errcodes.txt'),
   output: 'pltclerrcodes.h',
   capture: true,
   command: [perl, gen_pltclerrcodes, '@INPUT@']
 )
+generated_sources += pltclerrcodes
+pltcl_sources += pltclerrcodes
 
 if host_system == 'windows'
   pltcl_sources += rc_lib_gen.process(win32ver_rc, extra_args: [

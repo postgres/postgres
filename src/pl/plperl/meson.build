@@ -13,18 +13,22 @@ subppdir = run_command(perl, '-e', 'use List::Util qw(first); print first { -r "
 xsubpp = '@0@/ExtUtils/xsubpp'.format(subppdir)
 typemap = '@0@/ExtUtils/typemap'.format(privlibexp)
 
-plperl_sources += custom_target('perlchunks.h',
+perlchunks = custom_target('perlchunks.h',
   input: files('plc_perlboot.pl', 'plc_trusted.pl'),
   output: 'perlchunks.h',
   capture: true,
   command: [perl, files('text2macro.pl'), '@INPUT@']
 )
+generated_sources += perlchunks
+plperl_sources += perlchunks
 
-plperl_sources += custom_target('plperl_opmask.h',
+plperl_opmask = custom_target('plperl_opmask.h',
   input: files('plperl_opmask.pl'),
   output: 'plperl_opmask.h',
   command: [perl, '@INPUT@', '@OUTPUT@']
 )
+generated_sources += plperl_opmask
+plperl_sources += plperl_opmask
 
 foreach n : ['SPI', 'Util']
   xs = files(n + '.xs')

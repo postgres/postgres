@@ -19,12 +19,14 @@ plpython_sources = files(
   'plpy_util.c',
 )
 
-plpython_sources += custom_target('spiexceptions.h',
+spiexceptions = custom_target('spiexceptions.h',
   input: files('../../backend/utils/errcodes.txt'),
   output: 'spiexceptions.h',
   command: [perl, files('generate-spiexceptions.pl'), '@INPUT@'],
   capture: true,
 )
+generated_sources += spiexceptions
+plpython_sources += spiexceptions
 
 
 # FIXME: need to duplicate import library ugliness?
