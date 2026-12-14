@@ -1480,6 +1480,19 @@ shdepDropOwned(List *roleids, DropBehavior behavior)
 					if (sdepForm->classid != AuthMemRelationId)
 					{
 						/*
+						 * Skip default ACLs already scheduled for deletion:
+						 * revoking a grant may delete them right away.
+						 */
+						if (sdepForm->classid == DefaultAclRelationId)
+						{
+							obj.classId = sdepForm->classid;
+							obj.objectId = sdepForm->objid;
+							obj.objectSubId = 0;
+							if (object_address_present(&obj, deleteobjs))
+								break;
+						}
+
+						/*
 						 * Lock tablespaces before updating their catalog
 						 * tuple.
 						 */
