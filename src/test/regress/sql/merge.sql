@@ -32,6 +32,24 @@ GRANT INSERT ON target TO regress_merge_no_privs;
 
 SET SESSION AUTHORIZATION regress_merge_privs;
 
+CREATE FUNCTION merge_ops(query text) RETURNS text
+LANGUAGE plpgsql AS
+$$
+DECLARE
+  plan json;
+BEGIN
+  EXECUTE format('EXPLAIN (%s) %s',
+                 'ANALYZE, BUFFERS OFF, COSTS OFF, SUMMARY OFF, TIMING OFF, FORMAT JSON',
+                 query)
+     INTO plan;
+  RETURN format('inserted = %s, updated = %s, deleted = %s, skipped = %s',
+                plan->0->'Plan'->>'Tuples Inserted',
+                plan->0->'Plan'->>'Tuples Updated',
+                plan->0->'Plan'->>'Tuples Deleted',
+                plan->0->'Plan'->>'Tuples Skipped');
+END;
+$$;
+
 EXPLAIN (COSTS OFF)
 MERGE INTO target t
 USING source AS s
@@ -455,6 +473,18 @@ WHEN MATCHED THEN
 WHEN NOT MATCHED THEN
 	INSERT VALUES (s.sid, s.delta);
 SELECT * FROM target ORDER BY tid;
+ROLLBACK;
+
+BEGIN;
+SELECT merge_ops('
+MERGE INTO target t
+USING source AS s
+ON t.tid = s.sid
+WHEN MATCHED THEN
+	UPDATE SET balance = t.balance + s.delta
+WHEN NOT MATCHED THEN
+	INSERT VALUES (s.sid, s.delta);
+');
 ROLLBACK;
 
 -- unreachable WHEN clause should ERROR
@@ -1221,6 +1251,20 @@ MERGE INTO pa_target t
 SELECT * FROM pa_target ORDER BY tid, val;
 ROLLBACK;
 
+BEGIN;
+SELECT merge_ops($$
+MERGE INTO pa_target t
+  USING pa_source s
+  ON t.tid = s.sid
+  WHEN MATCHED THEN
+    UPDATE SET balance = balance + delta, val = val || ' updated by merge'
+  WHEN NOT MATCHED THEN
+    INSERT VALUES (sid, delta, 'inserted by merge')
+  WHEN NOT MATCHED BY SOURCE THEN
+    UPDATE SET val = val || ' not matched by source';
+$$);
+ROLLBACK;
+
 -- same with a constant qual
 BEGIN;
 MERGE INTO pa_target t
@@ -1960,6 +2004,7 @@ DROP TABLE merge_virtual;
 
 DROP TABLE target, target2;
 DROP TABLE source, source2;
+DROP FUNCTION merge_ops(text);
 DROP FUNCTION merge_trigfunc();
 DROP USER regress_merge_privs;
 DROP USER regress_merge_no_privs;
