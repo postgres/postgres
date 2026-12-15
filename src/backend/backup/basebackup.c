@@ -1749,7 +1749,7 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 			 */
 			relative_blkno = incremental_blocks[ibindex++];
 			cnt = read_file_data_into_buffer(sink, readfilename, fd,
-											 relative_blkno * BLCKSZ,
+											 (off_t) relative_blkno * BLCKSZ,
 											 BLCKSZ,
 											 relative_blkno + segno * RELSEG_SIZE,
 											 verify_checksum,
