@@ -155,7 +155,7 @@ reconstruct_from_incremental_file(char *input_filename,
 
 		Assert(b < block_length);
 		sourcemap[b] = latest_source;
-		offsetmap[b] = latest_source->header_length + (i * BLCKSZ);
+		offsetmap[b] = latest_source->header_length + ((off_t) i * BLCKSZ);
 
 		/*
 		 * A full copy of a file from an earlier backup is only possible if no
@@ -232,7 +232,7 @@ reconstruct_from_incremental_file(char *input_filename,
 				if (sourcemap[b] == NULL && b < blocklength)
 				{
 					sourcemap[b] = s;
-					offsetmap[b] = b * BLCKSZ;
+					offsetmap[b] = (off_t) b * BLCKSZ;
 				}
 			}
 
@@ -271,7 +271,7 @@ reconstruct_from_incremental_file(char *input_filename,
 				sourcemap[b] == NULL)
 			{
 				sourcemap[b] = s;
-				offsetmap[b] = s->header_length + (i * BLCKSZ);
+				offsetmap[b] = s->header_length + ((off_t) i * BLCKSZ);
 
 				/*
 				 * A full copy of a file from an earlier backup is only

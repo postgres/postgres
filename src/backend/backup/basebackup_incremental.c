@@ -861,7 +861,7 @@ GetFileBackupMethod(IncrementalBackupInfo *ib, const char *path,
 	 * file fully when every single block must be sent, because there's
 	 * nothing good about sending an incremental file in that case.
 	 */
-	if (nblocks * BLCKSZ > size * 0.9)
+	if ((uint64) nblocks * BLCKSZ > size * 0.9)
 		return BACK_UP_FILE_FULLY;
 
 	/*
@@ -965,7 +965,7 @@ GetIncrementalFileSize(unsigned num_blocks_required)
 	 * of BLCKSZ (for files with block data), followed by block contents.
 	 */
 	result = GetIncrementalHeaderSize(num_blocks_required);
-	result += BLCKSZ * num_blocks_required;
+	result += (size_t) num_blocks_required * BLCKSZ;
 
 	return result;
 }
