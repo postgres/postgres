@@ -18,6 +18,16 @@
 # Be sure to replace "<ADD JUSTIFICATION HERE>" with details of your change and
 # why it is deemed acceptable.
 
+f3326953aa395ed154be91fdaa55d05f773cf33d
+#
+# Fix stale sequence values when a sequence is removed and re-added.
+# 2026-12-15 15:24:36 +0530
+#
+# This changes the signature of the exported function
+# logicalrep_reset_seqsync_start_time(), which is declared in
+# worker_internal.h. It is only meant to reset a field of the apply
+# worker's own slot, so it should not affect extensions.
+
 5c839a2a08b9b87a349be97371fac6c5a2873b10
 #
 # Stamp 19.0.
