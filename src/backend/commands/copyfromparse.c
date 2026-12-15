@@ -942,6 +942,16 @@ NextCopyFrom(CopyFromState cstate, ExprContext *econtext,
 		return false;
 
 	/*
+	 * If a soft error occurred with ON_ERROR ignore, the caller will skip
+	 * this row.  Don't evaluate the default expressions for the columns not
+	 * provided by the input, since they might have side effects or raise an
+	 * error.
+	 */
+	if (cstate->opts.on_error == COPY_ON_ERROR_IGNORE &&
+		cstate->escontext->error_occurred)
+		return true;
+
+	/*
 	 * Now compute and insert any defaults available for the columns not
 	 * provided by the input data.  Anything not processed here or above will
 	 * remain NULL.

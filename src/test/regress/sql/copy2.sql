@@ -691,6 +691,15 @@ COPY check_ign_err FROM STDIN WITH (on_error set_null);
 2	{2}	2	extra
 \.
 
+-- default expressions must not be evaluated for a row skipped by ON_ERROR
+CREATE TABLE check_ign_err_default (id serial, n int);
+COPY check_ign_err_default (n) FROM STDIN WITH (on_error ignore);
+1
+a
+2
+\.
+SELECT * FROM check_ign_err_default;
+
 -- tests for reject_limit option
 COPY check_ign_err FROM STDIN WITH (on_error ignore, reject_limit 3);
 6	{6}	6
@@ -725,6 +734,7 @@ DROP VIEW instead_of_insert_tbl_view;
 DROP VIEW instead_of_insert_tbl_view_2;
 DROP FUNCTION fun_instead_of_insert_tbl();
 DROP TABLE check_ign_err;
+DROP TABLE check_ign_err_default;
 DROP TABLE t_on_error_null;
 DROP DOMAIN d_int_not_null;
 DROP DOMAIN d_int_positive_maybe_null;

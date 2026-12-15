@@ -898,6 +898,17 @@ CONTEXT:  COPY check_ign_err, line 2: "2,{2},2,extra"
 COPY check_ign_err FROM STDIN WITH (on_error set_null);
 ERROR:  extra data after last expected column
 CONTEXT:  COPY check_ign_err, line 2: "2	{2}	2	extra"
+-- default expressions must not be evaluated for a row skipped by ON_ERROR
+CREATE TABLE check_ign_err_default (id serial, n int);
+COPY check_ign_err_default (n) FROM STDIN WITH (on_error ignore);
+NOTICE:  1 row was skipped due to data type incompatibility
+SELECT * FROM check_ign_err_default;
+ id | n 
+----+---
+  1 | 1
+  2 | 2
+(2 rows)
+
 -- tests for reject_limit option
 COPY check_ign_err FROM STDIN WITH (on_error ignore, reject_limit 3);
 ERROR:  skipped more than REJECT_LIMIT (3) rows due to data type incompatibility
@@ -919,6 +930,7 @@ DROP VIEW instead_of_insert_tbl_view;
 DROP VIEW instead_of_insert_tbl_view_2;
 DROP FUNCTION fun_instead_of_insert_tbl();
 DROP TABLE check_ign_err;
+DROP TABLE check_ign_err_default;
 DROP TABLE t_on_error_null;
 DROP DOMAIN d_int_not_null;
 DROP DOMAIN d_int_positive_maybe_null;
