@@ -6984,6 +6984,14 @@ trim_array(PG_FUNCTION_ARGS)
 				 errmsg("number of elements to trim must be between 0 and %d",
 						array_length)));
 
+	/*
+	 * If trimming all elements, just return an empty array.  This is not just
+	 * a shortcut: computing the upper bound below would overflow if the lower
+	 * bound is INT_MIN.
+	 */
+	if (n == array_length)
+		PG_RETURN_ARRAYTYPE_P(construct_empty_array(ARR_ELEMTYPE(v)));
+
 	/* Set all the bounds as unprovided except the first upper bound */
 	memset(lowerProvided, false, sizeof(lowerProvided));
 	memset(upperProvided, false, sizeof(upperProvided));
