@@ -2249,6 +2249,34 @@ my %tests = (
 		like => { %full_runs, section_pre_data => 1, },
 	},
 
+	'CREATE CAST with typname shared across schemas' => {
+		create_order => 51,
+		create_sql => q{CREATE SCHEMA casts;
+						CREATE TYPE public.cast_src_for_target_test
+							AS ENUM ('a');
+						CREATE TYPE public.cast_tgt AS ENUM ('a');
+						CREATE TYPE casts.cast_tgt AS ENUM ('a');
+						CREATE TYPE public.cast_src_for_source_test
+							AS ENUM ('a');
+						CREATE TYPE casts.cast_src_for_source_test
+							AS ENUM ('a');
+						CREATE CAST (public.cast_src_for_target_test
+							AS public.cast_tgt) WITH INOUT;
+						CREATE CAST (public.cast_src_for_target_test
+							AS casts.cast_tgt) WITH INOUT;
+						CREATE CAST (public.cast_src_for_source_test
+							AS public.cast_tgt) WITH INOUT;
+						CREATE CAST (casts.cast_src_for_source_test
+							AS public.cast_tgt) WITH INOUT;},
+		regexp => qr/^
+			\QCREATE CAST (casts.cast_src_for_source_test AS public.cast_tgt) WITH INOUT;\E\n.+
+			\QCREATE CAST (public.cast_src_for_source_test AS public.cast_tgt) WITH INOUT;\E\n.+
+			\QCREATE CAST (public.cast_src_for_target_test AS casts.cast_tgt) WITH INOUT;\E\n.+
+			\QCREATE CAST (public.cast_src_for_target_test AS public.cast_tgt) WITH INOUT;\E
+			/xms,
+		like => { %full_runs, section_pre_data => 1, },
+	},
+
 	'CREATE DATABASE postgres' => {
 		regexp => qr/^
 			\QCREATE DATABASE postgres WITH TEMPLATE = template0 \E
@@ -3046,6 +3074,22 @@ my %tests = (
 		like => { %full_runs, section_pre_data => 1, },
 	},
 
+	'CREATE TRANSFORM with typname shared across schemas' => {
+		create_order => 34,
+		create_sql => q{CREATE SCHEMA trf;
+						CREATE TYPE public.trf_type AS ENUM ('a');
+						CREATE TYPE trf.trf_type AS ENUM ('a');
+						CREATE TRANSFORM FOR trf.trf_type LANGUAGE sql
+							(FROM SQL WITH FUNCTION prsd_lextype(internal));
+						CREATE TRANSFORM FOR public.trf_type LANGUAGE sql
+							(FROM SQL WITH FUNCTION prsd_lextype(internal));},
+		regexp => qr/^
+			\QCREATE TRANSFORM FOR public.trf_type LANGUAGE sql (FROM SQL WITH FUNCTION pg_catalog.prsd_lextype(internal));\E\n.+
+			\QCREATE TRANSFORM FOR trf.trf_type LANGUAGE sql (FROM SQL WITH FUNCTION pg_catalog.prsd_lextype(internal));\E
+			/xms,
+		like => { %full_runs, section_pre_data => 1, },
+	},
+
 	'CREATE LANGUAGE pltestlang' => {
 		create_order => 18,
 		create_sql => 'CREATE LANGUAGE pltestlang
@@ -3276,6 +3320,29 @@ my %tests = (
 			\QCREATE POLICY p6 ON dump_test.test_table AS RESTRICTIVE \E
 			\QUSING (false);\E
 			/xm,
+		like => {
+			%full_runs,
+			%dump_test_schema_runs,
+			only_dump_test_table => 1,
+			section_post_data => 1,
+		},
+		unlike => {
+			exclude_dump_test_schema => 1,
+			exclude_test_table => 1,
+			no_policies => 1,
+			no_policies_restore => 1,
+			only_dump_measurement => 1,
+		},
+	},
+
+	'CREATE POLICY test_table ON test_table' => {
+		create_order => 28,
+		create_sql => 'CREATE POLICY test_table ON dump_test.test_table
+						   USING (true);',
+		regexp => qr/^
+			\QALTER TABLE dump_test.test_table ENABLE ROW LEVEL SECURITY;\E\n.+
+			\QCREATE POLICY test_table ON dump_test.test_table USING (true);\E
+			/xms,
 		like => {
 			%full_runs,
 			%dump_test_schema_runs,
