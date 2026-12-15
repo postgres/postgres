@@ -1196,6 +1196,7 @@ AlterSubscription_refresh(Subscription *sub, bool copy_data,
 	int			off;
 	int			tbl_count = 0;
 	int			seq_count = 0;
+	bool		stop_sync = false;
 	Relation	rel = NULL;
 	typedef struct SubRemoveRels
 	{
@@ -1403,6 +1404,9 @@ AlterSubscription_refresh(Subscription *sub, bool copy_data,
 			if (!bsearch(&relid, pubrel_local_oids,
 						 list_length(pubrels), sizeof(Oid), oid_cmp))
 			{
+				char		state;
+				XLogRecPtr	statelsn;
+
 				/*
 				 * This locking ensures that the state of rels won't change
 				 * till we are done with this refresh operation.
@@ -1410,20 +1414,52 @@ AlterSubscription_refresh(Subscription *sub, bool copy_data,
 				if (!rel)
 					rel = table_open(SubscriptionRelRelationId, AccessExclusiveLock);
 
+				/* Last known sequence state. */
+				state = GetSubscriptionRelState(sub->oid, relid, &statelsn);
+
 				RemoveSubscriptionRel(sub->oid, relid);
 
-				/*
-				 * A sequence sync worker may already be running with this
-				 * sequence in its to-do list. It does not have to be stopped.
-				 * It notices that the sequence is no longer part of the
-				 * subscription and skips it, see copy_sequence().
-				 */
+				/* Only INIT sequences are in the worker's to-do list. */
+				if (state == SUBREL_STATE_INIT)
+					stop_sync = true;
+
 				ereport(DEBUG1,
 						errmsg_internal("sequence \"%s.%s\" removed from subscription \"%s\"",
 										get_namespace_name(get_rel_namespace(relid)),
 										get_rel_name(relid),
 										sub->name));
 			}
+		}
+
+		/*
+		 * A sequencesync worker may hold a value fetched for a sequence that
+		 * was just removed. If a later command adds the sequence again, the
+		 * worker cannot tell the new entry from the old one, as both are in
+		 * the INIT state, so it would apply the stale value and mark the new
+		 * entry READY. Stop the worker to prevent this. The apply worker
+		 * starts a new one if sequences still need synchronization.
+		 *
+		 * This is race-free because we hold AccessExclusiveLock on the
+		 * subscription, which the worker needs in copy_sequence() before it
+		 * changes a sequence.
+		 *
+		 * XXX: We could avoid the stop by comparing the xmin and TID of the
+		 * sequence's pg_subscription_rel row with those recorded when the
+		 * worker collected it, but both could theoretically recur after xid
+		 * wraparound and TID reuse. Removing an unsynchronized sequence
+		 * should be rare, so keep it simple.
+		 */
+		if (stop_sync)
+		{
+			logicalrep_worker_stop(WORKERTYPE_SEQUENCESYNC, sub->oid,
+								   InvalidOid);
+
+			/*
+			 * The stop is intentional, not a failure, so let the apply worker
+			 * start a replacement without waiting for
+			 * wal_retrieve_retry_interval.
+			 */
+			logicalrep_reset_seqsync_start_time(sub->oid);
 		}
 
 		/*
@@ -1548,6 +1584,12 @@ AlterSubscription_refresh_seq(Subscription *sub, char *conninfo)
 #endif
 
 	logicalrep_worker_stop(WORKERTYPE_SEQUENCESYNC, sub->oid, InvalidOid);
+
+	/*
+	 * The stop is intentional, so let the apply worker start a replacement
+	 * without waiting for wal_retrieve_retry_interval.
+	 */
+	logicalrep_reset_seqsync_start_time(sub->oid);
 
 	/* Reset every local sequence of this subscription to INIT. */
 	subrel_states = GetSubscriptionRelations(sub->oid, false, true, false);
