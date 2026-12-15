@@ -121,6 +121,8 @@ typedef struct UpdateContext
 	bool		updated;		/* did UPDATE actually occur? */
 	bool		updateIndexes;	/* index update required? */
 	bool		crossPartUpdate;	/* was it a cross-partition update? */
+	bool		cpUpdateDidInsert;	/* did the cross-partition update insert a
+									 * new tuple? */
 
 	/*
 	 * Lock mode to acquire on the latest tuple version before performing
@@ -1998,6 +2000,7 @@ ExecUpdateAct(ModifyTableContext *context, ResultRelInfo *resultRelInfo,
 	TM_Result	result;
 
 	updateCxt->crossPartUpdate = false;
+	updateCxt->cpUpdateDidInsert = false;
 
 	/*
 	 * If we move the tuple to a new partition, we loop back here to recompute
@@ -2041,8 +2044,8 @@ lreplace:
 	 */
 	if (partition_constraint_failed)
 	{
-		TupleTableSlot *inserted_tuple,
-				   *retry_slot;
+		TupleTableSlot *inserted_tuple = NULL;
+		TupleTableSlot *retry_slot;
 		ResultRelInfo *insert_destrel = NULL;
 
 		/*
@@ -2062,6 +2065,7 @@ lreplace:
 			/* success! */
 			updateCxt->updated = true;
 			updateCxt->crossPartUpdate = true;
+			updateCxt->cpUpdateDidInsert = (inserted_tuple != NULL);
 
 			/*
 			 * If the partitioned table being updated is referenced in foreign
@@ -2974,7 +2978,8 @@ lmerge_matched:;
 				 */
 				if (updateCxt.crossPartUpdate)
 				{
-					mtstate->mt_merge_updated += 1;
+					if (updateCxt.cpUpdateDidInsert)
+						mtstate->mt_merge_updated += 1;
 					goto out;
 				}
 
@@ -3276,6 +3281,7 @@ ExecMergeNotMatched(ModifyTableContext *context, ResultRelInfo *resultRelInfo,
 		MergeActionState *action = (MergeActionState *) lfirst(l);
 		CmdType		commandType = action->mas_action->commandType;
 		TupleTableSlot *newslot;
+		TupleTableSlot *inserted_tuple = NULL;
 
 		/*
 		 * Test condition, if any.
@@ -3301,8 +3307,9 @@ ExecMergeNotMatched(ModifyTableContext *context, ResultRelInfo *resultRelInfo,
 				context->relaction = action;
 
 				(void) ExecInsert(context, mtstate->rootResultRelInfo, newslot,
-								  canSetTag, NULL, NULL);
-				mtstate->mt_merge_inserted += 1;
+								  canSetTag, &inserted_tuple, NULL);
+				if (inserted_tuple != NULL)
+					mtstate->mt_merge_inserted += 1;
 				break;
 			case CMD_NOTHING:
 				/* Do nothing */
