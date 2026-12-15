@@ -875,25 +875,27 @@ logicalrep_launcher_onexit(int code, Datum arg)
 
 /*
  * Reset the last_seqsync_start_time of the sequencesync worker in the
- * subscription's apply worker.
+ * apply worker of the given subscription.
  *
  * Note that this value is not stored in the sequencesync worker, because that
- * has finished already and is about to exit.
+ * has finished already and is about to exit, or has been stopped on purpose.
  */
 void
-logicalrep_reset_seqsync_start_time(void)
+logicalrep_reset_seqsync_start_time(Oid subid)
 {
 	LogicalRepWorker *worker;
 
 	/*
-	 * The apply worker can't access last_seqsync_start_time concurrently, so
-	 * it is okay to use SHARED lock here. See ProcessSequencesForSync().
+	 * The apply worker can update last_seqsync_start_time at the same time as
+	 * ALTER SUBSCRIPTION calls us, without taking this lock (see
+	 * ProcessSequencesForSync()). That is harmless, because it only changes
+	 * when the next sequencesync worker may be launched. We hold the lock
+	 * just to keep the apply worker's slot from being reused while we write
+	 * to it.
 	 */
 	LWLockAcquire(LogicalRepWorkerLock, LW_SHARED);
 
-	worker = logicalrep_worker_find(WORKERTYPE_APPLY,
-									MyLogicalRepWorker->subid, InvalidOid,
-									true);
+	worker = logicalrep_worker_find(WORKERTYPE_APPLY, subid, InvalidOid, true);
 	if (worker)
 		worker->last_seqsync_start_time = 0;
 

@@ -74,7 +74,7 @@ FinishSyncWorker(void)
 		 * Reset last_seqsync_start_time, so that next time a sequencesync
 		 * worker is needed it can be started promptly.
 		 */
-		logicalrep_reset_seqsync_start_time();
+		logicalrep_reset_seqsync_start_time(MyLogicalRepWorker->subid);
 	}
 	else
 	{

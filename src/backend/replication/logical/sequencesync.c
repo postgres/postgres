@@ -81,8 +81,7 @@ typedef enum CopySeqResult
 	COPYSEQ_MISMATCH,
 	COPYSEQ_SUBSCRIBER_INSUFFICIENT_PERM,
 	COPYSEQ_PUBLISHER_INSUFFICIENT_PERM,
-	COPYSEQ_SKIPPED,
-	COPYSEQ_NOT_SUBSCRIBED
+	COPYSEQ_SKIPPED
 } CopySeqResult;
 
 static List *seqinfos = NIL;
@@ -116,10 +115,13 @@ ProcessSequencesForSync(void)
 
 	LWLockAcquire(LogicalRepWorkerLock, LW_SHARED);
 
-	/* Check if there is a sequencesync worker already running? */
+	/*
+	 * Check if there is a sequencesync worker already, including one that has
+	 * not attached yet, so that we never have two.
+	 */
 	sequencesync_worker = logicalrep_worker_find(WORKERTYPE_SEQUENCESYNC,
 												 MyLogicalRepWorker->subid,
-												 InvalidOid, true);
+												 InvalidOid, false);
 	if (sequencesync_worker)
 	{
 		LWLockRelease(LogicalRepWorkerLock);
@@ -134,8 +136,8 @@ ProcessSequencesForSync(void)
 	LWLockRelease(LogicalRepWorkerLock);
 
 	/*
-	 * It is okay to read/update last_seqsync_start_time here in apply worker
-	 * as we have already ensured that sync worker doesn't exist.
+	 * It is okay to read/update last_seqsync_start_time without a lock here,
+	 * see logicalrep_reset_seqsync_start_time().
 	 */
 	launch_sync_worker(WORKERTYPE_SEQUENCESYNC, nsyncworkers, InvalidOid,
 					   &MyLogicalRepWorker->last_seqsync_start_time);
@@ -441,26 +443,17 @@ copy_sequence(LogicalRepSequenceInfo *seqinfo, Oid seqowner)
 	Relation	rel;
 
 	/*
-	 * Take the subscription object lock before checking whether this sequence
-	 * is still part of the subscription. The lock is held until the end of
-	 * the transaction, so the check and the state update below are protected
-	 * from a concurrent ALTER SUBSCRIPTION ... REFRESH PUBLICATION.
+	 * Take the subscription object lock before changing the sequence. The
+	 * lock is held until the end of the transaction, so the sequence cannot
+	 * be removed from the subscription before the state update below.
 	 *
-	 * AlterSubscription() takes this lock in AccessExclusiveLock mode while
-	 * removing pg_subscription_rel rows, so the row cannot be removed between
-	 * the check and the state update.
+	 * AlterSubscription() takes this lock in AccessExclusiveLock mode, and if
+	 * it removes a sequence that is waiting to be synchronized, it stops this
+	 * worker. So the worker does not get past this point with a sequence that
+	 * is no longer part of the subscription.
 	 */
 	LockSharedObject(SubscriptionRelationId, MySubscription->oid, 0,
 					 AccessShareLock);
-
-	/*
-	 * The sequence may no longer be part of the subscription, in which case
-	 * there is nothing to synchronize and the caller just skips it.
-	 */
-	if (!SearchSysCacheExists2(SUBSCRIPTIONRELMAP,
-							   ObjectIdGetDatum(seqoid),
-							   ObjectIdGetDatum(MySubscription->oid)))
-		return COPYSEQ_NOT_SUBSCRIBED;
 
 	/*
 	 * If the user did not opt to run as the owner of the subscription
@@ -732,19 +725,6 @@ copy_sequences(WalReceiverConn *conn)
 									   seqinfo->seqname));
 						batch_skipped_count++;
 					}
-					break;
-				case COPYSEQ_NOT_SUBSCRIBED:
-
-					/*
-					 * A concurrent refresh removed this sequence from the
-					 * subscription. Skipping it is the only sensible action,
-					 * and it must not be treated as an error.
-					 */
-					ereport(LOG,
-							errmsg("skip synchronization of sequence \"%s.%s\" because it is no longer part of subscription \"%s\"",
-								   seqinfo->nspname, seqinfo->seqname,
-								   MySubscription->name));
-					batch_skipped_count++;
 					break;
 			}
 

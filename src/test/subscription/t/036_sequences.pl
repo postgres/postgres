@@ -294,6 +294,90 @@ $node_subscriber->poll_query_until('postgres', $synced_query)
   or die "Timed out while waiting for subscriber to synchronize data";
 
 ##########
+# A running sequencesync worker must not apply the value it fetched before a
+# sequence was removed from the subscription and added again: the new entry has
+# to be synchronized with the publisher's value.
+##########
+
+$node_publisher->safe_psql(
+	'postgres', qq(
+	CREATE SEQUENCE regress_s5;
+	SELECT setval('regress_s5', 100);
+));
+$node_subscriber->safe_psql('postgres', "CREATE SEQUENCE regress_s5");
+
+# Hold the sequence on the subscriber.  The sequencesync worker waits for a
+# RowExclusiveLock on it after it has fetched the value from the publisher.
+# ALTER SEQUENCE takes ShareRowExclusiveLock, which conflicts with that but not
+# with the AccessShareLock taken by ALTER SUBSCRIPTION.
+my $sub_session = $node_subscriber->background_psql('postgres');
+$sub_session->query_safe(
+	qq(
+	BEGIN;
+	ALTER SEQUENCE regress_s5 RESTART;
+));
+
+$node_subscriber->safe_psql('postgres',
+	"ALTER SUBSCRIPTION regress_seq_sub REFRESH PUBLICATION");
+
+my $seqsync_waiting = qq(
+	SELECT count(*) = 1
+	FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+	WHERE NOT l.granted AND l.mode = 'RowExclusiveLock'
+	  AND l.relation = 'regress_s5'::regclass
+	  AND a.backend_type = 'logical replication sequencesync worker');
+$node_subscriber->poll_query_until('postgres', $seqsync_waiting)
+  or die "timed out waiting for the sequencesync worker to wait for the lock";
+
+# Remove the sequence from the subscription, advance it on the publisher, and
+# add it again.  The removal stops the sequencesync worker, which has fetched
+# the old value.
+$node_publisher->safe_psql('postgres', "DROP SEQUENCE regress_s5");
+$node_subscriber->safe_psql('postgres',
+	"ALTER SUBSCRIPTION regress_seq_sub REFRESH PUBLICATION");
+$result = $node_subscriber->safe_psql('postgres',
+	"SELECT count(*) FROM pg_subscription_rel WHERE srrelid = 'regress_s5'::regclass"
+);
+is($result, '0', 'sequence is removed from the subscription');
+
+$node_publisher->safe_psql(
+	'postgres', qq(
+	CREATE SEQUENCE regress_s5;
+	SELECT setval('regress_s5', 500);
+));
+$node_subscriber->safe_psql('postgres',
+	"ALTER SUBSCRIPTION regress_seq_sub REFRESH PUBLICATION");
+$result = $node_subscriber->safe_psql('postgres',
+	"SELECT srsubstate FROM pg_subscription_rel WHERE srrelid = 'regress_s5'::regclass"
+);
+is($result, 'i', 'sequence is added again in the INIT state');
+
+# A new sequencesync worker, started for the sequence that was added again, is
+# now waiting for the lock.  The one that had fetched the old value was stopped
+# when the sequence was removed.
+$node_subscriber->poll_query_until('postgres', $seqsync_waiting)
+  or die "timed out waiting for the sequencesync worker to wait for the lock";
+
+$sub_session->query_safe("COMMIT");
+$sub_session->quit;
+
+$node_subscriber->poll_query_until('postgres', $synced_query)
+  or die "Timed out while waiting for subscriber to synchronize data";
+
+# The new worker fetched the value after the sequence was added again, so the
+# sequence has the value the publisher has now, not the stale one that the
+# stopped worker had fetched before the sequence was removed.
+$result = $node_subscriber->safe_psql('postgres',
+	"SELECT last_value, is_called FROM regress_s5");
+is($result, '500|t',
+	'sequence added again gets the current publisher value'
+);
+
+# Remove the sequence again, so that it does not take part in the tests below.
+$node_publisher->safe_psql('postgres', "DROP SEQUENCE regress_s5");
+$node_subscriber->safe_psql('postgres', "DROP SEQUENCE regress_s5");
+
+##########
 # ALTER SUBSCRIPTION ... REFRESH PUBLICATION should report an error when:
 # a) sequence definitions differ between the publisher and subscriber, or
 # b) a sequence is missing on the publisher.
