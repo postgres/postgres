@@ -1606,7 +1606,6 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 	int			fd;
 	BlockNumber blkno = 0;
 	int			checksum_failures = 0;
-	off_t		cnt;
 	pgoff_t		bytes_done = 0;
 	bool		verify_checksum = false;
 	pg_checksum_context checksum_ctx;
@@ -1711,6 +1710,12 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 		bytes_done += sizeof(num_incremental_blocks);
 		bytes_done += sizeof(truncation_block_length);
 		bytes_done += sizeof(BlockNumber) * num_incremental_blocks;
+
+		/*
+		 * Make sure incremental files with block data are properly aligned
+		 * (header is a multiple of BLCKSZ, blocks are BLCKSZ too).
+		 */
+		Assert(num_incremental_blocks == 0 || bytes_done % BLCKSZ == 0);
 	}
 
 	/*
@@ -1721,6 +1726,9 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 	 */
 	while (1)
 	{
+		off_t		offset;
+		size_t		cnt;
+
 		/*
 		 * Determine whether we've read all the data that we need, and if not,
 		 * read some more.
@@ -1740,8 +1748,9 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 			 * Read as many bytes as will fit in the buffer, or however many
 			 * are left to read, whichever is less.
 			 */
+			offset = bytes_done;
 			cnt = read_file_data_into_buffer(sink, readfilename, fd,
-											 bytes_done, remaining,
+											 offset, remaining,
 											 blkno + segno * RELSEG_SIZE,
 											 verify_checksum,
 											 &checksum_failures);
@@ -1757,46 +1766,23 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 				break;
 
 			/*
+			 * Make sure incremental files with block data are properly
+			 * aligned (header is a multiple of BLCKSZ, blocks are BLCKSZ
+			 * too).
+			 */
+			Assert(bytes_done % BLCKSZ == 0);
+
+			/*
 			 * Read just one block, whichever one is the next that we're
 			 * supposed to include.
 			 */
 			relative_blkno = incremental_blocks[ibindex++];
+			offset = (off_t) relative_blkno * BLCKSZ;
 			cnt = read_file_data_into_buffer(sink, readfilename, fd,
-											 (off_t) relative_blkno * BLCKSZ,
-											 BLCKSZ,
+											 offset, BLCKSZ,
 											 relative_blkno + segno * RELSEG_SIZE,
 											 verify_checksum,
 											 &checksum_failures);
-
-			/*
-			 * If we get a partial read, that must mean that the relation is
-			 * being truncated. Ultimately, it should be truncated to a
-			 * multiple of BLCKSZ, since this path should only be reached for
-			 * relation files, but we might transiently observe an
-			 * intermediate value.
-			 *
-			 * It should be fine to treat this just as if the entire block had
-			 * been truncated away - i.e. fill this and all later blocks with
-			 * zeroes. WAL replay will fix things up.
-			 */
-			if (cnt < BLCKSZ)
-				break;
-		}
-
-		/*
-		 * If the amount of data we were able to read was not a multiple of
-		 * BLCKSZ, we cannot verify checksums, which are block-level.
-		 */
-		if (verify_checksum &&
-			backup_checksums_verifiable(sink->bbs_state->startptr) &&
-			(cnt % BLCKSZ != 0))
-		{
-			ereport(WARNING,
-					(errmsg("could not verify checksum in file \"%s\", block "
-							"%u: read buffer size %d and page size %d "
-							"differ",
-							readfilename, blkno, (int) cnt, BLCKSZ)));
-			verify_checksum = false;
 		}
 
 		/*
@@ -1811,13 +1797,6 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 		blkno += cnt / BLCKSZ;
 		bytes_done += cnt;
 
-		/*
-		 * Make sure incremental files with block data are properly aligned
-		 * (header is a multiple of BLCKSZ, blocks are BLCKSZ too).
-		 */
-		Assert(!((incremental_blocks != NULL && num_incremental_blocks > 0) &&
-				 (bytes_done % BLCKSZ != 0)));
-
 		/* Archive the data we just read. */
 		bbsink_archive_contents(sink, cnt);
 
@@ -1825,6 +1804,33 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 		if (pg_checksum_update(&checksum_ctx,
 							   (uint8 *) sink->bbs_buffer, cnt) < 0)
 			elog(ERROR, "could not update checksum of base backup");
+
+		/*
+		 * A relation file's size should always be a multiple of BLCKSZ, and
+		 * truncation should shrink it to a multiple of BLCKSZ in one step.
+		 * But while the relation is being extended concurrently, we might
+		 * temporarily observe an intermediate size, because the OS might copy
+		 * data in smaller chunks (e.g. OS page size).  The file may well have
+		 * grown past that size by now.
+		 *
+		 * While that's theoretically possible, it's a pretty rare corner
+		 * case, and it's not expected to persist for long.  Print a WARNING,
+		 * so that if this happens on an ongoing basis, it's not just silently
+		 * ignored.
+		 *
+		 * In any case, this means that we have reached the EOF and there's
+		 * nothing more to read.  If it was because the file was concurrently
+		 * truncated, i.e. we expected the file to be larger, the code below
+		 * will fill the rest of the partial block, and any later blocks that
+		 * were truncated away, with zeroes.  WAL replay will fix things up.
+		 */
+		if (RelFileNumberIsValid(relfilenumber) && cnt % BLCKSZ != 0)
+		{
+			ereport(WARNING,
+					(errmsg("file \"%s\" has size %lld which is not a multiple of block size %d",
+							readfilename, (long long) (offset + cnt), BLCKSZ)));
+			break;
+		}
 	}
 
 	/* If the file was truncated while we were sending it, pad it with zeros */
@@ -1878,8 +1884,9 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
  * 'offset' is the file offset from which we should begin to read, and
  * 'length' is the amount of data that should be read. The actual amount
  * of data read will be less than the requested amount if the bbsink's
- * buffer isn't big enough to hold it all, or if the underlying file has
- * been truncated. The return value is the number of bytes actually read.
+ * buffer isn't big enough to hold it all, or if we hit EOF, which means
+ * that the underlying file has been truncated. The return value is the
+ * number of bytes actually read.
  *
  * 'blkno' is the block number of the first page in the bbsink's buffer
  * relative to the start of the relation.
