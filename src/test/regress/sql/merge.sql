@@ -696,6 +696,13 @@ RAISE NOTICE 'ROW_COUNT = %', result;
 END;
 $$;
 SELECT * FROM target FULL OUTER JOIN source ON (sid = tid);
+
+-- A suppressed INSERT should be counted as skipped by EXPLAIN ANALYZE
+SELECT merge_ops('
+  MERGE INTO target t USING (VALUES (4, 40)) AS s(sid, delta) ON t.tid = s.sid
+    WHEN NOT MATCHED THEN INSERT VALUES (s.sid, s.delta);
+');
+
 DROP TRIGGER merge_skip ON target;
 DROP FUNCTION skip_merge_op();
 
@@ -1223,6 +1230,7 @@ CREATE FUNCTION trig_fn() RETURNS trigger LANGUAGE plpgsql AS
   $$ BEGIN RETURN NULL; END; $$;
 CREATE TRIGGER ins_trig BEFORE INSERT ON pa_target
   FOR EACH ROW EXECUTE PROCEDURE trig_fn();
+SAVEPOINT sp;
 DO $$
 DECLARE
   result integer;
@@ -1239,6 +1247,17 @@ RAISE NOTICE 'ROW_COUNT = %', result;
 END;
 $$;
 SELECT * FROM pa_target ORDER BY tid;
+ROLLBACK TO sp;
+-- 'Tuples Updated' in EXPLAIN ANALYZE should be the same
+SELECT merge_ops($$
+MERGE INTO pa_target t
+  USING pa_source s
+  ON t.tid = s.sid
+  WHEN MATCHED THEN
+    UPDATE SET tid = tid + 1, balance = balance + delta, val = val || ' updated by merge'
+  WHEN NOT MATCHED THEN
+    INSERT VALUES (sid, delta, 'inserted by merge');
+$$);
 ROLLBACK;
 
 -- test RLS enforcement
