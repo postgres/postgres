@@ -95,20 +95,25 @@ static int64 sendDir(bbsink *sink, const char *path, int basepathlen, bool sizeo
 					 List *tablespaces, bool sendtblspclinks,
 					 backup_manifest_info *manifest, Oid spcoid,
 					 IncrementalBackupInfo *ib);
-static bool sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
-					 const struct stat *statbuf, bool missing_ok,
-					 Oid dboid, Oid spcoid, RelFileNumber relfilenumber,
-					 unsigned segno,
-					 backup_manifest_info *manifest,
-					 unsigned num_incremental_blocks,
-					 BlockNumber *incremental_blocks,
-					 unsigned truncation_block_length);
-static off_t read_file_data_into_buffer(bbsink *sink,
-										const char *readfilename, int fd,
-										off_t offset, size_t length,
-										BlockNumber blkno,
-										bool verify_checksum,
-										int *checksum_failures);
+static bool sendFile(bbsink *sink,
+					 const char *readfilename, const char *tarfilename,
+					 bool missing_ok, Oid spcoid,
+					 backup_manifest_info *manifest);
+static bool sendRelFile(bbsink *sink,
+						const char *readfilename, const char *tarfilename,
+						bool missing_ok, Oid spcoid,
+						backup_manifest_info *manifest,
+						const struct stat *statbuf,
+						Oid dboid, unsigned segno,
+						unsigned num_incremental_blocks,
+						BlockNumber *incremental_blocks,
+						unsigned truncation_block_length);
+static size_t read_relfile_data_into_buffer(bbsink *sink,
+											const char *readfilename, int fd,
+											off_t offset, size_t length,
+											BlockNumber blkno,
+											bool verify_checksum,
+											int *checksum_failures);
 static void push_to_sink(bbsink *sink, pg_checksum_context *checksum_ctx,
 						 size_t *bytes_done, void *data, size_t length);
 static bool backup_checksums_verifiable(XLogRecPtr start_lsn);
@@ -647,14 +652,7 @@ perform_base_backup(basebackup_options *opt, bbsink *sink,
 
 			snprintf(pathbuf, MAXPGPATH, XLOGDIR "/%s", fname);
 
-			if (lstat(pathbuf, &statbuf) != 0)
-				ereport(ERROR,
-						(errcode_for_file_access(),
-						 errmsg("could not stat file \"%s\": %m", pathbuf)));
-
-			sendFile(sink, pathbuf, pathbuf, &statbuf, false,
-					 InvalidOid, InvalidOid, InvalidRelFileNumber, 0,
-					 &manifest, 0, NULL, 0);
+			sendFile(sink, pathbuf, pathbuf, false, InvalidOid, &manifest);
 
 			/* unconditionally mark file as archived */
 			StatusFilePath(pathbuf, fname, ".done");
@@ -1545,12 +1543,18 @@ sendDir(bbsink *sink, const char *path, int basepathlen, bool sizeonly,
 			}
 
 			if (!sizeonly)
-				sent = sendFile(sink, pathbuf, tarfilename, &statbuf,
-								true, dboid, spcoid,
-								relfilenumber, segno, manifest,
-								num_blocks_required,
-								method == BACK_UP_FILE_INCREMENTALLY ? relative_block_numbers : NULL,
-								truncation_block_length);
+			{
+				if (isRelationFile)
+					sent = sendRelFile(sink, pathbuf, tarfilename, true,
+									   spcoid, manifest,
+									   &statbuf, dboid, segno,
+									   num_blocks_required,
+									   method == BACK_UP_FILE_INCREMENTALLY ? relative_block_numbers : NULL,
+									   truncation_block_length);
+				else
+					sent = sendFile(sink, pathbuf, tarfilename, true,
+									spcoid, manifest);
+			}
 
 			if (sent || sizeonly)
 			{
@@ -1577,39 +1581,20 @@ sendDir(bbsink *sink, const char *path, int basepathlen, bool sizeonly,
 }
 
 /*
- * Given the member, write the TAR header & send the file.
+ * Write the TAR header & send the file.
  *
  * If 'missing_ok' is true, will not throw an error if the file is not found.
- *
- * If dboid is anything other than InvalidOid then any checksum failures
- * detected will get reported to the cumulative stats system.
- *
- * If the file is to be sent incrementally, then num_incremental_blocks
- * should be the number of blocks to be sent, and incremental_blocks
- * an array of block numbers relative to the start of the current segment.
- * If the whole file is to be sent, then incremental_blocks should be NULL,
- * and num_incremental_blocks can have any value, as it will be ignored.
- *
- * For non-relation files, the stat data of the opened file is used, not
- * 'statbuf'.
  *
  * Returns true if the file was successfully sent, false if 'missing_ok',
  * and the file did not exist.
  */
 static bool
 sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
-		 const struct stat *statbuf, bool missing_ok, Oid dboid, Oid spcoid,
-		 RelFileNumber relfilenumber, unsigned segno,
-		 backup_manifest_info *manifest, unsigned num_incremental_blocks,
-		 BlockNumber *incremental_blocks, unsigned truncation_block_length)
+		 bool missing_ok, Oid spcoid, backup_manifest_info *manifest)
 {
 	int			fd;
-	BlockNumber blkno = 0;
-	int			checksum_failures = 0;
 	pgoff_t		bytes_done = 0;
-	bool		verify_checksum = false;
 	pg_checksum_context checksum_ctx;
-	int			ibindex = 0;
 	struct stat filestat;
 
 	if (pg_checksum_init(&checksum_ctx, manifest->checksum_type) < 0)
@@ -1627,15 +1612,140 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 	}
 
 	/*
-	 * Non-relation files may be replaced by a rename(), making irrelevant the
-	 * caller's stat data.  Reuse fstat() on the opened file.
+	 * Note: Non-relation files may be replaced by a rename(), so even if the
+	 * caller had stat data, we should not use it here.
 	 */
-	filestat = *statbuf;
-
-	if (!RelFileNumberIsValid(relfilenumber) && fstat(fd, &filestat) != 0)
+	if (fstat(fd, &filestat) != 0)
 		ereport(ERROR,
 				(errcode_for_file_access(),
 				 errmsg("could not stat file \"%s\": %m", readfilename)));
+
+	_tarWriteHeader(sink, tarfilename, NULL, &filestat, false);
+
+	/*
+	 * Loop until we have read the amount of data that fstat() reported.  The
+	 * file could be longer, if it was extended while we were sending it, but
+	 * we must not send more than the size already written to the tar header.
+	 */
+	while (1)
+	{
+		size_t		remaining = filestat.st_size - bytes_done;
+		size_t		cnt;
+
+		/*
+		 * If we've read the required number of bytes, then it's time to stop.
+		 */
+		if (remaining == 0)
+			break;
+
+		/*
+		 * Read as many bytes as will fit in the buffer, or however many are
+		 * left to read, whichever is less.
+		 */
+		cnt = basebackup_read_file(fd, sink->bbs_buffer,
+								   Min(sink->bbs_buffer_length, remaining),
+								   bytes_done, readfilename);
+		Assert(cnt <= remaining);
+
+		/*
+		 * If we hit end-of-file, a concurrent truncation must have occurred.
+		 * We'll pad the file with zeros to match the size in the tar header.
+		 * Hopefully the change was WAL-logged, so that WAL replay will fix
+		 * things up.
+		 */
+		if (cnt == 0)
+			break;
+
+		/* Update # of bytes done for next loop iteration. */
+		bytes_done += cnt;
+
+		/* Archive the data we just read. */
+		bbsink_archive_contents(sink, cnt);
+
+		/* Also feed it to the checksum machinery. */
+		if (pg_checksum_update(&checksum_ctx,
+							   (uint8 *) sink->bbs_buffer, cnt) < 0)
+			elog(ERROR, "could not update checksum of base backup");
+	}
+
+	/* If the file was truncated while we were sending it, pad it with zeros */
+	while (bytes_done < filestat.st_size)
+	{
+		size_t		remaining = filestat.st_size - bytes_done;
+		size_t		nbytes = Min(sink->bbs_buffer_length, remaining);
+
+		MemSet(sink->bbs_buffer, 0, nbytes);
+		if (pg_checksum_update(&checksum_ctx,
+							   (uint8 *) sink->bbs_buffer,
+							   nbytes) < 0)
+			elog(ERROR, "could not update checksum of base backup");
+		bbsink_archive_contents(sink, nbytes);
+		bytes_done += nbytes;
+	}
+
+	/*
+	 * Pad to a block boundary, per tar format requirements. (This small piece
+	 * of data is probably not worth throttling, and is not checksummed
+	 * because it's not actually part of the file.)
+	 */
+	_tarWritePadding(sink, bytes_done);
+
+	CloseTransientFile(fd);
+
+	AddFileToBackupManifest(manifest, spcoid, tarfilename, filestat.st_size,
+							(pg_time_t) filestat.st_mtime, &checksum_ctx);
+
+	return true;
+}
+
+/*
+ * Write the TAR header & send a relation file.
+ *
+ * If 'missing_ok' is true, will not throw an error if the file is not found.
+ *
+ * The file is read block by block, verifying checksums if necessary.
+ *
+ * If dboid is anything other than InvalidOid then any checksum failures
+ * detected will get reported to the cumulative stats system.
+ *
+ * If the file is to be sent incrementally, then num_incremental_blocks
+ * should be the number of blocks to be sent, and incremental_blocks
+ * an array of block numbers relative to the start of the current segment.
+ * If the whole file is to be sent, then incremental_blocks should be NULL,
+ * and num_incremental_blocks can have any value, as it will be ignored.
+ *
+ * Returns true if the file was successfully sent, false if 'missing_ok',
+ * and the file did not exist.
+ */
+static bool
+sendRelFile(bbsink *sink, const char *readfilename, const char *tarfilename,
+			bool missing_ok, Oid spcoid, backup_manifest_info *manifest,
+			const struct stat *statbuf, Oid dboid, unsigned segno,
+			unsigned num_incremental_blocks, BlockNumber *incremental_blocks,
+			unsigned truncation_block_length)
+{
+	int			fd;
+	BlockNumber blkno = 0;
+	int			checksum_failures = 0;
+	pgoff_t		bytes_done = 0;
+	bool		verify_checksum;
+	pg_checksum_context checksum_ctx;
+	int			ibindex = 0;
+	struct stat filestat = *statbuf;
+
+	if (pg_checksum_init(&checksum_ctx, manifest->checksum_type) < 0)
+		elog(ERROR, "could not initialize checksum of file \"%s\"",
+			 readfilename);
+
+	fd = OpenTransientFile(readfilename, O_RDONLY | PG_BINARY);
+	if (fd < 0)
+	{
+		if (errno == ENOENT && missing_ok)
+			return false;
+		ereport(ERROR,
+				(errcode_for_file_access(),
+				 errmsg("could not open file \"%s\": %m", readfilename)));
+	}
 
 	_tarWriteHeader(sink, tarfilename, NULL, &filestat, false);
 
@@ -1646,15 +1756,15 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 	Assert((sink->bbs_buffer_length % BLCKSZ) == 0);
 
 	/*
-	 * Verify checksums unless the client requested otherwise, but only for
-	 * relation files, and only while checksums have been continuously enabled
-	 * since the checkpoint this backup started from.  Checksums can still be
-	 * disabled while the backup runs, thus we check at each point where we
-	 * could be validating a checksum.
+	 * Verify checksums unless the client requested otherwise, but only while
+	 * checksums have been continuously enabled since the checkpoint this
+	 * backup started from.  Checksums can still be disabled while the backup
+	 * runs, thus we check at each point where we could be validating a
+	 * checksum.
 	 */
-	if (!noverify_checksums && RelFileNumberIsValid(relfilenumber) &&
-		backup_checksums_verifiable(sink->bbs_state->startptr))
-		verify_checksum = true;
+	verify_checksum = true;
+	if (noverify_checksums || !backup_checksums_verifiable(sink->bbs_state->startptr))
+		verify_checksum = false;
 
 	/*
 	 * If we're sending an incremental file, write the file header.
@@ -1719,10 +1829,10 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 	}
 
 	/*
-	 * Loop until we read the amount of data the caller told us to expect. The
-	 * file could be longer, if it was extended while we were sending it, but
-	 * for a base backup we can ignore such extended data. It will be restored
-	 * from WAL.
+	 * Loop until we have read the amount of data the caller told us to
+	 * expect.  The file could be longer, if it was extended while we were
+	 * sending it, but for a base backup we can ignore such extended data.  It
+	 * will be restored from WAL.
 	 */
 	while (1)
 	{
@@ -1749,11 +1859,11 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 			 * are left to read, whichever is less.
 			 */
 			offset = bytes_done;
-			cnt = read_file_data_into_buffer(sink, readfilename, fd,
-											 offset, remaining,
-											 blkno + segno * RELSEG_SIZE,
-											 verify_checksum,
-											 &checksum_failures);
+			cnt = read_relfile_data_into_buffer(sink, readfilename, fd,
+												offset, remaining,
+												blkno + segno * RELSEG_SIZE,
+												verify_checksum,
+												&checksum_failures);
 		}
 		else
 		{
@@ -1778,11 +1888,11 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 			 */
 			relative_blkno = incremental_blocks[ibindex++];
 			offset = (off_t) relative_blkno * BLCKSZ;
-			cnt = read_file_data_into_buffer(sink, readfilename, fd,
-											 offset, BLCKSZ,
-											 relative_blkno + segno * RELSEG_SIZE,
-											 verify_checksum,
-											 &checksum_failures);
+			cnt = read_relfile_data_into_buffer(sink, readfilename, fd,
+												offset, BLCKSZ,
+												relative_blkno + segno * RELSEG_SIZE,
+												verify_checksum,
+												&checksum_failures);
 		}
 
 		/*
@@ -1824,7 +1934,7 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 		 * will fill the rest of the partial block, and any later blocks that
 		 * were truncated away, with zeroes.  WAL replay will fix things up.
 		 */
-		if (RelFileNumberIsValid(relfilenumber) && cnt % BLCKSZ != 0)
+		if (cnt % BLCKSZ != 0)
 		{
 			ereport(WARNING,
 					(errmsg("file \"%s\" has size %lld which is not a multiple of block size %d",
@@ -1878,8 +1988,8 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
 }
 
 /*
- * Read some more data from the file into the bbsink's buffer, verifying
- * checksums as required.
+ * Read some more data from a relation file into the bbsink's buffer,
+ * verifying checksums as required.
  *
  * 'offset' is the file offset from which we should begin to read, and
  * 'length' is the amount of data that should be read. The actual amount
@@ -1899,12 +2009,12 @@ sendFile(bbsink *sink, const char *readfilename, const char *tarfilename,
  * multiple of BLCKSZ, any residual data after the last whole block is not
  * verified.
  */
-static off_t
-read_file_data_into_buffer(bbsink *sink, const char *readfilename, int fd,
-						   off_t offset, size_t length, BlockNumber blkno,
-						   bool verify_checksum, int *checksum_failures)
+static size_t
+read_relfile_data_into_buffer(bbsink *sink, const char *readfilename, int fd,
+							  off_t offset, size_t length, BlockNumber blkno,
+							  bool verify_checksum, int *checksum_failures)
 {
-	off_t		cnt;
+	size_t		cnt;
 	int			i;
 	char	   *page;
 
