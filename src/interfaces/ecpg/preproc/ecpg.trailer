@@ -126,7 +126,7 @@ connection_target: opt_database_name opt_server opt_port
 	}
 	| db_prefix ':' server opt_port '/' opt_database_name opt_options
 	{
-		/* new style: <tcp|unix>:postgresql://server[:port][/dbname] */
+		/* new style: <tcp|unix>:postgresql://server[:port]/[dbname][?options] */
 		if (strncmp(@1, "unix:postgresql", strlen("unix:postgresql")) != 0 && strncmp(@1, "tcp:postgresql", strlen("tcp:postgresql")) != 0)
 			mmerror(PARSE_ERROR, ET_ERROR, "only protocols \"tcp\" and \"unix\" and database type \"postgresql\" are supported");
 
