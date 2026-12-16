@@ -168,6 +168,10 @@ static bool TopoSort(DumpableObject **objs,
 					 DumpableObject **ordering,
 					 int *nOrdering);
 static void findDependencyLoops(DumpableObject **objs, int nObjs, int totObjs);
+static bool repairBoundaryLoops(DumpableObject *boundaryobj,
+								bool *processed,
+								DumpId *searchFailed,
+								DumpableObject **workspace);
 static int	findLoop(DumpableObject *obj,
 					 DumpId startPoint,
 					 bool *processed,
@@ -791,6 +795,9 @@ TopoSort(DumpableObject **objs,
  * repair the first might have repaired the other as well.  (If not,
  * we'll fix it on the next go-round.)
  *
+ * Loops that pass through the section boundary objects are an exception,
+ * since all such loops overlap at a boundary.  See repairBoundaryLoops().
+ *
  * objs[] lists the objects TopoSort couldn't sort
  * nObjs is the number of such objects
  * totObjs is the total number of objects in the universe
@@ -830,6 +837,23 @@ findDependencyLoops(DumpableObject **objs, int nObjs, int totObjs)
 	searchFailed = pg_malloc0_array(DumpId, (getMaxDumpId() + 1));
 	workspace = pg_malloc_array(DumpableObject *, totObjs);
 	fixedloop = false;
+
+	/*
+	 * First, repair the loops that pass through the section boundaries.  This
+	 * also marks the boundaries as processed, which is important for speed
+	 * because most other objects can be reached from them.
+	 */
+	for (i = 0; i < nObjs; i++)
+	{
+		DumpableObject *obj = objs[i];
+
+		if (obj->objType == DO_PRE_DATA_BOUNDARY ||
+			obj->objType == DO_POST_DATA_BOUNDARY)
+		{
+			if (repairBoundaryLoops(obj, processed, searchFailed, workspace))
+				fixedloop = true;
+		}
+	}
 
 	for (i = 0; i < nObjs; i++)
 	{
@@ -872,6 +896,97 @@ findDependencyLoops(DumpableObject **objs, int nObjs, int totObjs)
 	pg_free(workspace);
 	pg_free(searchFailed);
 	pg_free(processed);
+}
+
+/*
+ * repairBoundaryLoops - find and repair the loops that pass through the
+ *		given section boundary object
+ *
+ * All such loops have the boundary in common, so the usual practice of
+ * repairing only the first of any overlapping loops would limit us to one of
+ * them per call.  That is stricter than necessary here.  A repair doesn't
+ * change a boundary object except to remove one of its dependencies, and we
+ * search again after each repair, so we won't find a loop that an earlier
+ * repair already fixed.  We therefore keep going until there are no more
+ * loops to find through the boundary.  Note that we still repair only the
+ * first of any loops that overlap somewhere besides a boundary.
+ *
+ * processed[], searchFailed[], and workspace[] are as described in
+ * findDependencyLoops().  On return, the boundary is marked as processed.
+ * Returns true if we repaired at least one loop.
+ */
+static bool
+repairBoundaryLoops(DumpableObject *boundaryobj,
+					bool *processed,
+					DumpId *searchFailed,
+					DumpableObject **workspace)
+{
+	bool		fixedloop = false;
+	int			i = 0;
+
+	/*
+	 * Any loop through the boundary must begin with one of its dependencies,
+	 * so search from each of those in turn for a path back to the boundary.
+	 */
+	while (i < boundaryobj->nDeps)
+	{
+		DumpId		nextid = boundaryobj->dependencies[i];
+		DumpableObject *nextobj = findObjectByDumpId(nextid);
+		int			looplen;
+		int			j;
+
+		if (!nextobj)
+		{
+			i++;
+			continue;			/* ignore dependencies on undumped objects */
+		}
+
+		/*
+		 * Note that the searchFailed[] entries from earlier iterations remain
+		 * valid even though the repairs in between change dependencies.
+		 * Removing a dependency can't create a path back to the boundary, and
+		 * a repair only adds dependencies to loop members that we mark as
+		 * processed below.
+		 */
+		workspace[0] = boundaryobj;
+		looplen = findLoop(nextobj,
+						   boundaryobj->dumpId,
+						   processed,
+						   searchFailed,
+						   workspace,
+						   1);
+
+		if (looplen > 0)
+		{
+			/* Found a loop, repair it */
+			repairDependencyLoop(workspace, looplen);
+			fixedloop = true;
+
+			/*
+			 * Mark loop members as processed, except for the boundaries (a
+			 * loop can pass through both of them).
+			 */
+			for (j = 0; j < looplen; j++)
+			{
+				if (workspace[j]->objType != DO_PRE_DATA_BOUNDARY &&
+					workspace[j]->objType != DO_POST_DATA_BOUNDARY)
+					processed[workspace[j]->dumpId] = true;
+			}
+		}
+
+		/*
+		 * Advance to the next dependency, unless the repair removed this one,
+		 * in which case the next one has already taken its place.
+		 */
+		if (i < boundaryobj->nDeps &&
+			boundaryobj->dependencies[i] == nextid)
+			i++;
+	}
+
+	/* Mark the boundary as processed so that later searches skip it */
+	processed[boundaryobj->dumpId] = true;
+
+	return fixedloop;
 }
 
 /*
