@@ -2868,7 +2868,7 @@ ERROR:  jsonpath member accessor can only be applied to an object
         <returnvalue><replaceable>string</replaceable></returnvalue>
        </para>
        <para>
-        String with the longest string containing only spaces or the
+        String with the longest substring containing only spaces or the
         characters in <replaceable>characters</replaceable> removed from the
         start of <replaceable>string</replaceable>
        </para>
@@ -2888,7 +2888,7 @@ ERROR:  jsonpath member accessor can only be applied to an object
         <returnvalue><replaceable>string</replaceable></returnvalue>
        </para>
        <para>
-        String with the longest string containing only spaces or the
+        String with the longest substring containing only spaces or the
         characters in <replaceable>characters</replaceable> removed from the
         end of <replaceable>string</replaceable>
        </para>
@@ -2908,7 +2908,7 @@ ERROR:  jsonpath member accessor can only be applied to an object
         <returnvalue><replaceable>string</replaceable></returnvalue>
        </para>
        <para>
-        String with the longest string containing only spaces or the
+        String with the longest substring containing only spaces or the
         characters in <replaceable>characters</replaceable> removed from the
         start and end of <replaceable>string</replaceable>
        </para>
@@ -3318,7 +3318,7 @@ $.* ? (@ like_regex "^\\d+$")
    SQL/JSON functions <literal>JSON_EXISTS()</literal>,
    <literal>JSON_QUERY()</literal>, and <literal>JSON_VALUE()</literal>
    described in <xref linkend="functions-sqljson-querying"/> can be used
-   to query JSON documents.  Each of these functions apply a
+   to query JSON documents.  Each of these functions applies a
    <replaceable>path_expression</replaceable> (an SQL/JSON path query) to a
    <replaceable>context_item</replaceable> (the document).  See
    <xref linkend="functions-sqljson-path"/> for more details on what

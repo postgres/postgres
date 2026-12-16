@@ -160,10 +160,10 @@ PostgreSQL documentation
    instruction (used for general timing needs, such as
    <varname>track_io_timing</varname>) and the <command>RDTSC</command>
    instruction (used for <command>EXPLAIN ANALYZE</command>).  At the end
-   of the output, the <acronym>TSC</acronym> frequency, which may either be
-   sourced from CPU information directly, or the alternate calibration
-   mechanism are shown, as well as whether the <acronym>TSC</acronym> clock
-   source will be used by default.
+   of the output, the <acronym>TSC</acronym> frequency, which may be
+   sourced either from CPU information directly or from the alternate
+   calibration mechanism, is shown, as well as whether the
+   <acronym>TSC</acronym> clock source will be used by default.
   </para>
 
   <para>

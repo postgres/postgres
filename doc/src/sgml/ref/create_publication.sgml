@@ -250,7 +250,7 @@ CREATE PUBLICATION <replaceable class="parameter">name</replaceable>
       For partitioned tables, only the root partitioned table may be specified
       in <literal>EXCEPT</literal>. Doing so excludes the root table and
       all of its partitions from replication. The optional
-      <literal>ONLY</literal> and <literal>*</literal> has no effect for
+      <literal>ONLY</literal> and <literal>*</literal> have no effect for
       partitioned tables.
      </para>
      <para>

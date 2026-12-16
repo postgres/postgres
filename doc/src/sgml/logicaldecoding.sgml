@@ -447,7 +447,7 @@ postgres=# SELECT * from pg_logical_slot_get_changes('regression_slot', NULL, NU
       synchronized using the <link linkend="pg-sync-replication-slots">
       <function>pg_sync_replication_slots</function></link> function on the standby.
       However, unlike automatic synchronization, it does not perform incremental
-      updates. It retries cyclically until all the failover slots that existed on
+      updates. It keeps retrying until all the failover slots that existed on the
       primary at the start of the function call are synchronized. Any slots created
       after the function begins will not be synchronized. In contrast, automatic
       synchronization via <varname>sync_replication_slots</varname> provides
@@ -674,7 +674,7 @@ DETAIL:  Synchronization could lead to data loss, because the remote slot needs 
         <para>
          A comma-separated list of publication names to subscribe to.
          The individual publication names are treated
-         as standard objects names and can be quoted the same as needed.
+         as standard object names and can be quoted as needed.
          At least one publication name is required.
         </para>
        </listitem>
@@ -734,7 +734,7 @@ DETAIL:  Synchronization could lead to data loss, because the remote slot needs 
        <listitem>
         <para>
          Enables sending two-phase transactions.
-         Minimum protocol version 3 is required to turn it on.
+         This requires protocol version 3 or higher.
          The default is <literal>off</literal>.
         </para>
        </listitem>

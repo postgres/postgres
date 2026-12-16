@@ -7076,7 +7076,7 @@ FROM pg_stat_get_backend_idset() AS backendid;
        <structfield>bytes_processed</structfield> <type>bigint</type>
       </para>
       <para>
-       Number of bytes already processed by <command>COPY</command> command.
+       Number of bytes already processed by the <command>COPY</command> command.
       </para></entry>
      </row>
 
@@ -7085,7 +7085,7 @@ FROM pg_stat_get_backend_idset() AS backendid;
        <structfield>bytes_total</structfield> <type>bigint</type>
       </para>
       <para>
-       Size of source file for <command>COPY FROM</command> command in bytes.
+       Size of the source file for the <command>COPY FROM</command> command in bytes.
        It is set to <literal>0</literal> if not available.
       </para></entry>
      </row>
@@ -7116,7 +7116,7 @@ FROM pg_stat_get_backend_idset() AS backendid;
       <para>
        Number of tuples skipped because they contain malformed data.
        This counter only advances when
-       <literal>ignore</literal> is specified to the <literal>ON_ERROR</literal>
+       <literal>ignore</literal> is specified for the <literal>ON_ERROR</literal>
        option.
       </para></entry>
      </row>

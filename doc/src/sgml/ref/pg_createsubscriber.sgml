@@ -570,12 +570,12 @@ PostgreSQL documentation
       as end of the recovery as soon as a consistent state is reached (WAL
       should be applied until the replication start location) and multiple
       recovery targets that can cause a failure.  This step finishes once the
-      server ends standby mode and is accepting read-write transactions.  If
+      server ends standby mode and is accepting read-write transactions.  If the
       <option>--recovery-timeout</option> option is set,
       <application>pg_createsubscriber</application> terminates if recovery
-      does not end until the given number of seconds.  Upon completion, the
+      does not end within the given number of seconds.  Upon completion, the
       included configuration file is renamed to
-      <filename>pg_createsubscriber.conf.disabled</filename> so as it is no
+      <filename>pg_createsubscriber.conf.disabled</filename> so that it is no
       longer loaded on subsequent restarts.
      </para>
     </step>

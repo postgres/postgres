@@ -8008,7 +8008,7 @@ local0.*    /var/log/postgresql
       </term>
       <listitem>
        <para>
-        Causes vacuum action executed by autovacuum to be logged if it ran for at
+        Causes each vacuum action executed by autovacuum to be logged if it ran for at
         least the specified amount of time.  Setting this to zero logs
         all vacuum actions by autovacuum. <literal>-1</literal> disables logging
         vacuum actions by autovacuum. If this value is specified without units,
@@ -8035,7 +8035,7 @@ local0.*    /var/log/postgresql
       </term>
       <listitem>
        <para>
-        Causes analyze action executed by autovacuum to be logged if it ran for at
+        Causes each analyze action executed by autovacuum to be logged if it ran for at
         least the specified amount of time.  Setting this to zero logs
         all analyze actions by autovacuum. <literal>-1</literal> disables logging
         analyze actions by autovacuum. If this value is specified without units,

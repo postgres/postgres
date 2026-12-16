@@ -2677,8 +2677,8 @@ openssl x509 -req -in server.csr -text -days 365 \
         <entry>Required</entry>
         <entry>
          Certificate and key to use for connections to the host specified in
-         the connection.  Multiple hostnames can be defined by using a comma
-         separated list. The certificate and key will be used for connections
+         the connection.  Multiple hostnames can be defined by using a
+         comma-separated list. The certificate and key will be used for connections
          to all hosts in the list.
         </entry>
        </row>
