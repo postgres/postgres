@@ -114,13 +114,13 @@ EXEC SQL CONNECT TO <replaceable>target</replaceable> <optional>AS <replaceable>
 
     <listitem>
      <simpara>
-      <literal>tcp:postgresql://<replaceable>hostname</replaceable><optional>:<replaceable>port</replaceable></optional><optional>/<replaceable>dbname</replaceable></optional><optional>?<replaceable>options</replaceable></optional></literal>
+      <literal>tcp:postgresql://<replaceable>hostname</replaceable><optional>:<replaceable>port</replaceable></optional><optional>/<optional><replaceable>dbname</replaceable></optional></optional><optional>?<replaceable>options</replaceable></optional></literal>
      </simpara>
     </listitem>
 
     <listitem>
      <simpara>
-      <literal>unix:postgresql://localhost<optional>:<replaceable>port</replaceable></optional><optional>/<replaceable>dbname</replaceable></optional><optional>?<replaceable>options</replaceable></optional></literal>
+      <literal>unix:postgresql://localhost<optional>:<replaceable>port</replaceable></optional><optional>/<optional><replaceable>dbname</replaceable></optional></optional><optional>?<replaceable>options</replaceable></optional></literal>
      </simpara>
     </listitem>
 
@@ -158,6 +158,10 @@ EXEC SQL CONNECT TO <replaceable>target</replaceable> <optional>AS <replaceable>
    any <replaceable>options</replaceable> must be SQL identifiers,
    integers, or variable references.  Of course, you can put nearly
    anything into an SQL identifier by double-quoting it.
+   Also, in the <literal>tcp:</literal> and <literal>unix:</literal> forms,
+   the slash before the database name is required even if the database
+   name is omitted.  The slash can be omitted only when the connection
+   target is specified as a string literal or variable reference.
    In practice, it is probably less error-prone to use a (single-quoted)
    string literal or a variable reference than to write the connection
    target directly.
@@ -217,6 +221,14 @@ EXEC SQL CONNECT TO <replaceable>target</replaceable> <optional>AS <replaceable>
    socket directory, write the directory's pathname as the value of
    a <varname>host</varname> option in
    the <replaceable>options</replaceable> part of the target.
+   The <replaceable>port</replaceable> specifies the socket file name
+   extension, as described in <xref linkend="libpq-connect-port"/>.
+   For example, the following statement connects to <literal>mydb</literal>
+   using the socket file
+   <filename>/tmp/.s.PGSQL.5433</filename>.
+<programlisting>
+EXEC SQL CONNECT TO 'unix:postgresql://localhost:5433/mydb?host=/tmp';
+</programlisting>
   </para>
 
   <para>
@@ -6546,16 +6558,20 @@ DATABASE <replaceable>connection_target</replaceable>
          </varlistentry>
 
          <varlistentry>
-          <term><literal>unix:postgresql://</literal><replaceable>host</replaceable> [ <literal>:</literal><replaceable>port</replaceable> ] <literal>/</literal> [ <replaceable>database_name</replaceable> ] [ <literal>?</literal><replaceable>connection_option</replaceable> ]</term>
+          <term><literal>unix:postgresql://localhost</literal> [ <literal>:</literal><replaceable>port</replaceable> ] [ <literal>/</literal> [ <replaceable>database_name</replaceable> ] ] [ <literal>?</literal><replaceable>connection_option</replaceable> ]</term>
           <listitem>
            <para>
-            Connect over Unix-domain sockets
+            Connect over Unix-domain sockets.  The
+            <replaceable>port</replaceable> specifies the socket file name
+            extension.  To select a non-default socket directory, specify
+            a <literal>host</literal> connection option.  See
+            <xref linkend="ecpg-connecting"/> for details.
            </para>
           </listitem>
          </varlistentry>
 
          <varlistentry>
-          <term><literal>tcp:postgresql://</literal><replaceable>host</replaceable> [ <literal>:</literal><replaceable>port</replaceable> ] <literal>/</literal> [ <replaceable>database_name</replaceable> ] [ <literal>?</literal><replaceable>connection_option</replaceable> ]</term>
+          <term><literal>tcp:postgresql://</literal><replaceable>host</replaceable> [ <literal>:</literal><replaceable>port</replaceable> ] [ <literal>/</literal> [ <replaceable>database_name</replaceable> ] ] [ <literal>?</literal><replaceable>connection_option</replaceable> ]</term>
           <listitem>
            <para>
             Connect over TCP/IP
@@ -6583,6 +6599,13 @@ DATABASE <replaceable>connection_target</replaceable>
           </listitem>
          </varlistentry>
         </variablelist>
+       </para>
+       <para>
+        In the <literal>tcp:</literal> and <literal>unix:</literal> forms,
+        the slash before the database name can be omitted only when the
+        connection target is specified as a string constant or host variable.
+        When the target is written directly, the slash is required even if
+        the database name is omitted.
        </para>
       </listitem>
      </varlistentry>
@@ -6638,7 +6661,7 @@ DATABASE <replaceable>connection_target</replaceable>
 <programlisting>
 EXEC SQL CONNECT TO "connectdb" AS main;
 EXEC SQL CONNECT TO "connectdb" AS second;
-EXEC SQL CONNECT TO "unix:postgresql://200.46.204.71/connectdb" AS main USER connectuser;
+EXEC SQL CONNECT TO "tcp:postgresql://192.0.2.1/connectdb" AS main USER connectuser;
 EXEC SQL CONNECT TO "unix:postgresql://localhost/connectdb" AS main USER connectuser;
 EXEC SQL CONNECT TO 'connectdb' AS main;
 EXEC SQL CONNECT TO 'unix:postgresql://localhost/connectdb' AS main USER :user;
