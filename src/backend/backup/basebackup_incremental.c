@@ -709,6 +709,7 @@ GetFileBackupMethod(IncrementalBackupInfo *ib, const char *path,
 	BlockNumber limit_block;
 	BlockNumber start_blkno;
 	BlockNumber stop_blkno;
+	bool		add_last_block;
 	RelFileLocator rlocator;
 	BlockRefTableEntry *brtentry;
 	unsigned	i;
@@ -838,11 +839,26 @@ GetFileBackupMethod(IncrementalBackupInfo *ib, const char *path,
 								segno, size));
 
 	/*
-	 * This will write *absolute* block numbers into the output array, but
-	 * we'll transpose them below.
+	 * When a relation grows again after being truncated, COPY can allocate
+	 * more blocks than it needs. The unused blocks at the end of the segment
+	 * contain only zeros, and the WAL summary may have no entry for them.
+	 *
+	 * Include the last block in the incremental backup so pg_combinebackup
+	 * knows how long the segment should be. If the restored segment is too
+	 * short, PostgreSQL treats it as the end of the relation and does not
+	 * read any later segments.
+	 *
+	 * When we add the last block ourselves, leave it out of the WAL summary
+	 * lookup so we do not include it twice.
 	 */
-	nblocks = BlockRefTableEntryGetBlocks(brtentry, start_blkno, stop_blkno,
+	add_last_block = limit_block < stop_blkno;
+	nblocks = BlockRefTableEntryGetBlocks(brtentry, start_blkno,
+										  add_last_block ? stop_blkno - 1 : stop_blkno,
 										  relative_block_numbers, RELSEG_SIZE);
+
+	if (add_last_block)
+		relative_block_numbers[nblocks++] = stop_blkno - 1;
+
 	Assert(nblocks <= RELSEG_SIZE);
 
 	/*
@@ -898,17 +914,11 @@ GetFileBackupMethod(IncrementalBackupInfo *ib, const char *path,
 		 * treat blocks from older backups as valid current contents even if
 		 * they were subsequently truncated away.
 		 */
-		if (*truncation_block_length < relative_limit)
+		if (*truncation_block_length > relative_limit)
 			*truncation_block_length = relative_limit;
-
-		/*
-		 * We also can't set a truncation_block_length in excess of the
-		 * segment size, since the reconstructed file can't be larger than
-		 * that.
-		 */
-		if (*truncation_block_length > RELSEG_SIZE)
-			*truncation_block_length = RELSEG_SIZE;
 	}
+
+	Assert(*truncation_block_length <= RELSEG_SIZE);
 
 	/* Send it incrementally. */
 	return BACK_UP_FILE_INCREMENTALLY;
