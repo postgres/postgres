@@ -67,6 +67,7 @@ tests += {
       't/001_basic.pl',
       't/010_tab_completion.pl',
       't/020_cancel.pl',
+      't/040_interrupt.pl',
     ],
   },
 }

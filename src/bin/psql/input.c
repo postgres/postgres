@@ -59,12 +59,15 @@ static void finishInput(void);
  * query_buf: buffer containing lines already read in the current command
  * (query_buf is not modified here, but may be consulted for tab completion)
  *
- * The result is a malloc'd string.
+ * prompt_ctx can optionally be provided to allow the wait to be canceled by
+ * SIGINT, like in pg_get_line_append().  If canceled, the result is NULL and
+ * prompt_ctx->canceled is set to true.
  *
- * Caller *must* have set up sigint_interrupt_jmp before calling.
+ * The result is a malloc'd string, or NULL on EOF or cancellation.
  */
 char *
-gets_interactive(const char *prompt, PQExpBuffer query_buf)
+gets_interactive(const char *prompt, PQExpBuffer query_buf,
+				 PromptInterruptContext *prompt_ctx)
 {
 #ifdef USE_READLINE
 	if (useReadline)
@@ -85,13 +88,25 @@ gets_interactive(const char *prompt, PQExpBuffer query_buf)
 		/* Make current query_buf available to tab completion callback */
 		tab_completion_query_buf = query_buf;
 
-		/* Enable SIGINT to longjmp to sigint_interrupt_jmp */
-		sigint_interrupt_enabled = true;
+		/* Establish longjmp destination for Ctrl-C */
+		if (prompt_ctx &&
+			sigsetjmp(*((sigjmp_buf *) prompt_ctx->jmpbuf), 1) != 0)
+		{
+			/* got here with longjmp */
+			tab_completion_query_buf = NULL;
+			prompt_ctx->canceled = true;
+			return NULL;
+		}
+
+		/* Enable longjmp while waiting for input */
+		if (prompt_ctx)
+			*(prompt_ctx->enabled) = true;
 
 		result = readline(prompt);
 
-		/* Disable SIGINT again */
-		sigint_interrupt_enabled = false;
+		/* Disable longjmp again */
+		if (prompt_ctx)
+			*(prompt_ctx->enabled) = false;
 
 		/* Pure neatnik-ism */
 		tab_completion_query_buf = NULL;
@@ -102,7 +117,7 @@ gets_interactive(const char *prompt, PQExpBuffer query_buf)
 
 	fputs(prompt, stdout);
 	fflush(stdout);
-	return gets_fromFile(stdin);
+	return gets_fromFile(stdin, prompt_ctx);
 }
 
 
@@ -175,15 +190,18 @@ pg_send_history(PQExpBuffer history_buf)
  * gets_fromFile
  *
  * Gets a line of noninteractive input from a file (which could be stdin).
- * The result is a malloc'd string, or NULL on EOF or input error.
+ * The result is a malloc'd string, or NULL on EOF, input error, or
+ * cancellation.
  *
- * Caller *must* have set up sigint_interrupt_jmp before calling.
+ * prompt_ctx can optionally be provided to allow the wait to be canceled by
+ * SIGINT, like in pg_get_line_append().  If canceled, prompt_ctx->canceled is
+ * set to true.
  *
  * Note: we re-use a static PQExpBuffer for each call.  This is to avoid
  * leaking memory if interrupted by SIGINT.
  */
 char *
-gets_fromFile(FILE *source)
+gets_fromFile(FILE *source, PromptInterruptContext *prompt_ctx)
 {
 	static PQExpBuffer buffer = NULL;
 
@@ -194,18 +212,28 @@ gets_fromFile(FILE *source)
 	else
 		resetPQExpBuffer(buffer);
 
+	/* Establish longjmp destination for Ctrl-C */
+	if (prompt_ctx && sigsetjmp(*((sigjmp_buf *) prompt_ctx->jmpbuf), 1) != 0)
+	{
+		/* got here with longjmp */
+		prompt_ctx->canceled = true;
+		return NULL;
+	}
+
 	for (;;)
 	{
 		char	   *result;
 
-		/* Enable SIGINT to longjmp to sigint_interrupt_jmp */
-		sigint_interrupt_enabled = true;
+		/* Enable longjmp while waiting for input */
+		if (prompt_ctx)
+			*(prompt_ctx->enabled) = true;
 
 		/* Get some data */
 		result = fgets(line, sizeof(line), source);
 
-		/* Disable SIGINT again */
-		sigint_interrupt_enabled = false;
+		/* Disable longjmp again */
+		if (prompt_ctx)
+			*(prompt_ctx->enabled) = false;
 
 		/* EOF or error? */
 		if (result == NULL)
