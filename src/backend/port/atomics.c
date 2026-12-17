@@ -26,7 +26,7 @@ pg_atomic_init_u64_impl(volatile pg_atomic_uint64 *ptr, uint64 val_)
 	StaticAssertDecl(sizeof(ptr->sema) >= sizeof(slock_t),
 					 "size mismatch of atomic_uint64 vs slock_t");
 
-	SpinLockInit((slock_t *) &ptr->sema);
+	SpinLockInit((volatile slock_t *) &ptr->sema);
 	ptr->value = val_;
 }
 
@@ -44,7 +44,7 @@ pg_atomic_compare_exchange_u64_impl(volatile pg_atomic_uint64 *ptr,
 	 * implementable on most major architectures let's emulate it here as
 	 * well.
 	 */
-	SpinLockAcquire((slock_t *) &ptr->sema);
+	SpinLockAcquire((volatile slock_t *) &ptr->sema);
 
 	/* perform compare/exchange logic */
 	ret = ptr->value == *expected;
@@ -53,7 +53,7 @@ pg_atomic_compare_exchange_u64_impl(volatile pg_atomic_uint64 *ptr,
 		ptr->value = newval;
 
 	/* and release lock */
-	SpinLockRelease((slock_t *) &ptr->sema);
+	SpinLockRelease((volatile slock_t *) &ptr->sema);
 
 	return ret;
 }
@@ -63,10 +63,10 @@ pg_atomic_fetch_add_u64_impl(volatile pg_atomic_uint64 *ptr, int64 add_)
 {
 	uint64		oldval;
 
-	SpinLockAcquire((slock_t *) &ptr->sema);
+	SpinLockAcquire((volatile slock_t *) &ptr->sema);
 	oldval = ptr->value;
 	ptr->value += add_;
-	SpinLockRelease((slock_t *) &ptr->sema);
+	SpinLockRelease((volatile slock_t *) &ptr->sema);
 	return oldval;
 }
 

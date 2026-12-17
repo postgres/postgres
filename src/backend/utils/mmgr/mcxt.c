@@ -223,12 +223,12 @@ GetMemoryChunkMethodID(const void *pointer)
 	Assert(pointer == (const void *) MAXALIGN(pointer));
 
 	/* Allow access to the uint64 header */
-	VALGRIND_MAKE_MEM_DEFINED((char *) pointer - sizeof(uint64), sizeof(uint64));
+	VALGRIND_MAKE_MEM_DEFINED((const char *) pointer - sizeof(uint64), sizeof(uint64));
 
 	header = *((const uint64 *) ((const char *) pointer - sizeof(uint64)));
 
 	/* Disallow access to the uint64 header */
-	VALGRIND_MAKE_MEM_NOACCESS((char *) pointer - sizeof(uint64), sizeof(uint64));
+	VALGRIND_MAKE_MEM_NOACCESS((const char *) pointer - sizeof(uint64), sizeof(uint64));
 
 	return (MemoryContextMethodID) (header & MEMORY_CONTEXT_METHODID_MASK);
 }
@@ -245,12 +245,12 @@ GetMemoryChunkHeader(const void *pointer)
 	uint64		header;
 
 	/* Allow access to the uint64 header */
-	VALGRIND_MAKE_MEM_DEFINED((char *) pointer - sizeof(uint64), sizeof(uint64));
+	VALGRIND_MAKE_MEM_DEFINED((const char *) pointer - sizeof(uint64), sizeof(uint64));
 
 	header = *((const uint64 *) ((const char *) pointer - sizeof(uint64)));
 
 	/* Disallow access to the uint64 header */
-	VALGRIND_MAKE_MEM_NOACCESS((char *) pointer - sizeof(uint64), sizeof(uint64));
+	VALGRIND_MAKE_MEM_NOACCESS((const char *) pointer - sizeof(uint64), sizeof(uint64));
 
 	return header;
 }
