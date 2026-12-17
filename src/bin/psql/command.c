@@ -2643,7 +2643,7 @@ exec_command_prompt(PsqlScanState scan_state, bool active_branch,
 			char	   *result;
 			PromptInterruptContext prompt_ctx;
 
-			/* Set up to let SIGINT cancel simple_prompt_extended() */
+			/* Set up to let SIGINT cancel waiting for input */
 			prompt_ctx.jmpbuf = sigint_interrupt_jmp;
 			prompt_ctx.enabled = &sigint_interrupt_enabled;
 			prompt_ctx.canceled = false;
@@ -2667,8 +2667,8 @@ exec_command_prompt(PsqlScanState scan_state, bool active_branch,
 					fputs(prompt_text, stdout);
 					fflush(stdout);
 				}
-				result = gets_fromFile(stdin);
-				if (!result)
+				result = gets_fromFile(stdin, &prompt_ctx);
+				if (!result && !prompt_ctx.canceled)
 				{
 					pg_log_error("\\%s: could not read value for variable",
 								 cmd);
