@@ -3245,9 +3245,11 @@ UPDATE 0
    from the backup.  In such a situation, you can set the
    <xref linkend="guc-row-security"/> configuration parameter
    to <literal>off</literal>.  This does not in itself bypass row security;
-   what it does is throw an error if any query's results would get filtered
-   by a policy.  The reason for the error can then be investigated and
-   fixed.
+   what it does is throw an error if a query references a table that has
+   row security enabled and the current user does not bypass row security
+   for that table.  Note that this error is thrown even if no rows would be
+   filtered or the table has no policies.  The reason for the error can then
+   be investigated and fixed.
   </para>
 
   <para>
