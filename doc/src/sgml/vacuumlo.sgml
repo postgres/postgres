@@ -218,6 +218,15 @@
    domains over them are not considered.)  The remaining entries in the
    temporary table identify orphaned LOs.  These are removed.
   </para>
+
+  <para>
+   <application>vacuumlo</application> sets
+   <xref linkend="guc-row-security"/> to <literal>off</literal> to ensure
+   that it can see every row of the tables it scans.  This means that
+   <application>vacuumlo</application> will fail if it scans a table that
+   has row security enabled, unless the user bypasses row security for that
+   table.
+  </para>
  </refsect1>
 
  <refsect1>

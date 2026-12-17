@@ -147,6 +147,25 @@ vacuumlo(const char *database, const struct _param *param)
 	PQclear(res);
 
 	/*
+	 * Set row_security to off (if supported) so that the scans below fail
+	 * instead of skipping rows hidden by row-level security.  Otherwise, we
+	 * might remove large objects that are still referenced.
+	 */
+	if (PQserverVersion(conn) >= 90500)
+	{
+		res = PQexec(conn, "SET row_security = off");
+		if (PQresultStatus(res) != PGRES_COMMAND_OK)
+		{
+			pg_log_error("failed to set \"row_security\": %s",
+						 PQerrorMessage(conn));
+			PQclear(res);
+			PQfinish(conn);
+			return -1;
+		}
+		PQclear(res);
+	}
+
+	/*
 	 * First we create and populate the LO temp table
 	 */
 	buf[0] = '\0';
