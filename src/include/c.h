@@ -1446,6 +1446,10 @@ typedef struct PGAlignedXLogBlock PGAlignedXLogBlock;
  * or language restrictions prevent you from declaring the actual constness
  * (e.g. because a function returns both const and non-const variables).
  *
+ * The intermediate casts to uintptr_t are to avoid -Wcast-qual warnings.
+ * That way, discarding qualifiers is only allowed via these macros, but bare
+ * casts that discard qualifiers will raise warnings.
+ *
  * unconstify_constexpr is for contexts where a constant expression is
  * required, such as for initializing global variables.  It provides the same
  * level of checking as unconstify, but the checking only works on GCC,
@@ -1472,20 +1476,26 @@ typedef struct PGAlignedXLogBlock PGAlignedXLogBlock;
 #else							/* !__cplusplus */
 #define unconstify(underlying_type, expr) \
 	(StaticAssertVariableIsOfTypeMacro(expr, const underlying_type), \
-	 (underlying_type) (expr))
+	 (underlying_type) (uintptr_t) (expr))
 #define unconstify_pointee(pointee_type, expr) \
 	(StaticAssertVariableIsOfTypeMacro(expr, pointee_type const *), \
-	 (pointee_type *) (expr))
+	 (pointee_type *) (uintptr_t) (expr))
 #define unvolatize(underlying_type, expr) \
 	(StaticAssertVariableIsOfTypeMacro(expr, volatile underlying_type), \
-	 (underlying_type) (expr))
+	 (underlying_type) (uintptr_t) (expr))
 #ifdef __GNUC__
 #define unconstify_constexpr(underlying_type, expr) \
 	__builtin_choose_expr( \
 		_Generic((expr), const underlying_type: 1, default: 0), \
-		(underlying_type) (expr), \
+		(underlying_type) (uintptr_t) (expr), \
 		(void) 0)
 #else							/* !__GNUC_ */
+/*
+ * There is no uintptr_t cast here.  Under strict C, casting a pointer to an
+ * integer and back is not guaranteed to be an address constant.  GCC and
+ * Clang accept it, so the above is okay, but here it would just add risk, and
+ * there is no warning to avoid here anyway.
+ */
 #define unconstify_constexpr(underlying_type, expr) \
 	((underlying_type) (expr))
 #endif							/* !__GNUC_ */
