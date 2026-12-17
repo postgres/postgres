@@ -34,7 +34,7 @@ CREATE ROLE interrupt_user LOGIN;
 # Send SIGINT to psql until the expected output appears.  psql prints
 # a prompt just before it starts waiting for input, so a SIGINT
 # immediately after the prompt appears can arrive before the wait has
-# begun, and have no visible effect.
+# begun, and have no visible effect.  Returns the output seen.
 sub interrupt_until
 {
 	my ($h, $until) = @_;
@@ -48,9 +48,10 @@ sub interrupt_until
 			$h->{run}->pump_nb();
 			if ($h->{stdout} =~ $until)
 			{
+				my $out = $h->{stdout};
 				$h->{stdout} = '';
 				$h->{stderr} = '';
-				return;
+				return $out;
 			}
 			die "timed out waiting for $until" if $h->{timeout}->is_expired;
 			usleep(10_000);
@@ -186,6 +187,17 @@ INSERT INTO log_table VALUES ('after');
 	$h->query_until(qr/\nVALUE: /, "\\prompt 'VALUE: ' answer\n");
 	interrupt_until($h, qr/ready> /);
 	session_works($h, $mode, "interrupt on an interactive \\prompt");
+
+	# \prompt entered interactively, after a partial query on the same
+	# line.  The partial query should be discarded.
+	$h->query_until(qr/\nVALUE: /, "SELECT \\prompt 'VALUE: ' answer\n");
+	like(
+		interrupt_until($h, qr/(?:cont|ready)> /),
+		qr/ready> $/,
+		"$mode: interrupt on \\prompt after a partial query shows ready prompt"
+	);
+	session_works($h, $mode,
+		"interrupt on \\prompt after a partial query discards the query");
 
 	# COPY FROM STDIN.  The COPY should be aborted.
 	$node->safe_psql('postgres', 'TRUNCATE log_table');

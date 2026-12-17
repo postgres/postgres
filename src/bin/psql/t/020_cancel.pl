@@ -48,4 +48,32 @@ like(
 	qr/canceling statement due to user request/,
 	'query was canceled');
 
+# Cancel a query that is followed by more commands on the same line.  The
+# rest of the line should not be executed.  (Without ON_ERROR_STOP, as
+# that would stop at the error anyway.)
+$node->safe_psql('postgres', 'CREATE TABLE cancel_log (t text)');
+($stdin, $stdout, $stderr) = ('', '', '');
+$h = IPC::Run::start(
+	[ 'psql', '--no-psqlrc' ],
+	'<' => \$stdin,
+	'>' => \$stdout,
+	'2>' => \$stderr);
+
+$stdin =
+  "select pg_sleep($PostgreSQL::Test::Utils::timeout_default); insert into cancel_log values ('same line');\n";
+pump $h while length $stdin;
+$node->poll_query_until('postgres',
+	q{SELECT (SELECT count(*) FROM pg_stat_activity WHERE query ~ '^select pg_sleep') > 0;}
+) or die "timed out";
+
+$h->signal('INT');
+finish $h;
+
+like(
+	$stderr,
+	qr/canceling statement due to user request/,
+	'query followed by more commands was canceled');
+is($node->safe_psql('postgres', 'SELECT count(*) FROM cancel_log'),
+	'0', 'rest of the line is not executed after cancel');
+
 done_testing();
