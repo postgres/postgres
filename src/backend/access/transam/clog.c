@@ -1103,6 +1103,12 @@ clog_redo(XLogReaderState *record)
 
 		AdvanceOldestClogXid(xlrec.oldestXact);
 
+		/*
+		 * Truncation removes segment files for good, so advance
+		 * minRecoveryPoint past this record first, as the buffer manager does
+		 * for data pages.
+		 */
+		XLogFlush(record->EndRecPtr);
 		SimpleLruTruncate(XactCtl, xlrec.pageno);
 	}
 	else

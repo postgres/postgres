@@ -2979,6 +2979,13 @@ multixact_redo(XLogReaderState *record)
 			 xlrec.oldestOffset,
 			 MXOffsetToMemberSegment(xlrec.oldestOffset));
 
+		/*
+		 * Truncation removes segment files for good, so advance
+		 * minRecoveryPoint past this record first, as the buffer manager does
+		 * for data pages.
+		 */
+		XLogFlush(record->EndRecPtr);
+
 		/* should not be required, but more than cheap enough */
 		LWLockAcquire(MultiXactTruncationLock, LW_EXCLUSIVE);
 
