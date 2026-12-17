@@ -234,6 +234,7 @@ SELECT unnest(pg_get_acl('pg_class'::regclass, 'atest2'::regclass::oid, 0));
 -- Invalid inputs
 SELECT pg_get_acl('pg_class'::regclass, 0, 0); -- null
 SELECT pg_get_acl(0, 0, 0); -- null
+SELECT pg_get_acl('pg_attrdef'::regclass, 0, 0); -- null, no ACL support
 
 GRANT TRUNCATE ON atest2 TO regress_priv_user4 GRANTED BY regress_priv_user5;  -- error
 
