@@ -132,6 +132,9 @@ typedef struct IndexScanHeapData
 
 	bool		xs_readonly;	/* scan is read-only? */
 
+	/* Plain index scan pin transfer optimization */
+	bool		xs_finalseen;	/* reached scan's final TID before? */
+
 	uint16		xs_blkswitch_count; /* number of heap blocks fetched */
 } IndexScanHeapData;
 

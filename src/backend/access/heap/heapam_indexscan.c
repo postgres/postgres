@@ -67,8 +67,12 @@ static pg_always_inline bool heapam_index_getnext_slot(IndexScanDesc scan,
 static pg_always_inline bool heapam_index_heap_fetch(IndexScanDesc scan,
 													 IndexScanHeapData *hscan,
 													 TupleTableSlot *slot,
+													 ScanDirection direction,
 													 bool amgetbatch,
 													 bool index_only);
+static inline bool heapam_index_scanpos_lastinblock(IndexScanDesc scan,
+													IndexScanHeapData *hscan,
+													ScanDirection direction);
 static pg_noinline bool heapam_index_only_heap_fetch(IndexScanDesc scan,
 													 bool amgetbatch);
 static pg_noinline void heapam_index_kill_item(IndexScanDesc scan,
@@ -136,6 +140,9 @@ heapam_index_scan_begin(IndexScanDesc scan, uint32 flags)
 
 	/* Remember if scan is read-only */
 	hscan->xs_readonly = (flags & SO_HINT_REL_READ_ONLY) != 0;
+
+	/* Pin transfer optimization state */
+	Assert(!hscan->xs_finalseen);
 
 	/* Resolve which xs_getnext_slot implementation to use for this scan */
 	if (scan->usebatchring)
@@ -212,7 +219,10 @@ heapam_index_scan_rescan(IndexScanDesc scan)
 	/*
 	 * Deliberately avoid dropping pins now held in xs_cbuf and xs_vmbuffer.
 	 * This saves cycles during certain tight nested loop joins (it can avoid
-	 * repeated pinning and unpinning of the same buffer across rescans).
+	 * repeated pinning and unpinning of the same buffer across rescans). This
+	 * only works because we also don't reset xs_finalseen.  If we did, the
+	 * scan would transfer its xs_cbuf pin to the slot along with the final
+	 * tuple of each rescan, and there would be no pin left to keep.
 	 */
 }
 
@@ -522,7 +532,8 @@ heapam_index_getnext_slot(IndexScanDesc scan, ScanDirection direction,
 		if (!index_only)
 		{
 			/* Plain index scan */
-			if (!heapam_index_heap_fetch(scan, hscan, slot, amgetbatch, false))
+			if (!heapam_index_heap_fetch(scan, hscan, slot, direction,
+										 amgetbatch, false))
 				continue;		/* no visible tuple, try next index entry */
 		}
 		else
@@ -570,17 +581,21 @@ heapam_index_getnext_slot(IndexScanDesc scan, ScanDirection direction,
  * because of HOT chains, although when using an MVCC snapshot it should be
  * impossible for more than one such tuple to exist.)
  *
- * Plain index scans have us store the tuple in their slot, and its buffer
- * stays pinned until a later call here (or heapam_index_scan_end) releases
- * it.  Index-only scans just need us to verify tuple visibility, so they pass
- * a NULL slot.
+ * Plain index scans have us store the tuple in their slot.  The scan keeps
+ * its own pin on the tuple's buffer (in xs_cbuf) until a later call here (or
+ * a call to heapam_index_scan_end) releases it.  The exception is a tuple
+ * that is the only one the scan is expected to fetch from its heap block:
+ * we transfer the pin to the slot along with it, and leave no pin in xs_cbuf.
+ * Index-only scans just need us to verify tuple visibility, so they pass a
+ * NULL slot.
  *
  * When the TID's whole HOT chain turns out to be dead, we arrange for the
  * index AM to kill its entry for the TID before returning false.
  */
 static pg_always_inline bool
 heapam_index_heap_fetch(IndexScanDesc scan, IndexScanHeapData *hscan,
-						TupleTableSlot *slot, bool amgetbatch, bool index_only)
+						TupleTableSlot *slot, ScanDirection direction,
+						bool amgetbatch, bool index_only)
 {
 	Relation	rel = scan->heapRelation;
 	ItemPointer tid = &scan->xs_heaptid;
@@ -619,6 +634,18 @@ heapam_index_heap_fetch(IndexScanDesc scan, IndexScanHeapData *hscan,
 		/* We're switching to a new heap block, so count it */
 		hscan->xs_blkswitch_count++;
 
+		/*
+		 * Drop the slot's pin on the old heap block (if any) before we pin
+		 * the new one, while the old buffer is likely still the one in
+		 * bufmgr's one-entry private refcount cache.  Leaving this to
+		 * ExecStoreBufferHeapTuple would be slower.  (The pin transfer logic
+		 * below also needs this.  It only runs with an empty slot, which
+		 * avoids useless calls to heapam_index_scanpos_lastinblock once the
+		 * slot holds a tuple from xs_blk.)
+		 */
+		if (!index_only && !TTS_EMPTY(slot))
+			ExecClearTuple(slot);
+
 		if (BufferIsValid(hscan->xs_cbuf))
 			ReleaseBuffer(hscan->xs_cbuf);
 
@@ -656,7 +683,31 @@ heapam_index_heap_fetch(IndexScanDesc scan, IndexScanHeapData *hscan,
 			 */
 			scan->xs_heap_continue = !scan->MVCCScan;
 
-			ExecStoreBufferHeapTuple(heapTuple, slot, hscan->xs_cbuf);
+			/*
+			 * Transfer the scan's xs_cbuf pin to the slot when this is the
+			 * only tuple that the scan is expected to fetch from the current
+			 * heap block, so that the slot never takes its own pin on the
+			 * block.  The slot is empty when this is the first tuple that we
+			 * store from the block (see our earlier ExecClearTuple call), and
+			 * heapam_index_scanpos_lastinblock checks if it is also the last.
+			 *
+			 * We make the soft assumption that the scan will continue in the
+			 * current direction, without a rescan.  When that assumption is
+			 * wrong, we will have to read the block again.
+			 */
+			if (amgetbatch && TTS_EMPTY(slot) && !scan->xs_heap_continue &&
+				heapam_index_scanpos_lastinblock(scan, hscan, direction))
+			{
+				/* transfer the pin taken at the block switch above */
+				ExecStorePinnedBufferHeapTuple(heapTuple, slot, hscan->xs_cbuf);
+				hscan->xs_cbuf = InvalidBuffer;
+				hscan->xs_blk = InvalidBlockNumber;
+			}
+			else
+			{
+				/* slot keeps its own pin, or takes one if it has none */
+				ExecStoreBufferHeapTuple(heapTuple, slot, hscan->xs_cbuf);
+			}
 
 			Assert(slot->tts_tableOid == RelationGetRelid(rel));
 		}
@@ -687,6 +738,62 @@ heapam_index_heap_fetch(IndexScanDesc scan, IndexScanHeapData *hscan,
 }
 
 /*
+ * heapam_index_heap_fetch helper function for amgetbatch plain index scans.
+ *
+ * Is the scanPos item the last one that the scan is expected to return from
+ * its heap block?  "Last" is in terms of the caller's scan direction.
+ */
+static inline bool
+heapam_index_scanpos_lastinblock(IndexScanDesc scan, IndexScanHeapData *hscan,
+								 ScanDirection direction)
+{
+	BatchRingItemPos *scanPos = &scan->batchringbuf.scanPos;
+	IndexScanBatch scanBatch = tableam_index_batch(scan, scanPos->batch);
+	int			nextItem;
+	bool		hasNext;
+
+	Assert(!scan->xs_want_itup);
+	Assert(ItemPointerGetBlockNumber(&scanBatch->items[scanPos->item].tableTid) ==
+		   hscan->xs_blk);
+
+	if (ScanDirectionIsForward(direction))
+	{
+		nextItem = scanPos->item + 1;
+		hasNext = (nextItem <= scanBatch->lastItem);
+	}
+	else
+	{
+		nextItem = scanPos->item - 1;
+		hasNext = (nextItem >= scanBatch->firstItem);
+	}
+
+	if (hasNext)
+		return ItemPointerGetBlockNumber(&scanBatch->items[nextItem].tableTid) !=
+			hscan->xs_blk;
+
+	if (!hscan->xs_finalseen &&
+		(ScanDirectionIsForward(direction) ?
+		 scanBatch->knownEndForward : scanBatch->knownEndBackward))
+	{
+		/*
+		 * This is the scan's final item (the last item from its last batch),
+		 * so no next item exists.  Scans that return a single tuple rely on
+		 * this.  We only report it the first time the scan reaches here (see
+		 * heapam_index_scan_rescan for an explanation).
+		 */
+		hscan->xs_finalseen = true;
+		return true;
+	}
+
+	/*
+	 * We deliberately don't consider the batch after scanBatch, because doing
+	 * so would add complexity for little benefit.  It's okay if we spuriously
+	 * return false.
+	 */
+	return false;
+}
+
+/*
  * Out-of-line heapam_index_heap_fetch wrapper for index-only scans.
  *
  * Index-only scans usually avoid heap fetches using the visibility map, so
@@ -698,7 +805,8 @@ heapam_index_only_heap_fetch(IndexScanDesc scan, bool amgetbatch)
 {
 	IndexScanHeapData *hscan = (IndexScanHeapData *) scan->xs_table_opaque;
 
-	return heapam_index_heap_fetch(scan, hscan, NULL, amgetbatch, true);
+	return heapam_index_heap_fetch(scan, hscan, NULL, NoMovementScanDirection,
+								   amgetbatch, true);
 }
 
 /*
