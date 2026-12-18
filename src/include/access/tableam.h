@@ -470,6 +470,12 @@ typedef struct TableAmRoutine
 	 * using index data in a standardized way (though determining which index
 	 * tuples satisfy scan->xs_snapshot is still up to the table AM).
 	 *
+	 * During amgetbatch index scans, the core code sets up the scan's batch
+	 * ring buffer before it calls here, and the table AM manages it from then
+	 * on (see "Batch Index Scans" in doc/src/sgml/indexam.sgml).  Callback
+	 * can also set scan->batch_table_opaque_size, to request a table AM
+	 * opaque area of that size in each batch allocation (see relscan.h).
+	 *
 	 * The xs_getnext_slot callback is also responsible for whatever
 	 * bookkeeping its callers expect of an index scan, such as maintaining
 	 * instrumentation counters.
@@ -477,15 +483,35 @@ typedef struct TableAmRoutine
 	void		(*index_scan_begin) (IndexScanDesc scan, uint32 flags);
 
 	/*
-	 * Inform the table AM that there's to be either a rescan or a restore of
-	 * a marked position.
+	 * Initialize table AM's per-batch opaque area within a batch allocation.
+	 * Called each time the scan allocates a batch, including when a cached
+	 * batch is reused.
+	 *
+	 * Optional callback, only needed when index_scan_begin might request a
+	 * table AM area by setting the scan's batch_table_opaque_size.
 	 */
-	void		(*index_scan_reset) (IndexScanDesc scan);
+	void		(*index_scan_batch_init) (IndexScanDesc scan,
+										  IndexScanBatch batch);
+
+	/*
+	 * Inform the table AM that there's to be a rescan.
+	 */
+	void		(*index_scan_rescan) (IndexScanDesc scan);
 
 	/*
 	 * Release resources and deallocate index scan state.
 	 */
 	void		(*index_scan_end) (IndexScanDesc scan);
+
+	/*
+	 * Mark the current scan position so it can be restored later.
+	 */
+	void		(*index_scan_markpos) (IndexScanDesc scan);
+
+	/*
+	 * Restore a previously marked scan position.
+	 */
+	void		(*index_scan_restrpos) (IndexScanDesc scan);
 
 	/* ------------------------------------------------------------------------
 	 * Callbacks for non-modifying operations on individual tuples
@@ -1258,15 +1284,47 @@ table_index_scan_begin(IndexScanDesc scan, uint32 flags)
 }
 
 /*
- * Inform the table AM that there's to be either a rescan or a restore of a
- * marked position
+ * Inform the table AM that there's to be a rescan
  */
 static inline void
-table_index_scan_reset(IndexScanDesc scan)
+table_index_scan_rescan(IndexScanDesc scan)
 {
 	Assert(scan->xs_table_opaque);
 
-	scan->heapRelation->rd_tableam->index_scan_reset(scan);
+	scan->heapRelation->rd_tableam->index_scan_rescan(scan);
+}
+
+/*
+ * Mark the current scan position so it can be restored later
+ */
+static inline void
+table_index_scan_markpos(IndexScanDesc scan)
+{
+	Assert(scan->xs_table_opaque && scan->usebatchring);
+
+	scan->heapRelation->rd_tableam->index_scan_markpos(scan);
+}
+
+/*
+ * Restore a previously marked scan position
+ */
+static inline void
+table_index_scan_restrpos(IndexScanDesc scan)
+{
+	Assert(scan->xs_table_opaque && scan->usebatchring);
+	Assert(!scan->kill_prior_tuple);	/* not used with amgetbatch */
+
+	/*
+	 * Mark/restore only works correctly when there's at most one returnable
+	 * tuple per scan item, which generally requires an MVCC snapshot (for
+	 * heap, that ensures at most one returnable tuple in each HOT chain).
+	 * Since the only current user of mark/restore is nodeMergejoin.c, this
+	 * effectively means that merge-join plans only work for MVCC snapshots.
+	 */
+	Assert(scan->MVCCScan);
+	Assert(!scan->xs_heap_continue);
+
+	scan->heapRelation->rd_tableam->index_scan_restrpos(scan);
 }
 
 /*
@@ -1280,6 +1338,19 @@ table_index_scan_end(IndexScanDesc scan)
 	Assert(scan->xs_table_opaque);
 
 	scan->heapRelation->rd_tableam->index_scan_end(scan);
+}
+
+/*
+ * Initialize table AM's per-batch opaque area within a batch allocation
+ */
+static inline void
+table_index_scan_batch_init(IndexScanDesc scan, IndexScanBatch batch)
+{
+	/* Only called when the table AM reserved an opaque area for the scan */
+	Assert(scan->xs_table_opaque && scan->usebatchring);
+	Assert(scan->batch_table_opaque_size > 0);
+
+	scan->heapRelation->rd_tableam->index_scan_batch_init(scan, batch);
 }
 
 /*

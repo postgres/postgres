@@ -347,6 +347,189 @@ SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
         2 |          400 |           200
 (1 row)
 
+-- Test a plain index scan that ends early
+SELECT pg_stat_reset_single_index_counters('test_idx_tup_read_a_idx'::regclass);
+ pg_stat_reset_single_index_counters 
+-------------------------------------
+ 
+(1 row)
+
+BEGIN;
+SET LOCAL enable_seqscan TO off;
+SET LOCAL enable_bitmapscan TO off;
+EXPLAIN (COSTS off) SELECT a FROM test_idx_tup_read WHERE a BETWEEN 1 AND 200 ORDER BY a LIMIT 3;
+                             QUERY PLAN                              
+---------------------------------------------------------------------
+ Limit
+   ->  Index Scan using test_idx_tup_read_a_idx on test_idx_tup_read
+         Index Cond: ((a >= 1) AND (a <= 200))
+(3 rows)
+
+SELECT a FROM test_idx_tup_read WHERE a BETWEEN 1 AND 200 ORDER BY a LIMIT 3;
+ a 
+---
+ 1
+ 2
+ 3
+(3 rows)
+
+COMMIT;
+-- We expect 1 index scan with 3 tuples read and 3 tuple fetches.  The scan
+-- only counts the index entries that it returns.
+SELECT pg_stat_force_next_flush();
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
+  WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
+ idx_scan | idx_tup_read | idx_tup_fetch 
+----------+--------------+---------------
+        1 |            3 |             3
+(1 row)
+
+-- Test a plain index scan that is rescanned by a nested loop join
+SELECT pg_stat_reset_single_index_counters('test_idx_tup_read_a_idx'::regclass);
+ pg_stat_reset_single_index_counters 
+-------------------------------------
+ 
+(1 row)
+
+BEGIN;
+SET LOCAL enable_seqscan TO off;
+SET LOCAL enable_bitmapscan TO off;
+SET LOCAL enable_indexonlyscan TO off;
+EXPLAIN (COSTS off) SELECT count(*) FROM generate_series(1, 3) g, test_idx_tup_read t
+  WHERE t.a BETWEEN g AND g + 9;
+                                 QUERY PLAN                                  
+-----------------------------------------------------------------------------
+ Aggregate
+   ->  Nested Loop
+         ->  Function Scan on generate_series g
+         ->  Index Scan using test_idx_tup_read_a_idx on test_idx_tup_read t
+               Index Cond: ((a >= g.g) AND (a <= (g.g + 9)))
+(5 rows)
+
+SELECT count(*) FROM generate_series(1, 3) g, test_idx_tup_read t
+  WHERE t.a BETWEEN g AND g + 9;
+ count 
+-------
+    30
+(1 row)
+
+COMMIT;
+-- We expect 3 index scans that each read and fetch 10 tuples
+SELECT pg_stat_force_next_flush();
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
+  WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
+ idx_scan | idx_tup_read | idx_tup_fetch 
+----------+--------------+---------------
+        3 |           30 |            30
+(1 row)
+
+-- Test a plain index scan that restores a mark during a merge join
+SELECT pg_stat_reset_single_index_counters('test_idx_tup_read_a_idx'::regclass);
+ pg_stat_reset_single_index_counters 
+-------------------------------------
+ 
+(1 row)
+
+BEGIN;
+SET LOCAL enable_seqscan TO off;
+SET LOCAL enable_bitmapscan TO off;
+SET LOCAL enable_indexonlyscan TO off;
+SET LOCAL enable_hashjoin TO off;
+SET LOCAL enable_nestloop TO off;
+EXPLAIN (COSTS off) SELECT count(*) FROM (VALUES (5), (5), (5)) v(x)
+  JOIN test_idx_tup_read t ON t.a = v.x;
+                                 QUERY PLAN                                  
+-----------------------------------------------------------------------------
+ Aggregate
+   ->  Merge Join
+         Merge Cond: ("*VALUES*".column1 = t.a)
+         ->  Sort
+               Sort Key: "*VALUES*".column1
+               ->  Values Scan on "*VALUES*"
+         ->  Index Scan using test_idx_tup_read_a_idx on test_idx_tup_read t
+(7 rows)
+
+SELECT count(*) FROM (VALUES (5), (5), (5)) v(x)
+  JOIN test_idx_tup_read t ON t.a = v.x;
+ count 
+-------
+     3
+(1 row)
+
+COMMIT;
+-- We expect 1 index scan with 8 tuples read and 8 tuple fetches.  The scan
+-- returns a = 1 through to a = 6, and then returns a = 6 once more after
+-- each of the two times that it restores the mark set on a = 5.
+SELECT pg_stat_force_next_flush();
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
+  WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
+ idx_scan | idx_tup_read | idx_tup_fetch 
+----------+--------------+---------------
+        1 |            8 |             8
+(1 row)
+
+-- Test plain index scans that end early on their second leaf page, in both
+-- scan directions
+INSERT INTO test_idx_tup_read SELECT g FROM generate_series(201, 1000) g;
+SELECT pg_stat_reset_single_index_counters('test_idx_tup_read_a_idx'::regclass);
+ pg_stat_reset_single_index_counters 
+-------------------------------------
+ 
+(1 row)
+
+BEGIN;
+SET LOCAL enable_seqscan TO off;
+SET LOCAL enable_bitmapscan TO off;
+SET LOCAL enable_indexonlyscan TO off;
+EXPLAIN (COSTS off) SELECT a FROM test_idx_tup_read ORDER BY a DESC OFFSET 499 LIMIT 1;
+                                  QUERY PLAN                                  
+------------------------------------------------------------------------------
+ Limit
+   ->  Index Scan Backward using test_idx_tup_read_a_idx on test_idx_tup_read
+(2 rows)
+
+SELECT a FROM test_idx_tup_read ORDER BY a OFFSET 499 LIMIT 1;
+  a  
+-----
+ 500
+(1 row)
+
+SELECT a FROM test_idx_tup_read ORDER BY a DESC OFFSET 499 LIMIT 1;
+  a  
+-----
+ 501
+(1 row)
+
+COMMIT;
+-- We expect 2 index scans that each read and fetch 500 tuples
+SELECT pg_stat_force_next_flush();
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
+  WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
+ idx_scan | idx_tup_read | idx_tup_fetch 
+----------+--------------+---------------
+        2 |         1000 |          1000
+(1 row)
+
 DROP TABLE test_idx_tup_read;
 ----
 -- Basic tests for track_functions

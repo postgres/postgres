@@ -177,6 +177,61 @@ END;
 SELECT name, statement, is_holdable, is_binary, is_scrollable FROM pg_cursors;
 
 --
+-- Cursors over a btree array-key (ScalarArrayOp) index scan that reverse
+-- direction at a leaf-page boundary
+--
+
+CREATE TEMP TABLE array_cursor_test (a int4, b int4, c int4, d int4);
+CREATE INDEX ON array_cursor_test (a, b, c, d) WITH (fillfactor = 30);
+INSERT INTO array_cursor_test
+  SELECT a, b, c, d
+  FROM generate_series(1, 3) a, generate_series(1, 2) b,
+       generate_series(1, 10) c, generate_series(1, 10) d
+  ORDER BY a, b, c, d;
+
+-- Use index-only scans of an all-visible table.  These scans never visit the
+-- heap, which rules out the table AM reading index pages ahead of a cursor's
+-- position.  (Reading ahead also advances the scan's array keys, which would
+-- change what is tested here.)
+VACUUM (ANALYZE) array_cursor_test;
+
+-- The index keeps (a=1, b=1, *) on a single leaf page, which is the first
+-- page that the scan reads.  Backing up at this leaf page boundary must not
+-- return extra rows.
+BEGIN;
+SET LOCAL enable_seqscan = off;
+SET LOCAL enable_bitmapscan = off;
+EXPLAIN (COSTS OFF)
+  SELECT * FROM array_cursor_test
+  WHERE a IN (1, 2) AND b = 1 AND c = 9
+  ORDER BY a, b, c, d;
+DECLARE array_cursor CURSOR FOR
+  SELECT * FROM array_cursor_test
+  WHERE a IN (1, 2) AND b = 1 AND c = 9
+  ORDER BY a, b, c, d;
+-- read the 10 matching rows on the first leaf page, leaving the scan at the
+-- page boundary
+FETCH FORWARD 10 FROM array_cursor;
+-- reverse direction at the boundary; should return the prior 9 rows only
+FETCH BACKWARD 10 FROM array_cursor;
+
+-- The index keeps (a=2, b=1, *) on a later leaf page.  Backing up from there
+-- to the first leaf page relies on a call to btposreset, which must reset
+-- the array keys that the scan already advanced to a = 3.
+DECLARE array_cursor_backup CURSOR FOR
+  SELECT * FROM array_cursor_test
+  WHERE a IN (1, 2, 3) AND b = 1 AND c = 9
+  ORDER BY a, b, c, d;
+MOVE FORWARD 15 IN array_cursor_backup;
+-- reverse direction, and cross the boundary between the two leaf pages
+FETCH BACKWARD 6 FROM array_cursor_backup;
+-- reverse direction again, and cross the same boundary
+FETCH FORWARD 4 FROM array_cursor_backup;
+END;
+
+DROP TABLE array_cursor_test;
+
+--
 -- NO SCROLL disallows backward fetching
 --
 

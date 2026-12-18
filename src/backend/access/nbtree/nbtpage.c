@@ -1073,6 +1073,9 @@ _bt_lockbuf(Relation rel, Buffer buf, int access)
 
 /*
  *	_bt_unlockbuf() -- unlock a pinned buffer.
+ *
+ * Note: _bt_batchscan_unlock in nbtsearch.c (batchscan_unlock wrapper
+ * function) has matching Valgrind buffer lock instrumentation.
  */
 void
 _bt_unlockbuf(Relation rel, Buffer buf)

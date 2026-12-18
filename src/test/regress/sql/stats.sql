@@ -183,6 +183,81 @@ SELECT pg_stat_force_next_flush();
 SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
   WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
 
+-- Test a plain index scan that ends early
+SELECT pg_stat_reset_single_index_counters('test_idx_tup_read_a_idx'::regclass);
+
+BEGIN;
+SET LOCAL enable_seqscan TO off;
+SET LOCAL enable_bitmapscan TO off;
+EXPLAIN (COSTS off) SELECT a FROM test_idx_tup_read WHERE a BETWEEN 1 AND 200 ORDER BY a LIMIT 3;
+SELECT a FROM test_idx_tup_read WHERE a BETWEEN 1 AND 200 ORDER BY a LIMIT 3;
+COMMIT;
+
+-- We expect 1 index scan with 3 tuples read and 3 tuple fetches.  The scan
+-- only counts the index entries that it returns.
+SELECT pg_stat_force_next_flush();
+SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
+  WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
+
+-- Test a plain index scan that is rescanned by a nested loop join
+SELECT pg_stat_reset_single_index_counters('test_idx_tup_read_a_idx'::regclass);
+
+BEGIN;
+SET LOCAL enable_seqscan TO off;
+SET LOCAL enable_bitmapscan TO off;
+SET LOCAL enable_indexonlyscan TO off;
+EXPLAIN (COSTS off) SELECT count(*) FROM generate_series(1, 3) g, test_idx_tup_read t
+  WHERE t.a BETWEEN g AND g + 9;
+SELECT count(*) FROM generate_series(1, 3) g, test_idx_tup_read t
+  WHERE t.a BETWEEN g AND g + 9;
+COMMIT;
+
+-- We expect 3 index scans that each read and fetch 10 tuples
+SELECT pg_stat_force_next_flush();
+SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
+  WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
+
+-- Test a plain index scan that restores a mark during a merge join
+SELECT pg_stat_reset_single_index_counters('test_idx_tup_read_a_idx'::regclass);
+
+BEGIN;
+SET LOCAL enable_seqscan TO off;
+SET LOCAL enable_bitmapscan TO off;
+SET LOCAL enable_indexonlyscan TO off;
+SET LOCAL enable_hashjoin TO off;
+SET LOCAL enable_nestloop TO off;
+EXPLAIN (COSTS off) SELECT count(*) FROM (VALUES (5), (5), (5)) v(x)
+  JOIN test_idx_tup_read t ON t.a = v.x;
+SELECT count(*) FROM (VALUES (5), (5), (5)) v(x)
+  JOIN test_idx_tup_read t ON t.a = v.x;
+COMMIT;
+
+-- We expect 1 index scan with 8 tuples read and 8 tuple fetches.  The scan
+-- returns a = 1 through to a = 6, and then returns a = 6 once more after
+-- each of the two times that it restores the mark set on a = 5.
+SELECT pg_stat_force_next_flush();
+SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
+  WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
+
+-- Test plain index scans that end early on their second leaf page, in both
+-- scan directions
+INSERT INTO test_idx_tup_read SELECT g FROM generate_series(201, 1000) g;
+SELECT pg_stat_reset_single_index_counters('test_idx_tup_read_a_idx'::regclass);
+
+BEGIN;
+SET LOCAL enable_seqscan TO off;
+SET LOCAL enable_bitmapscan TO off;
+SET LOCAL enable_indexonlyscan TO off;
+EXPLAIN (COSTS off) SELECT a FROM test_idx_tup_read ORDER BY a DESC OFFSET 499 LIMIT 1;
+SELECT a FROM test_idx_tup_read ORDER BY a OFFSET 499 LIMIT 1;
+SELECT a FROM test_idx_tup_read ORDER BY a DESC OFFSET 499 LIMIT 1;
+COMMIT;
+
+-- We expect 2 index scans that each read and fetch 500 tuples
+SELECT pg_stat_force_next_flush();
+SELECT idx_scan, idx_tup_read, idx_tup_fetch FROM pg_stat_all_indexes
+  WHERE indexrelid = 'test_idx_tup_read_a_idx'::regclass;
+
 DROP TABLE test_idx_tup_read;
 
 ----

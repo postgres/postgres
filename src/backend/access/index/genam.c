@@ -89,6 +89,9 @@ RelationGetIndexScan(Relation indexRelation, int nkeys, int norderbys)
 	scan->xs_snapshot = InvalidSnapshot;	/* caller must initialize this */
 	scan->numberOfKeys = nkeys;
 	scan->numberOfOrderBys = norderbys;
+	scan->usebatchring = false; /* set later for amgetbatch callers */
+	scan->batchImmediateUnguard = false;	/* ditto */
+	memset(&scan->batchcache, 0, sizeof(scan->batchcache));
 
 	/*
 	 * We allocate key workspace here, but it won't get filled until amrescan.
@@ -127,6 +130,13 @@ RelationGetIndexScan(Relation indexRelation, int nkeys, int norderbys)
 	scan->xs_hitupdesc = NULL;
 
 	scan->xs_getnext_slot = NULL;
+
+	scan->batch_index_opaque_static = 0;
+	scan->batch_table_opaque_size = 0;
+	scan->batch_base_offset = 0;
+#ifdef USE_ASSERT_CHECKING
+	scan->nbatches_outstanding = 0;
+#endif
 
 	scan->xs_name_cstring_attnums = NULL;
 	scan->xs_name_cstring_buf = NULL;
