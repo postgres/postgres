@@ -1867,6 +1867,22 @@ Included in publications:
      same cached block (typically 32 values).
     </para>
    </warning>
+   <para>
+    If a switchover or failover to the subscriber is intended, the sequences
+    must be brought up to date first.  For a planned switchover, stop writes on
+    the publisher and then run
+    <link linkend="sql-altersubscription-params-refresh-sequences">
+    <command>ALTER SUBSCRIPTION ... REFRESH SEQUENCES</command></link>,
+    since a sequence synchronized while the publisher is still advancing can
+    be out of date again by the time of the switchover.  If
+    <command>ALTER SUBSCRIPTION ... REFRESH SEQUENCES</command> cannot be
+    used, for example because the publisher is unavailable or is running a
+    version earlier than <productname>PostgreSQL</productname> 19, set the
+    sequences manually: copy their current values from the publisher if it is
+    reachable (for example using <application>pg_dump</application>), or set
+    each sequence to a sufficiently high value determined from the tables
+    themselves.
+   </para>
   </sect2>
 
   <sect2 id="logical-replication-sequences-examples">
@@ -2683,24 +2699,9 @@ CONTEXT:  processing remote data for replication origin "pg_16395" during "INSER
      serial or identity columns backed by sequences will be replicated as part
      of the table, the sequences themselves do not replicate ongoing changes.
      On the subscriber, a sequence will retain the last value it synchronized
-     from the publisher. If the subscriber is used as a read-only database,
-     then this should typically not be a problem.  If, however, some kind of
-     switchover or failover to the subscriber database is intended, then the
-     sequences would need to be updated to the latest values, either by
-     executing <link linkend="sql-altersubscription-params-refresh-sequences">
-     <command>ALTER SUBSCRIPTION ... REFRESH SEQUENCES</command></link>
-     or by copying the current data from the publisher (perhaps using
-     <command>pg_dump</command>) or by determining a sufficiently high value
-     from the tables themselves.  Note that
-     <link linkend="sql-altersubscription-params-refresh-sequences">
-     <command>ALTER SUBSCRIPTION ... REFRESH SEQUENCES</command></link> only
-     re-synchronizes sequences that are already known to the subscription
-     (see <xref linkend="logical-replication-sequences"/>); in particular, it
-     requires the publisher to be running <productname>PostgreSQL</productname>
-     19 or later. Before relying on it to prepare for a switchover or
-     failover, confirm that the publisher's version supports sequence
-     replication and that the sequences of interest are already known to the
-     subscription.
+     from the publisher.  See <xref linkend="logical-replication-sequences"/>
+     for how to synchronize sequences, including before a switchover or
+     failover.
     </para>
    </listitem>
 
@@ -3186,11 +3187,19 @@ CONTEXT:  processing remote data for replication origin "pg_16395" during "INSER
     <application>pg_upgrade</application> attempts to migrate subscription
     dependencies which includes the subscription's table information present in
     <link linkend="catalog-pg-subscription-rel">pg_subscription_rel</link>
-    system catalog and also the subscription's replication origin. This allows
+    system catalog (including its sequence entries) and also the
+    subscription's replication origin. This allows
     logical replication on the new subscriber to continue from where the
     old subscriber was up to. Migration of subscription dependencies is only
     supported when the old cluster is version 17.0 or later. Subscription
     dependencies on clusters before version 17.0 will silently be ignored.
+   </para>
+
+   <para>
+    Sequence values on the upgraded subscriber are those the old subscriber
+    last synchronized and can lag behind the publisher.  See
+    <xref linkend="sequences-out-of-sync"/> for how to detect and refresh
+    out-of-sync sequences.
    </para>
 
    <note>
@@ -3218,7 +3227,8 @@ CONTEXT:  processing remote data for replication origin "pg_16395" during "INSER
    <itemizedlist>
     <listitem>
      <para>
-      All the subscription tables in the old subscriber should be in state
+      All the subscription tables and sequences in the old subscriber should be
+      in state
       <literal>i</literal> (initialize) or <literal>r</literal> (ready). This
       can be verified by checking <link linkend="catalog-pg-subscription-rel">pg_subscription_rel</link>.<structfield>srsubstate</structfield>.
      </para>
