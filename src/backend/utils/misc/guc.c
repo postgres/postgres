@@ -342,7 +342,7 @@ ProcessConfigFileInternal(GucContext context, bool applySettings, int elevel)
 		for (ConfigVariable *item = head; item; item = item->next)
 		{
 			if (!item->ignore &&
-				strcmp(item->name, "data_directory") == 0)
+				guc_name_compare(item->name, "data_directory") == 0)
 				newlist = item;
 		}
 
@@ -414,7 +414,7 @@ ProcessConfigFileInternal(GucContext context, bool applySettings, int elevel)
 				for (ConfigVariable *pitem = head; pitem != item; pitem = pitem->next)
 				{
 					if (!pitem->ignore &&
-						strcmp(pitem->name, item->name) == 0)
+						guc_name_compare(pitem->name, item->name) == 0)
 						pitem->ignore = true;
 				}
 			}
