@@ -122,3 +122,4 @@ test: serializable-parallel-3
 test: ddl-dependency-locking
 test: type-ddl-locking
 test: tablespace-dependency-locking
+test: subscription-ddl
