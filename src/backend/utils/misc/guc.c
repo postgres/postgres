@@ -6923,14 +6923,7 @@ ReportGUCOption(struct config_generic *record)
 		 * encoding.
 		 */
 		conv = pg_server_to_client_noerror(val, strlen(val));
-		if (conv == NULL)
-			ereport(WARNING,
-					(errcode(ERRCODE_UNTRANSLATABLE_CHARACTER),
-					 errmsg("could not report value of parameter \"%s\" to the client",
-							record->name),
-					 errdetail("The value cannot be converted to client encoding \"%s\".",
-							   pg_get_client_encoding_name())));
-		else
+		if (conv != NULL)
 		{
 			pq_beginmessage(&msgbuf, 'S');
 			pq_sendstring(&msgbuf, record->name);
@@ -6942,13 +6935,22 @@ ReportGUCOption(struct config_generic *record)
 		}
 
 		/*
-		 * We need a long-lifespan copy.  If strdup() fails due to OOM, we'll
-		 * set last_reported to NULL and thereby possibly make a duplicate
-		 * report later.
+		 * We need a long-lifespan copy.  First save the value, then warn if
+		 * its conversion has failed (a WARNING conversion could itself fail).
+		 * If strdup() fails due to OOM, we'll set last_reported to NULL and
+		 * thereby possibly make a duplicate report later.
 		 */
 		if (record->last_reported)
 			free(record->last_reported);
 		record->last_reported = strdup(val);
+
+		if (conv == NULL)
+			ereport(WARNING,
+					(errcode(ERRCODE_UNTRANSLATABLE_CHARACTER),
+					 errmsg("could not report value of parameter \"%s\" to the client",
+							record->name),
+					 errdetail("The value cannot be converted to client encoding \"%s\".",
+							   pg_get_client_encoding_name())));
 	}
 
 	pfree(val);
