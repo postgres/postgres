@@ -1,0 +1,78 @@
+Parsed test spec with 2 sessions
+
+starting permutation: s1_begin s1_alter_owner_user2 s2_alter_disable s1_alter_disable s1_commit s1_check_state
+step s1_begin: BEGIN;
+step s1_alter_owner_user2: ALTER SUBSCRIPTION regress_sub_ddl OWNER TO regress_sub_ddl_user2;
+step s2_alter_disable: ALTER SUBSCRIPTION regress_sub_ddl DISABLE; <waiting ...>
+step s1_alter_disable: ALTER SUBSCRIPTION regress_sub_ddl DISABLE;
+step s1_commit: COMMIT;
+step s2_alter_disable: <... completed>
+ERROR:  tuple concurrently updated
+step s1_check_state: 
+	SELECT subname, subowner::regrole
+	FROM pg_subscription
+	WHERE subname = 'regress_sub_ddl';
+
+subname        |subowner             
+---------------+---------------------
+regress_sub_ddl|regress_sub_ddl_user2
+(1 row)
+
+
+starting permutation: s1_begin s1_reassign_owner s2_drop_sub s1_alter_disable s1_commit
+step s1_begin: BEGIN;
+step s1_reassign_owner: REASSIGN OWNED BY regress_sub_ddl_user1 TO regress_sub_ddl_user2;
+step s2_drop_sub: DROP SUBSCRIPTION regress_sub_ddl; <waiting ...>
+step s1_alter_disable: ALTER SUBSCRIPTION regress_sub_ddl DISABLE;
+step s1_commit: COMMIT;
+step s2_drop_sub: <... completed>
+ERROR:  tuple concurrently updated
+
+starting permutation: s1_begin s1_alter_disable s2_alter_owner s1_commit s1_check_state
+step s1_begin: BEGIN;
+step s1_alter_disable: ALTER SUBSCRIPTION regress_sub_ddl DISABLE;
+step s2_alter_owner: ALTER SUBSCRIPTION regress_sub_ddl OWNER TO regress_sub_ddl_user2; <waiting ...>
+step s1_commit: COMMIT;
+step s2_alter_owner: <... completed>
+step s1_check_state: 
+	SELECT subname, subowner::regrole
+	FROM pg_subscription
+	WHERE subname = 'regress_sub_ddl';
+
+subname        |subowner             
+---------------+---------------------
+regress_sub_ddl|regress_sub_ddl_user2
+(1 row)
+
+
+starting permutation: s1_begin s1_drop_sub s2_alter_owner s1_commit
+step s1_begin: BEGIN;
+step s1_drop_sub: DROP SUBSCRIPTION regress_sub_ddl;
+step s2_alter_owner: ALTER SUBSCRIPTION regress_sub_ddl OWNER TO regress_sub_ddl_user2; <waiting ...>
+step s1_commit: COMMIT;
+step s2_alter_owner: <... completed>
+ERROR:  subscription "regress_sub_ddl" does not exist
+
+starting permutation: s1_begin s1_alter_owner_user3 s2_reassign_owner s1_commit s1_check_state
+step s1_begin: BEGIN;
+step s1_alter_owner_user3: ALTER SUBSCRIPTION regress_sub_ddl OWNER TO regress_sub_ddl_user3;
+step s2_reassign_owner: REASSIGN OWNED BY regress_sub_ddl_user1 TO regress_sub_ddl_user2; <waiting ...>
+step s1_commit: COMMIT;
+step s2_reassign_owner: <... completed>
+step s1_check_state: 
+	SELECT subname, subowner::regrole
+	FROM pg_subscription
+	WHERE subname = 'regress_sub_ddl';
+
+subname        |subowner             
+---------------+---------------------
+regress_sub_ddl|regress_sub_ddl_user3
+(1 row)
+
+
+starting permutation: s1_begin s1_drop_sub s2_reassign_owner s1_commit
+step s1_begin: BEGIN;
+step s1_drop_sub: DROP SUBSCRIPTION regress_sub_ddl;
+step s2_reassign_owner: REASSIGN OWNED BY regress_sub_ddl_user1 TO regress_sub_ddl_user2; <waiting ...>
+step s1_commit: COMMIT;
+step s2_reassign_owner: <... completed>
