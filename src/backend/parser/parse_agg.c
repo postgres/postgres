@@ -1377,6 +1377,9 @@ substitute_grouped_columns_mutator(Node *node,
 
 	if (node == NULL)
 		return NULL;
+	if (IsA(node, Const) ||
+		IsA(node, Param))
+		return node;			/* constants are always acceptable */
 
 	if (IsA(node, Aggref))
 	{
@@ -1425,11 +1428,47 @@ substitute_grouped_columns_mutator(Node *node,
 	}
 
 	/*
+	 * If this is the targetlist entry of a GROUP BY item that contains no
+	 * Vars of the original query level, replace it with a GROUP Var.
+	 *
+	 * This is the only reference to such an item that we recognize.  The
+	 * item's value does not depend on the input rows, so an equal expression
+	 * elsewhere is not necessarily a reference to it.  For example, it could
+	 * be a constant that the parser generated internally, in a place where a
+	 * Var isn't allowed.
+	 */
+	if (IsA(node, TargetEntry) &&
+		context->have_non_var_grouping &&
+		context->sublevels_up == 0)
+	{
+		TargetEntry *tle = (TargetEntry *) node;
+		int			attnum = 0;
+
+		foreach(gl, context->groupClauses)
+		{
+			TargetEntry *gtle = (TargetEntry *) lfirst(gl);
+
+			attnum++;
+			if (tle->ressortgroupref == gtle->ressortgroupref &&
+				!contain_vars_of_level((Node *) gtle->expr, 0))
+			{
+				tle = flatCopyTargetEntry(tle);
+				tle->expr = (Expr *) buildGroupedVar(attnum,
+													 gtle->ressortgroupref,
+													 context);
+				return (Node *) tle;
+			}
+		}
+	}
+
+	/*
 	 * If we have any GROUP BY items that are not simple Vars, check to see if
 	 * subexpression as a whole matches any GROUP BY item. We need to do this
 	 * at every recursion level so that we recognize GROUPed-BY expressions
 	 * before reaching variables within them.  (Since this approach is pretty
 	 * expensive, we don't do it this way if the items are all simple Vars.)
+	 * As explained above, we ignore items that contain no Vars of the
+	 * original query level.
 	 */
 	if (context->have_non_var_grouping)
 	{
@@ -1448,7 +1487,8 @@ substitute_grouped_columns_mutator(Node *node,
 			TargetEntry *tle = (TargetEntry *) lfirst(gl);
 
 			attnum++;
-			if (equal(node, tle->expr))
+			if (equal(node, tle->expr) &&
+				contain_vars_of_level(node, context->sublevels_up))
 			{
 				/* acceptable, replace it with a GROUP Var */
 				return (Node *) buildGroupedVar(attnum,
@@ -1457,16 +1497,6 @@ substitute_grouped_columns_mutator(Node *node,
 			}
 		}
 	}
-
-	/*
-	 * Constants are always acceptable.  We have to do this after we checked
-	 * the subexpression as a whole for a match, because it is possible that
-	 * we have GROUP BY items that are constants, and the constants would
-	 * become not so constant after the grouping step.
-	 */
-	if (IsA(node, Const) ||
-		IsA(node, Param))
-		return node;
 
 	/*
 	 * If we have an ungrouped Var of the original query level, we have a
