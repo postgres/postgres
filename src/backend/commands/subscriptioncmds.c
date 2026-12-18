@@ -2008,22 +2008,28 @@ ReplicationSlotDropAtPubNode(WalReceiverConn *wrconn, char *slotname, bool missi
 }
 
 /*
- * Internal workhorse for changing a subscription owner
+ * Internal workhorse for changing a subscription owner.
+ *
+ * Caller must have already acquired AccessExclusiveLock on the subscription.
  */
 static void
 AlterSubscriptionOwner_internal(Relation rel, HeapTuple tup, Oid newOwnerId)
 {
-	Form_pg_subscription form;
+	Form_pg_subscription form = (Form_pg_subscription) GETSTRUCT(tup);
 	AclResult	aclresult;
+#ifdef USE_ASSERT_CHECKING
+	LOCKTAG		tag;
 
-	form = (Form_pg_subscription) GETSTRUCT(tup);
-
-	if (form->subowner == newOwnerId)
-		return;
+	SET_LOCKTAG_OBJECT(tag, InvalidOid, SubscriptionRelationId, form->oid, 0);
+	Assert(LockHeldByMe(&tag, AccessExclusiveLock, true));
+#endif
 
 	if (!object_ownercheck(SubscriptionRelationId, form->oid, GetUserId()))
 		aclcheck_error(ACLCHECK_NOT_OWNER, OBJECT_SUBSCRIPTION,
 					   NameStr(form->subname));
+
+	if (form->subowner == newOwnerId)
+		return;
 
 	/*
 	 * Don't allow non-superuser modification of a subscription with
@@ -2077,24 +2083,25 @@ AlterSubscriptionOwner(const char *name, Oid newOwnerId)
 	HeapTuple	tup;
 	Relation	rel;
 	ObjectAddress address;
-	Form_pg_subscription form;
 
 	rel = table_open(SubscriptionRelationId, RowExclusiveLock);
 
-	tup = SearchSysCacheCopy2(SUBSCRIPTIONNAME, MyDatabaseId,
-							  CStringGetDatum(name));
+	/*
+	 * Lock the subscription so nobody else can do anything with it. Use
+	 * get_object_address() in case the subscription was dropped or renamed
+	 * while waiting for the lock. Like RemoveObjects() and RenameSchema(),
+	 * ownership is checked after acquiring the lock.
+	 */
+	address = get_object_address(OBJECT_SUBSCRIPTION,
+								 (Node *) makeString(pstrdup(name)),
+								 NULL, AccessExclusiveLock, false);
+	subid = address.objectId;
 
+	tup = SearchSysCacheCopy1(SUBSCRIPTIONOID, ObjectIdGetDatum(subid));
 	if (!HeapTupleIsValid(tup))
-		ereport(ERROR,
-				(errcode(ERRCODE_UNDEFINED_OBJECT),
-				 errmsg("subscription \"%s\" does not exist", name)));
-
-	form = (Form_pg_subscription) GETSTRUCT(tup);
-	subid = form->oid;
+		elog(ERROR, "cache lookup failed for subscription %u", subid);
 
 	AlterSubscriptionOwner_internal(rel, tup, newOwnerId);
-
-	ObjectAddressSet(address, SubscriptionRelationId, subid);
 
 	heap_freetuple(tup);
 
@@ -2115,11 +2122,8 @@ AlterSubscriptionOwner_oid(Oid subid, Oid newOwnerId)
 	rel = table_open(SubscriptionRelationId, RowExclusiveLock);
 
 	tup = SearchSysCacheCopy1(SUBSCRIPTIONOID, ObjectIdGetDatum(subid));
-
 	if (!HeapTupleIsValid(tup))
-		ereport(ERROR,
-				(errcode(ERRCODE_UNDEFINED_OBJECT),
-				 errmsg("subscription with OID %u does not exist", subid)));
+		elog(ERROR, "cache lookup failed for subscription %u", subid);
 
 	AlterSubscriptionOwner_internal(rel, tup, newOwnerId);
 
