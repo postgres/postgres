@@ -792,6 +792,11 @@ select a, b, row_number() over (order by a, b nulls first)
 from (values (1, 1), (2, 2)) as t (a, b) where a = b
 group by grouping sets((a, b), (a));
 
+-- test handling of grouping items with no Vars of the current query level
+select array[]::varchar(500)[] group by rollup(cast('true' as boolean));
+
+select 1+2 as three, (1+2)*10 as x where false group by rollup(three);
+
 -- test handling of SRFs with grouping sets
 explain (verbose, costs off)
 select generate_series(1, a) as g
