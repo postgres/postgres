@@ -962,8 +962,8 @@ amunguardbatch (IndexScanDesc scan,
    its per-batch opaque area, and for that reason is not even required to use
    the standard helper <function>batchscan_unlock</function> to manage it.  In
    practice, though, most or all index AMs will use that helper and hold the
-   simplest possible interlock: each guarded B-tree batch keeps a single
-   buffer pin on the one index page the batch came from, which prevents
+   simplest possible interlock: each guarded B-tree or hash batch keeps a
+   single buffer pin on the one index page the batch came from, which prevents
    <command>VACUUM</command> from acquiring a cleanup lock on that page.  See
    <xref linkend="index-locking"/> for details on buffer pin management during
    index scans.
@@ -980,8 +980,8 @@ amunguardbatch (IndexScanDesc scan,
   <note>
    <para>
     The index AM can also keep buffer pins for its own purposes (for example,
-    to maintain a descent stack of pinned index pages across
-    <function>amgetbatch</function> calls).  It must release them in
+    a hash scan keeps a pin on its primary bucket page, so that the bucket
+    cannot be split or compacted during the scan).  It must release them in
     <function>amendscan</function> at the latest (and typically in
     <function>amrescan</function> too), and must keep their number fixed and
     small.
@@ -1012,8 +1012,8 @@ amkillitemsbatch (IndexScanDesc scan,
    <function>amgetbatch</function> index AMs (those that don't can leave the
    field set to <literal>NULL</literal>), but doing so is recommended for
    performance, as it allows future scans to skip known-dead index entries.
-   The core index access method that currently supports
-   <function>amgetbatch</function> (B-tree) implements
+   Both core index access methods that currently support
+   <function>amgetbatch</function> (B-tree and hash) implement
    <literal>LP_DEAD</literal> marking, though third-party index access methods
    are free to choose whether to implement this feature.
   </para>
@@ -1211,7 +1211,8 @@ amgetbitmap (IndexScanDesc scan,
    <function>amgetbitmap</function> scans; during
    <function>amgetbatch</function> scans the <literal>priorbatch</literal> is
    strictly owned by the caller (the table AM), and the index AM must never
-   release it.  See <function>_bt_next</function> for a reference example.
+   release it.  See <function>_bt_next</function> and
+   <function>_hash_next</function> for reference examples.
   </para>
 
   <para>

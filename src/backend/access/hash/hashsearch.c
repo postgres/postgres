@@ -14,6 +14,7 @@
  */
 #include "postgres.h"
 
+#include "access/batchscan.h"
 #include "access/hash.h"
 #include "access/relscan.h"
 #include "miscadmin.h"
@@ -22,253 +23,221 @@
 #include "storage/predicate.h"
 #include "utils/rel.h"
 
-static void _hash_readnext(IndexScanDesc scan, Buffer *bufp,
-						   Page *pagep, HashPageOpaque *opaquep);
-static void _hash_readprev(IndexScanDesc scan, Buffer *bufp,
-						   Page *pagep, HashPageOpaque *opaquep);
+static IndexScanBatch _hash_readfirstpage(IndexScanDesc scan,
+										  IndexScanBatch firstbatch, Buffer buf,
+										  ScanDirection dir);
+static IndexScanBatch _hash_readnextpage(IndexScanDesc scan, BlockNumber blkno,
+										 ScanDirection dir, bool inPopulatedBuc);
 static Buffer _hash_step_to_split_bucket(IndexScanDesc scan);
 static Buffer _hash_step_to_populated_bucket(IndexScanDesc scan);
-static bool _hash_readpage(IndexScanDesc scan, Buffer *bufP,
-						   ScanDirection dir);
-static int	_hash_load_qualified_items(IndexScanDesc scan, Page page,
-									   OffsetNumber offnum, ScanDirection dir);
-static inline void _hash_saveitem(HashScanOpaque so, int itemIndex,
+static Buffer _hash_chain_end(IndexScanDesc scan, Buffer buf);
+static bool _hash_readpage(IndexScanDesc scan, Buffer buf, ScanDirection dir,
+						   IndexScanBatch batch, bool inPopulatedBuc);
+static inline void _hash_saveitem(IndexScanBatch batch, int itemIndex,
 								  OffsetNumber offnum, IndexTuple itup);
 
 /*
- *	_hash_next() -- Get the next item in a scan.
+ *	_hash_next() -- Get the next batch of items in a scan.
  *
- *		On entry, so->currPos describes the current page, which may
- *		be pinned but not locked, and so->currPos.itemIndex identifies
- *		which item was previously returned.
+ *		On entry, priorbatch describes the current page batch with items
+ *		already returned.
  *
- *		On successful exit, scan->xs_heaptid is set to the TID of the next
- *		heap tuple.  so->currPos is updated as needed.
+ *		On successful exit, returns a batch containing matching items from
+ *		the next page that has any.  Otherwise returns NULL, indicating that
+ *		there are no further matches.  No locks are ever held when we return.
  *
- *		On failure exit (no more tuples), we return false with pin
- *		held on bucket page but no pins or locks held on overflow
- *		page.
+ *		Retains pins according to the same rules as _hash_first.
  */
-bool
-_hash_next(IndexScanDesc scan, ScanDirection dir)
+IndexScanBatch
+_hash_next(IndexScanDesc scan, ScanDirection dir, IndexScanBatch priorbatch)
+{
+	HashBatchData *hashpriorbatch = HashBatchGetData(scan, priorbatch);
+	BlockNumber blkno;
+	bool		inPopulatedBuc;
+
+	/*
+	 * The core code must deal with cross-batch scan direction changes for us.
+	 * A batch management routine that flips priorbatch's scan direction is
+	 * used for this.
+	 */
+	Assert(priorbatch->dir == dir);
+
+	/* Step from priorbatch's page to its neighbor in this scan direction */
+	if (ScanDirectionIsForward(dir))
+		blkno = hashpriorbatch->nextPage;
+	else
+		blkno = hashpriorbatch->prevPage;
+	inPopulatedBuc = hashpriorbatch->inPopulatedBuc;
+
+	/*
+	 * For bitmap scan callers, release the prior batch now so that
+	 * _hash_readnextpage can reuse its memory.  That way bitmap scans never
+	 * need more than one batch allocation.
+	 */
+	if (!scan->usebatchring)
+		batchscan_release(scan, priorbatch);
+
+	return _hash_readnextpage(scan, blkno, dir, inPopulatedBuc);
+}
+
+/*
+ *	_hash_readfirstpage() -- Read the first page of a scan, for _hash_first.
+ *
+ *		firstbatch is the batch allocated for the first page's matches.  buf
+ *		is the primary page of the bucket that the scan key maps to,
+ *		share-locked and pinned for us (scan maintains its own separate pin).
+ *		A forward scan reads it first.  A backward scan reads bucket chains
+ *		tail to head, so it starts at the last page of the chain; if it
+ *		started during a bucket split, it reads the bucket being split first,
+ *		so it starts at the end of that bucket's chain instead.
+ *
+ *		Returns a batch containing matching items, or NULL at the end of the
+ *		scan.  No locks are ever held when we return.
+ */
+static IndexScanBatch
+_hash_readfirstpage(IndexScanDesc scan, IndexScanBatch firstbatch, Buffer buf,
+					ScanDirection dir)
 {
 	Relation	rel = scan->indexRelation;
 	HashScanOpaque so = (HashScanOpaque) scan->opaque;
-	HashScanPosItem *currItem;
+	HashBatchData *hashfirstbatch;
 	BlockNumber blkno;
-	Buffer		buf;
-	bool		end_of_scan = false;
+	bool		inPopulatedBuc = (so->hashso_scans_buc_pair &&
+								  ScanDirectionIsForward(dir));
+
+	if (ScanDirectionIsBackward(dir))
+	{
+		if (so->hashso_scans_buc_pair)
+		{
+			_hash_relbuf(rel, buf);
+			buf = _hash_step_to_split_bucket(scan);
+		}
+		buf = _hash_chain_end(scan, buf);
+	}
+
+	if (_hash_readpage(scan, buf, dir, firstbatch, inPopulatedBuc))
+	{
+		/* _hash_readpage saved one or more matches in firstbatch.items[] */
+		batchscan_unlock(scan, firstbatch, buf);
+		return firstbatch;
+	}
 
 	/*
-	 * Advance to the next tuple on the current page; or if done, try to read
-	 * data from the next or previous page based on the scan direction. Before
-	 * moving to the next or previous page make sure that we deal with all the
-	 * killed items.
+	 * No matching items on the first page.  Go on from its neighbor in the
+	 * scan direction.
 	 */
+	_hash_relbuf(rel, buf);
+	hashfirstbatch = HashBatchGetData(scan, firstbatch);
 	if (ScanDirectionIsForward(dir))
+		blkno = hashfirstbatch->nextPage;
+	else
+		blkno = hashfirstbatch->prevPage;
+
+	/* Release firstbatch (will be recycled within _hash_readnextpage) */
+	batchscan_release(scan, firstbatch);
+
+	return _hash_readnextpage(scan, blkno, dir, inPopulatedBuc);
+}
+
+/*
+ *	_hash_readnextpage() -- Read the next page with matching items.
+ *
+ *		blkno is the next page in the scan direction, or InvalidBlockNumber
+ *		when the page the scan is leaving has no neighbor in that direction.
+ *		inPopulatedBuc says whether that page is in the bucket being
+ *		populated, rather than in the bucket being split.  It is only ever
+ *		set for a scan that started during a split: such a scan reads both
+ *		buckets of the split, so at the end of a chain it crosses to the other
+ *		bucket.  We read pages in the scan direction until one has a matching
+ *		item, or until the scan runs out of pages.
+ *
+ *		On entry, no page is locked.  Returns a batch containing matching
+ *		items, or NULL at the end of the scan.  No locks are ever held when
+ *		we return.
+ */
+static IndexScanBatch
+_hash_readnextpage(IndexScanDesc scan, BlockNumber blkno, ScanDirection dir,
+				   bool inPopulatedBuc)
+{
+	Relation	rel = scan->indexRelation;
+	HashScanOpaque so = (HashScanOpaque) scan->opaque;
+	IndexScanBatch newbatch;
+	HashBatchData *hashnewbatch;
+	Buffer		buf;
+
+	/*
+	 * A scan that started during a split skips the moved-by-split tuples in
+	 * the bucket being populated, and reads their originals in the bucket
+	 * being split instead
+	 */
+	Assert(so->hashso_scans_buc_pair || !inPopulatedBuc);
+	Assert(so->hashso_scans_buc_pair ==
+		   BufferIsValid(so->hashso_split_bucket_buf));
+
+	/* Allocate space for new batch before locking anything */
+	newbatch = batchscan_alloc(scan);
+	hashnewbatch = HashBatchGetData(scan, newbatch);
+
+	for (;;)
 	{
-		if (++so->currPos.itemIndex > so->currPos.lastItem)
+		/* check for interrupts while we're not holding any buffer lock */
+		CHECK_FOR_INTERRUPTS();
+
+		if (ScanDirectionIsForward(dir))
 		{
-			if (so->numKilled > 0)
-				_hash_kill_items(scan);
-
-			blkno = so->currPos.nextPage;
 			if (BlockNumberIsValid(blkno))
-			{
 				buf = _hash_getbuf(rel, blkno, HASH_READ, LH_OVERFLOW_PAGE);
-				if (!_hash_readpage(scan, &buf, dir))
-					end_of_scan = true;
-			}
-			else if (so->hashso_buc_populated && !so->hashso_buc_split)
+			else if (inPopulatedBuc)
 			{
+				/* Switch from populated bucket to split bucket */
+				Assert(so->hashso_scans_buc_pair);
 				buf = _hash_step_to_split_bucket(scan);
-
-				if (!_hash_readpage(scan, &buf, dir))
-					end_of_scan = true;
+				inPopulatedBuc = false;
 			}
 			else
-				end_of_scan = true;
+				break;
 		}
-	}
-	else
-	{
-		if (--so->currPos.itemIndex < so->currPos.firstItem)
+		else
 		{
-			if (so->numKilled > 0)
-				_hash_kill_items(scan);
-
-			blkno = so->currPos.prevPage;
 			if (BlockNumberIsValid(blkno))
-			{
 				buf = _hash_getbuf(rel, blkno, HASH_READ,
 								   LH_BUCKET_PAGE | LH_OVERFLOW_PAGE);
-
-				/*
-				 * We always maintain the pin on bucket page for whole scan
-				 * operation, so releasing the additional pin we have acquired
-				 * here.
-				 */
-				if (buf == so->hashso_bucket_buf ||
-					buf == so->hashso_split_bucket_buf)
-					_hash_dropbuf(rel, buf);
-
-				if (!_hash_readpage(scan, &buf, dir))
-					end_of_scan = true;
-			}
-			else if (so->hashso_buc_populated && so->hashso_buc_split)
+			else if (so->hashso_scans_buc_pair && !inPopulatedBuc)
 			{
+				/* Switch from split bucket to populated bucket */
 				buf = _hash_step_to_populated_bucket(scan);
-
-				if (!_hash_readpage(scan, &buf, dir))
-					end_of_scan = true;
+				inPopulatedBuc = true;
 			}
 			else
-				end_of_scan = true;
+				break;
 		}
+
+		if (_hash_readpage(scan, buf, dir, newbatch, inPopulatedBuc))
+		{
+			/* _hash_readpage saved one or more matches in newbatch.items[] */
+			batchscan_unlock(scan, newbatch, buf);
+			return newbatch;
+		}
+
+		/* No matching items on that page; release it, go on from its neighbor */
+		_hash_relbuf(rel, buf);
+		if (ScanDirectionIsForward(dir))
+			blkno = hashnewbatch->nextPage;
+		else
+			blkno = hashnewbatch->prevPage;
 	}
 
-	if (end_of_scan)
-	{
-		/*
-		 * A scan that started during a bucket split ends in the bucket that
-		 * its direction visits last: forward scans end in the bucket being
-		 * split, backward scans in the bucket being populated.
-		 */
-		Assert(!so->hashso_buc_populated ||
-			   so->hashso_buc_split == ScanDirectionIsForward(dir));
+	batchscan_release(scan, newbatch);
 
-		_hash_dropscanbuf(rel, so);
-		HashScanPosInvalidate(so->currPos);
-		return false;
-	}
-
-	/* OK, itemIndex says what to return */
-	currItem = &so->currPos.items[so->currPos.itemIndex];
-	scan->xs_heaptid = currItem->heapTid;
-
-	return true;
-}
-
-/*
- * Advance to next page in a bucket, if any.  If we are scanning the bucket
- * being populated during split operation then this function advances to the
- * bucket being split after the last bucket page of bucket being populated.
- */
-static void
-_hash_readnext(IndexScanDesc scan,
-			   Buffer *bufp, Page *pagep, HashPageOpaque *opaquep)
-{
-	BlockNumber blkno;
-	Relation	rel = scan->indexRelation;
-	HashScanOpaque so = (HashScanOpaque) scan->opaque;
-	bool		block_found = false;
-
-	blkno = (*opaquep)->hasho_nextblkno;
-
-	/*
-	 * Retain the pin on primary bucket page till the end of scan.  Refer the
-	 * comments in _hash_first to know the reason of retaining pin.
-	 */
-	if (*bufp == so->hashso_bucket_buf || *bufp == so->hashso_split_bucket_buf)
-		LockBuffer(*bufp, BUFFER_LOCK_UNLOCK);
-	else
-		_hash_relbuf(rel, *bufp);
-
-	*bufp = InvalidBuffer;
-	/* check for interrupts while we're not holding any buffer lock */
-	CHECK_FOR_INTERRUPTS();
-	if (BlockNumberIsValid(blkno))
-	{
-		*bufp = _hash_getbuf(rel, blkno, HASH_READ, LH_OVERFLOW_PAGE);
-		block_found = true;
-	}
-	else if (so->hashso_buc_populated && !so->hashso_buc_split)
-	{
-		/*
-		 * end of bucket, scan bucket being split if there was a split in
-		 * progress at the start of scan.
-		 */
-		*bufp = _hash_step_to_split_bucket(scan);
-		block_found = true;
-	}
-
-	if (block_found)
-	{
-		*pagep = BufferGetPage(*bufp);
-		*opaquep = HashPageGetOpaque(*pagep);
-	}
-}
-
-/*
- * Advance to previous page in a bucket, if any.  If the current scan has
- * started during split operation then this function advances to bucket
- * being populated after the first bucket page of bucket being split.
- */
-static void
-_hash_readprev(IndexScanDesc scan,
-			   Buffer *bufp, Page *pagep, HashPageOpaque *opaquep)
-{
-	BlockNumber blkno;
-	Relation	rel = scan->indexRelation;
-	HashScanOpaque so = (HashScanOpaque) scan->opaque;
-	bool		haveprevblk;
-
-	blkno = (*opaquep)->hasho_prevblkno;
-
-	/*
-	 * Retain the pin on primary bucket page till the end of scan.  Refer the
-	 * comments in _hash_first to know the reason of retaining pin.
-	 */
-	if (*bufp == so->hashso_bucket_buf || *bufp == so->hashso_split_bucket_buf)
-	{
-		LockBuffer(*bufp, BUFFER_LOCK_UNLOCK);
-		haveprevblk = false;
-	}
-	else
-	{
-		_hash_relbuf(rel, *bufp);
-		haveprevblk = true;
-	}
-
-	*bufp = InvalidBuffer;
-	/* check for interrupts while we're not holding any buffer lock */
-	CHECK_FOR_INTERRUPTS();
-
-	if (haveprevblk)
-	{
-		Assert(BlockNumberIsValid(blkno));
-		*bufp = _hash_getbuf(rel, blkno, HASH_READ,
-							 LH_BUCKET_PAGE | LH_OVERFLOW_PAGE);
-		*pagep = BufferGetPage(*bufp);
-		*opaquep = HashPageGetOpaque(*pagep);
-
-		/*
-		 * We always maintain the pin on bucket page for whole scan operation,
-		 * so releasing the additional pin we have acquired here.
-		 */
-		if (*bufp == so->hashso_bucket_buf || *bufp == so->hashso_split_bucket_buf)
-			_hash_dropbuf(rel, *bufp);
-	}
-	else if (so->hashso_buc_populated && so->hashso_buc_split)
-	{
-		/*
-		 * end of bucket, scan bucket being populated if there was a split in
-		 * progress at the start of scan.
-		 */
-		*bufp = _hash_step_to_populated_bucket(scan);
-		*pagep = BufferGetPage(*bufp);
-		*opaquep = HashPageGetOpaque(*pagep);
-	}
+	return NULL;
 }
 
 /*
  * Cross over from the bucket being populated to the bucket being split, on
- * whose primary page we have held a pin since _hash_first.  Called on
- * reaching the end of the populated bucket's chain while moving forward
- * through it.
+ * whose primary page we have held a pin since _hash_first.
  *
- * Returns the split bucket's primary page, pinned and share-locked, and
- * sets hashso_buc_split to indicate that we are now scanning that bucket.
+ * Returns the split bucket's primary page, share-locked and pinned for the
+ * caller.  Caller gets their own pin, not the scan's pin.
  */
 static Buffer
 _hash_step_to_split_bucket(IndexScanDesc scan)
@@ -277,77 +246,90 @@ _hash_step_to_split_bucket(IndexScanDesc scan)
 	HashScanOpaque so = (HashScanOpaque) scan->opaque;
 	Buffer		buf = so->hashso_split_bucket_buf;
 
-	/*
-	 * buffer for bucket being split must be valid as we acquire the pin on it
-	 * before the start of scan and retain it till end of scan.
-	 */
 	Assert(BufferIsValid(buf));
 
+	/*
+	 * Pin and share-lock the page for the traversal, which is what
+	 * _hash_getbuf would do given its block number.  We hold the buffer
+	 * already, so just take another reference on it, next to the scan's own.
+	 */
+	IncrBufferRefCount(buf);
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
 	PredicateLockPage(rel, BufferGetBlockNumber(buf), scan->xs_snapshot);
-
-	so->hashso_buc_split = true;
 
 	return buf;
 }
 
 /*
- * Cross over from the bucket being split back to the bucket being
- * populated, on whose primary page we have held a pin since _hash_first,
- * and walk to the end of its chain (backward scans read chains tail to
- * head).  Called on reaching the start of the split bucket's chain while
- * moving backward through it.
+ * Cross over from the bucket being split to the bucket being populated, on
+ * whose primary page we have held a pin since _hash_first, and walk to the
+ * end of its chain (backward scans read chains tail to head).
  *
- * Returns the last page in the populated bucket's chain, pinned and
- * share-locked, and clears hashso_buc_split: from here on the scan skips
- * the moved-by-split tuples, whose originals it reads in the split
- * bucket, and stops at the populated bucket's primary page instead of
- * crossing again.
+ * Returns the last page in the populated bucket's chain, share-locked and
+ * pinned for the caller.  Caller gets their own pin.
  */
 static Buffer
 _hash_step_to_populated_bucket(IndexScanDesc scan)
 {
 	HashScanOpaque so = (HashScanOpaque) scan->opaque;
 	Buffer		buf = so->hashso_bucket_buf;
-	Page		page;
-	HashPageOpaque opaque;
 
-	/*
-	 * buffer for bucket being populated must be valid as we acquire the pin
-	 * on it before the start of scan and retain it till end of scan.
-	 */
 	Assert(BufferIsValid(buf));
 
+	/*
+	 * Pin and share-lock the page for the traversal, which is what
+	 * _hash_getbuf would do given its block number.  We hold the buffer
+	 * already, so just take another reference on it, next to the scan's own.
+	 */
+	IncrBufferRefCount(buf);
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
-	page = BufferGetPage(buf);
-	opaque = HashPageGetOpaque(page);
 
-	/* move to the end of bucket chain */
+	return _hash_chain_end(scan, buf);
+}
+
+/*
+ * Walk from buf, a pinned and share-locked page of a bucket, to the last page
+ * of that bucket's chain, and return it pinned and share-locked
+ */
+static Buffer
+_hash_chain_end(IndexScanDesc scan, Buffer buf)
+{
+	Relation	rel = scan->indexRelation;
+	HashPageOpaque opaque = HashPageGetOpaque(BufferGetPage(buf));
+
 	while (BlockNumberIsValid(opaque->hasho_nextblkno))
-		_hash_readnext(scan, &buf, &page, &opaque);
+	{
+		BlockNumber blkno = opaque->hasho_nextblkno;
 
-	so->hashso_buc_split = false;
+		_hash_relbuf(rel, buf);
+
+		/* check for interrupts while we're not holding any buffer lock */
+		CHECK_FOR_INTERRUPTS();
+
+		buf = _hash_getbuf(rel, blkno, HASH_READ, LH_OVERFLOW_PAGE);
+		opaque = HashPageGetOpaque(BufferGetPage(buf));
+	}
 
 	return buf;
 }
 
 /*
- *	_hash_first() -- Find the first item in a scan.
+ *	_hash_first() -- Find the first batch of items in a scan.
  *
- *		We find the first item (or, if backward scan, the last item) in the
- *		index that satisfies the qualification associated with the scan
- *		descriptor.
+ *		We find the first batch of items (or, if backward scan, the last
+ *		batch) in the index that satisfies the qualification associated with
+ *		the scan descriptor.
  *
- *		On successful exit, if the page containing current index tuple is an
- *		overflow page, both pin and lock are released whereas if it is a bucket
- *		page then it is pinned but not locked and data about the matching
- *		tuple(s) on the page has been loaded into so->currPos,
- *		scan->xs_heaptid is set to the heap TID of the current tuple.
+ *		On successful exit, returns a batch containing matching items.
+ *		Otherwise returns NULL, indicating that there are no further matches.
+ *		No locks are ever held when we return.
  *
- *		On failure exit (no more tuples), we return false, with pin held on
- *		bucket page but no pins or locks held on overflow page.
+ *		We keep our own pin on the primary bucket page, and on the primary
+ *		page of the bucket being split when a split is in progress, until the
+ *		scan is restarted or ended (except when we return NULL).  A returned
+ *		batch holds its own, separate pin on its page.
  */
-bool
+IndexScanBatch
 _hash_first(IndexScanDesc scan, ScanDirection dir)
 {
 	Relation	rel = scan->indexRelation;
@@ -358,7 +340,8 @@ _hash_first(IndexScanDesc scan, ScanDirection dir)
 	Buffer		buf;
 	Page		page;
 	HashPageOpaque opaque;
-	HashScanPosItem *currItem;
+	IndexScanBatch firstbatch,
+				finalfirstbatch;
 
 	pgstat_count_index_scan(rel);
 	if (scan->instrument)
@@ -382,13 +365,15 @@ _hash_first(IndexScanDesc scan, ScanDirection dir)
 	Assert(cur->sk_attno == 1);
 	/* And there's only one operator strategy, too */
 	Assert(cur->sk_strategy == HTEqualStrategyNumber);
+	/* hashrescan must drop the scan's pins */
+	Assert(!BufferIsValid(so->hashso_bucket_buf));
 
 	/*
 	 * If the constant in the index qual is NULL, assume it cannot match any
 	 * items in the index.
 	 */
 	if (cur->sk_flags & SK_ISNULL)
-		return false;
+		return NULL;
 
 	/*
 	 * Okay to compute the hash key.  We want to do this before acquiring any
@@ -409,29 +394,38 @@ _hash_first(IndexScanDesc scan, ScanDirection dir)
 
 	so->hashso_sk_hash = hashkey;
 
+	/* Allocate space for first batch before locking anything */
+	firstbatch = batchscan_alloc(scan);
+
 	buf = _hash_getbucketbuf_from_hashkey(rel, hashkey, HASH_READ, NULL);
 	PredicateLockPage(rel, BufferGetBlockNumber(buf), scan->xs_snapshot);
 	page = BufferGetPage(buf);
 	opaque = HashPageGetOpaque(page);
 	bucket = opaque->hasho_bucket;
 
+	/*
+	 * Keep our own pin on the primary bucket page until the scan is restarted
+	 * or ended; _hash_dropscanbuf drops it then.  buf's original pin belongs
+	 * to the page traversal, which releases it or passes it on to a batch.
+	 *
+	 * A split or a squeeze reorganizes the whole bucket, and must first take
+	 * a cleanup lock on its primary bucket page.  Our pin blocks that lock,
+	 * so no tuple moves to another page for the duration of the scan.  That
+	 * gives the bucket's tuples one fixed order for the scan.
+	 */
 	so->hashso_bucket_buf = buf;
+	IncrBufferRefCount(buf);
 
 	/*
 	 * If a bucket split is in progress, then while scanning the bucket being
 	 * populated, we need to skip tuples that were copied from bucket being
-	 * split.  We also need to maintain a pin on the bucket being split to
-	 * ensure that split-cleanup work done by vacuum doesn't remove tuples
-	 * from it till this scan is done.  We need to maintain a pin on the
-	 * bucket being populated to ensure that vacuum doesn't squeeze that
-	 * bucket till this scan is complete; otherwise, the ordering of tuples
-	 * can't be maintained during forward and backward scans.  Here, we have
-	 * to be cautious about locking order: first, acquire the lock on bucket
-	 * being split; then, release the lock on it but not the pin; then,
-	 * acquire a lock on bucket being populated and again re-verify whether
-	 * the bucket split is still in progress.  Acquiring the lock on bucket
-	 * being split first ensures that the vacuum waits for this scan to
-	 * finish.
+	 * split.  The scan reads those from the bucket being split instead, so we
+	 * keep a pin on that bucket's primary page too.  Here, we have to be
+	 * cautious about locking order: first, acquire the lock on bucket being
+	 * split; then, release the lock on it but not the pin; then, acquire a
+	 * lock on bucket being populated and again re-verify whether the bucket
+	 * split is still in progress.  Acquiring the lock on bucket being split
+	 * first ensures that the vacuum waits for this scan to finish.
 	 */
 	if (H_BUCKET_BEING_POPULATED(opaque))
 	{
@@ -461,7 +455,7 @@ _hash_first(IndexScanDesc scan, ScanDirection dir)
 		Assert(opaque->hasho_bucket == bucket);
 
 		if (H_BUCKET_BEING_POPULATED(opaque))
-			so->hashso_buc_populated = true;
+			so->hashso_scans_buc_pair = true;
 		else
 		{
 			_hash_dropbuf(rel, so->hashso_split_bucket_buf);
@@ -469,248 +463,87 @@ _hash_first(IndexScanDesc scan, ScanDirection dir)
 		}
 	}
 
-	/* If a backwards scan is requested, move to the end of the chain */
-	if (ScanDirectionIsBackward(dir))
-	{
-		/*
-		 * Backward scans that start during split needs to start from end of
-		 * bucket being split.
-		 */
-		while (BlockNumberIsValid(opaque->hasho_nextblkno) ||
-			   (so->hashso_buc_populated && !so->hashso_buc_split))
-			_hash_readnext(scan, &buf, &page, &opaque);
-	}
+	finalfirstbatch = _hash_readfirstpage(scan, firstbatch, buf, dir);
 
-	/* remember which buffer we have pinned, if any */
-	Assert(BufferIsInvalid(so->currPos.buf));
-	so->currPos.buf = buf;
+	/*
+	 * When there are no matches at all, we can safely drop the pins the scan
+	 * holds on primary bucket pages without delay
+	 */
+	if (finalfirstbatch == NULL)
+		_hash_dropscanbuf(scan);
 
-	/* Now find all the tuples satisfying the qualification from a page */
-	if (!_hash_readpage(scan, &buf, dir))
-		return false;
-
-	/* OK, itemIndex says what to return */
-	currItem = &so->currPos.items[so->currPos.itemIndex];
-	scan->xs_heaptid = currItem->heapTid;
-
-	/* if we're here, _hash_readpage found a valid tuples */
-	return true;
+	return finalfirstbatch;
 }
 
 /*
- *	_hash_readpage() -- Load data from current index page into so->currPos
+ *	_hash_readpage() -- Load data from an index page into batch
  *
- *	We scan all the items in the current index page and save them into
- *	so->currPos if it satisfies the qualification. If no matching items
- *	are found in the current page, we move to the next or previous page
- *	in a bucket chain as indicated by the direction.
+ *	Caller must have pinned and share-locked buf; the buffer's state is not
+ *	changed here.  We save the items on the page that satisfy the
+ *	qualification into batch.
  *
  *	Return true if any matching items are found else return false.
  */
 static bool
-_hash_readpage(IndexScanDesc scan, Buffer *bufP, ScanDirection dir)
+_hash_readpage(IndexScanDesc scan, Buffer buf, ScanDirection dir,
+			   IndexScanBatch batch, bool inPopulatedBuc)
 {
 	Relation	rel = scan->indexRelation;
 	HashScanOpaque so = (HashScanOpaque) scan->opaque;
-	Buffer		buf;
+	HashBatchData *hashbatch = HashBatchGetData(scan, batch);
 	Page		page;
 	HashPageOpaque opaque;
-	OffsetNumber offnum;
-	uint16		itemIndex;
+	OffsetNumber offnum,
+				maxoff;
+	int			itemIndex;
+	bool		ignore_killed_tuples = scan->ignore_killed_tuples;
 
-	buf = *bufP;
-	Assert(BufferIsValid(buf));
+	Assert(so->hashso_scans_buc_pair || !inPopulatedBuc);
+
 	_hash_checkpage(rel, buf, LH_BUCKET_PAGE | LH_OVERFLOW_PAGE);
 	page = BufferGetPage(buf);
 	opaque = HashPageGetOpaque(page);
-
-	so->currPos.buf = buf;
-	so->currPos.currPage = BufferGetBlockNumber(buf);
-
-	if (ScanDirectionIsForward(dir))
-	{
-		BlockNumber prev_blkno = InvalidBlockNumber;
-
-		for (;;)
-		{
-			/* new page, locate starting position by binary search */
-			offnum = _hash_binsearch(page, so->hashso_sk_hash);
-
-			itemIndex = _hash_load_qualified_items(scan, page, offnum, dir);
-
-			if (itemIndex != 0)
-				break;
-
-			/*
-			 * Could not find any matching tuples in the current page, move to
-			 * the next page. Before leaving the current page, deal with any
-			 * killed items.
-			 */
-			if (so->numKilled > 0)
-				_hash_kill_items(scan);
-
-			/*
-			 * If this is a primary bucket page, hasho_prevblkno is not a real
-			 * block number.
-			 */
-			if (so->currPos.buf == so->hashso_bucket_buf ||
-				so->currPos.buf == so->hashso_split_bucket_buf)
-				prev_blkno = InvalidBlockNumber;
-			else
-				prev_blkno = opaque->hasho_prevblkno;
-
-			_hash_readnext(scan, &buf, &page, &opaque);
-			if (BufferIsValid(buf))
-			{
-				so->currPos.buf = buf;
-				so->currPos.currPage = BufferGetBlockNumber(buf);
-			}
-			else
-			{
-				/*
-				 * Remember next and previous block numbers for scrollable
-				 * cursors to know the start position and return false
-				 * indicating that no more matching tuples were found. Also,
-				 * don't reset currPage or lsn, because we expect
-				 * _hash_kill_items to be called for the old page after this
-				 * function returns.
-				 */
-				so->currPos.prevPage = prev_blkno;
-				so->currPos.nextPage = InvalidBlockNumber;
-				so->currPos.buf = buf;
-				return false;
-			}
-		}
-
-		so->currPos.firstItem = 0;
-		so->currPos.lastItem = itemIndex - 1;
-		so->currPos.itemIndex = 0;
-	}
-	else
-	{
-		BlockNumber next_blkno = InvalidBlockNumber;
-
-		for (;;)
-		{
-			/* new page, locate starting position by binary search */
-			offnum = _hash_binsearch_last(page, so->hashso_sk_hash);
-
-			itemIndex = _hash_load_qualified_items(scan, page, offnum, dir);
-
-			if (itemIndex != MaxIndexTuplesPerPage)
-				break;
-
-			/*
-			 * Could not find any matching tuples in the current page, move to
-			 * the previous page. Before leaving the current page, deal with
-			 * any killed items.
-			 */
-			if (so->numKilled > 0)
-				_hash_kill_items(scan);
-
-			if (so->currPos.buf == so->hashso_bucket_buf ||
-				so->currPos.buf == so->hashso_split_bucket_buf)
-				next_blkno = opaque->hasho_nextblkno;
-
-			_hash_readprev(scan, &buf, &page, &opaque);
-			if (BufferIsValid(buf))
-			{
-				so->currPos.buf = buf;
-				so->currPos.currPage = BufferGetBlockNumber(buf);
-			}
-			else
-			{
-				/*
-				 * Remember next and previous block numbers for scrollable
-				 * cursors to know the start position and return false
-				 * indicating that no more matching tuples were found. Also,
-				 * don't reset currPage or lsn, because we expect
-				 * _hash_kill_items to be called for the old page after this
-				 * function returns.
-				 */
-				so->currPos.prevPage = InvalidBlockNumber;
-				so->currPos.nextPage = next_blkno;
-				so->currPos.buf = buf;
-				return false;
-			}
-		}
-
-		so->currPos.firstItem = itemIndex;
-		so->currPos.lastItem = MaxIndexTuplesPerPage - 1;
-		so->currPos.itemIndex = MaxIndexTuplesPerPage - 1;
-	}
-
-	if (so->currPos.buf == so->hashso_bucket_buf ||
-		so->currPos.buf == so->hashso_split_bucket_buf)
-	{
-		so->currPos.prevPage = InvalidBlockNumber;
-		so->currPos.nextPage = opaque->hasho_nextblkno;
-		LockBuffer(so->currPos.buf, BUFFER_LOCK_UNLOCK);
-	}
-	else
-	{
-		so->currPos.prevPage = opaque->hasho_prevblkno;
-		so->currPos.nextPage = opaque->hasho_nextblkno;
-		_hash_relbuf(rel, so->currPos.buf);
-		so->currPos.buf = InvalidBuffer;
-	}
-
-	Assert(so->currPos.firstItem <= so->currPos.lastItem);
-	return true;
-}
-
-/*
- * Load all the qualified items from a current index page
- * into so->currPos. Helper function for _hash_readpage.
- */
-static int
-_hash_load_qualified_items(IndexScanDesc scan, Page page,
-						   OffsetNumber offnum, ScanDirection dir)
-{
-	HashScanOpaque so = (HashScanOpaque) scan->opaque;
-	IndexTuple	itup;
-	int			itemIndex;
-	OffsetNumber maxoff;
-
 	maxoff = PageGetMaxOffsetNumber(page);
 
+	hashbatch->buf = buf;
+	hashbatch->batchPage = BufferGetBlockNumber(buf);
+	hashbatch->inPopulatedBuc = inPopulatedBuc;
+	batch->dir = dir;
+
+	/* locate starting position by binary search, then load the items */
 	if (ScanDirectionIsForward(dir))
 	{
 		/* load items[] in ascending order */
 		itemIndex = 0;
 
+		offnum = _hash_binsearch(page, so->hashso_sk_hash);
+		Assert(offnum >= FirstOffsetNumber);
 		while (offnum <= maxoff)
 		{
-			Assert(offnum >= FirstOffsetNumber);
-			itup = (IndexTuple) PageGetItem(page, PageGetItemId(page, offnum));
+			ItemId		iid = PageGetItemId(page, offnum);
+			IndexTuple	itup = (IndexTuple) PageGetItem(page, iid);
 
 			/*
 			 * skip the tuples that are moved by split operation for the scan
 			 * that has started when split was in progress. Also, skip the
 			 * tuples that are marked as dead.
 			 */
-			if ((so->hashso_buc_populated && !so->hashso_buc_split &&
-				 (itup->t_info & INDEX_MOVED_BY_SPLIT_MASK)) ||
-				(scan->ignore_killed_tuples &&
-				 (ItemIdIsDead(PageGetItemId(page, offnum)))))
+			if ((inPopulatedBuc && (itup->t_info & INDEX_MOVED_BY_SPLIT_MASK)) ||
+				(ignore_killed_tuples && ItemIdIsDead(iid)))
 			{
 				offnum = OffsetNumberNext(offnum);	/* move forward */
 				continue;
 			}
 
-			if (so->hashso_sk_hash == _hash_get_indextuple_hashkey(itup) &&
-				_hash_checkqual(scan, itup))
+			if (so->hashso_sk_hash == _hash_get_indextuple_hashkey(itup))
 			{
 				/* tuple is qualified, so remember it */
-				_hash_saveitem(so, itemIndex, offnum, itup);
+				_hash_saveitem(batch, itemIndex, offnum, itup);
 				itemIndex++;
 			}
 			else
 			{
-				/*
-				 * No more matching tuples exist in this page. so, exit while
-				 * loop.
-				 */
+				/* No more matching tuples exist in this page */
 				break;
 			}
 
@@ -718,45 +551,42 @@ _hash_load_qualified_items(IndexScanDesc scan, Page page,
 		}
 
 		Assert(itemIndex <= MaxIndexTuplesPerPage);
-		return itemIndex;
+		batch->firstItem = 0;
+		batch->lastItem = itemIndex - 1;
 	}
 	else
 	{
 		/* load items[] in descending order */
 		itemIndex = MaxIndexTuplesPerPage;
 
+		offnum = _hash_binsearch_last(page, so->hashso_sk_hash);
+		Assert(offnum <= maxoff);
 		while (offnum >= FirstOffsetNumber)
 		{
-			Assert(offnum <= maxoff);
-			itup = (IndexTuple) PageGetItem(page, PageGetItemId(page, offnum));
+			ItemId		iid = PageGetItemId(page, offnum);
+			IndexTuple	itup = (IndexTuple) PageGetItem(page, iid);
 
 			/*
 			 * skip the tuples that are moved by split operation for the scan
 			 * that has started when split was in progress. Also, skip the
 			 * tuples that are marked as dead.
 			 */
-			if ((so->hashso_buc_populated && !so->hashso_buc_split &&
-				 (itup->t_info & INDEX_MOVED_BY_SPLIT_MASK)) ||
-				(scan->ignore_killed_tuples &&
-				 (ItemIdIsDead(PageGetItemId(page, offnum)))))
+			if ((inPopulatedBuc && (itup->t_info & INDEX_MOVED_BY_SPLIT_MASK)) ||
+				(ignore_killed_tuples && ItemIdIsDead(iid)))
 			{
 				offnum = OffsetNumberPrev(offnum);	/* move back */
 				continue;
 			}
 
-			if (so->hashso_sk_hash == _hash_get_indextuple_hashkey(itup) &&
-				_hash_checkqual(scan, itup))
+			if (so->hashso_sk_hash == _hash_get_indextuple_hashkey(itup))
 			{
 				itemIndex--;
 				/* tuple is qualified, so remember it */
-				_hash_saveitem(so, itemIndex, offnum, itup);
+				_hash_saveitem(batch, itemIndex, offnum, itup);
 			}
 			else
 			{
-				/*
-				 * No more matching tuples exist in this page. so, exit while
-				 * loop.
-				 */
+				/* No more matching tuples exist in this page */
 				break;
 			}
 
@@ -764,17 +594,32 @@ _hash_load_qualified_items(IndexScanDesc scan, Page page,
 		}
 
 		Assert(itemIndex >= 0);
-		return itemIndex;
+		batch->firstItem = itemIndex;
+		batch->lastItem = MaxIndexTuplesPerPage - 1;
 	}
+
+	/*
+	 * Remember the page's neighbors.  A primary bucket page's hasho_prevblkno
+	 * holds a hashm_maxbucket value, not a true sibling block number (see
+	 * HashPageOpaqueData).
+	 */
+	hashbatch->nextPage = opaque->hasho_nextblkno;
+	if (opaque->hasho_flag & LH_BUCKET_PAGE)
+		hashbatch->prevPage = InvalidBlockNumber;
+	else
+		hashbatch->prevPage = opaque->hasho_prevblkno;
+
+	return (batch->firstItem <= batch->lastItem);
 }
 
-/* Save an index item into so->currPos.items[itemIndex] */
+/* Save an index item into batch->items[itemIndex] */
 static inline void
-_hash_saveitem(HashScanOpaque so, int itemIndex,
+_hash_saveitem(IndexScanBatch batch, int itemIndex,
 			   OffsetNumber offnum, IndexTuple itup)
 {
-	HashScanPosItem *currItem = &so->currPos.items[itemIndex];
+	BatchMatchingItem *currItem = &batch->items[itemIndex];
 
-	currItem->heapTid = itup->t_tid;
+	currItem->tableTid = itup->t_tid;
 	currItem->indexOffset = offnum;
+	currItem->tupleOffset = 0;
 }
