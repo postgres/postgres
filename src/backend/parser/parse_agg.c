@@ -1262,7 +1262,9 @@ parseCheckAggregates(ParseState *pstate, Query *qry)
 	/*
 	 * Detect whether any of the grouping expressions aren't simple Vars; if
 	 * they're all Vars then we don't have to work so hard in the recursive
-	 * scans.  (Note we have to flatten aliases before this.)
+	 * scans.  (Note we have to flatten aliases before this.)  Vars of outer
+	 * query levels don't count as simple Vars here, because they act like
+	 * constants within this query.
 	 *
 	 * Track Vars that are included in all grouping sets separately in
 	 * groupClauseCommonVars, since these are the only ones we can use to
@@ -1273,7 +1275,8 @@ parseCheckAggregates(ParseState *pstate, Query *qry)
 	{
 		TargetEntry *tle = lfirst(l);
 
-		if (!IsA(tle->expr, Var))
+		if (!IsA(tle->expr, Var) ||
+			((Var *) tle->expr)->varlevelsup != 0)
 		{
 			have_non_var_grouping = true;
 		}
