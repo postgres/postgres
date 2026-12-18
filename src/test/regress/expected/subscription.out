@@ -363,6 +363,8 @@ COMMIT;
 SET ROLE regress_subscription_user_dummy;
 ALTER SUBSCRIPTION regress_testsub RENAME TO regress_testsub_dummy;
 ERROR:  must be owner of subscription regress_testsub
+ALTER SUBSCRIPTION regress_testsub OWNER TO regress_subscription_user;
+ERROR:  must be owner of subscription regress_testsub
 RESET ROLE;
 ALTER SUBSCRIPTION regress_testsub RENAME TO regress_testsub_foo;
 ALTER SUBSCRIPTION regress_testsub_foo SET (synchronous_commit = local);

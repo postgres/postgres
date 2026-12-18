@@ -1697,6 +1697,56 @@ shdepReassignOwned(List *roleids, Oid newrole)
 							break;
 						}
 					}
+					else if (sdepForm->classid == SubscriptionRelationId)
+					{
+						HeapTuple	subtup;
+						Oid			subdbid;
+
+						subtup = SearchSysCache1(SUBSCRIPTIONOID,
+												 ObjectIdGetDatum(sdepForm->objid));
+						if (!HeapTupleIsValid(subtup))
+							break;
+						subdbid = ((Form_pg_subscription) GETSTRUCT(subtup))->subdbid;
+						ReleaseSysCache(subtup);
+
+						/*
+						 * Don't process subscriptions belonging to other
+						 * databases. While pg_subscription is a shared
+						 * catalog, subscriptions refer to db-local objects
+						 * which exist only in the database identified by
+						 * subdbid.
+						 */
+						if (subdbid != MyDatabaseId)
+							break;
+
+						/*
+						 * Lock the subscription so nobody else can do
+						 * anything with it (including the replication
+						 * workers), and recheck the dependency in case the
+						 * subscription was dropped or reassigned while
+						 * waiting.
+						 *
+						 * We visit objects in pg_shdepend scan order, so we
+						 * may lock the subscription before or after its
+						 * subscribed relations. This can deadlock with the
+						 * synchronization workers. A tablesync worker locks
+						 * its table and then the subscription. A sequencesync
+						 * worker keeps the subscription lock while it moves
+						 * on to the next sequence in its batch. Such
+						 * deadlocks are rare and detected normally, so we
+						 * don't try to avoid them.
+						 */
+						LockSharedObject(SubscriptionRelationId,
+										 sdepForm->objid, 0,
+										 AccessExclusiveLock);
+						if (!systable_recheck_tuple(scan, tuple))
+						{
+							UnlockSharedObject(SubscriptionRelationId,
+											   sdepForm->objid, 0,
+											   AccessExclusiveLock);
+							break;
+						}
+					}
 					shdepReassignOwned_Owner(sdepForm, roleid, newrole);
 					break;
 				case SHARED_DEPENDENCY_INITACL:

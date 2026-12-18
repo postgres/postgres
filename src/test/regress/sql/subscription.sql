@@ -276,6 +276,7 @@ COMMIT;
 -- fail - must be owner of subscription
 SET ROLE regress_subscription_user_dummy;
 ALTER SUBSCRIPTION regress_testsub RENAME TO regress_testsub_dummy;
+ALTER SUBSCRIPTION regress_testsub OWNER TO regress_subscription_user;
 RESET ROLE;
 
 ALTER SUBSCRIPTION regress_testsub RENAME TO regress_testsub_foo;
