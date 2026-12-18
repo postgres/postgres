@@ -1625,6 +1625,30 @@ shdepReassignOwned(List *roleids, Oid newrole)
 					break;
 
 				case SubscriptionRelationId:
+
+					/*
+					 * Lock the subscription so nobody else can do anything
+					 * with it (including the replication workers), and
+					 * recheck the dependency in case the subscription was
+					 * dropped or reassigned while waiting.
+					 *
+					 * We visit objects in pg_shdepend scan order, so we may
+					 * lock the subscription before or after its subscribed
+					 * relations. This can deadlock with a tablesync worker,
+					 * which locks its table and then the subscription. Such
+					 * deadlocks are rare and detected normally, so we don't
+					 * try to avoid them.
+					 */
+					LockSharedObject(SubscriptionRelationId,
+									 sdepForm->objid, 0,
+									 AccessExclusiveLock);
+					if (!systable_recheck_tuple(scan, tuple))
+					{
+						UnlockSharedObject(SubscriptionRelationId,
+										   sdepForm->objid, 0,
+										   AccessExclusiveLock);
+						break;
+					}
 					AlterSubscriptionOwner_oid(sdepForm->objid, newrole);
 					break;
 

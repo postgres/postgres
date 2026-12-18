@@ -124,5 +124,6 @@ test: matview-write-skew
 test: ddl-dependency-locking
 test: tablespace-dependency-locking
 test: pub-concurrent-drop
+test: subscription-ddl
 test: type-ddl-locking
 test: drop-owned-grant
