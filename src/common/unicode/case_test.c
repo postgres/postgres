@@ -302,11 +302,23 @@ tfunc_fold(char *dst, size_t dstsize, const char *src,
 }
 
 static void
-test_convert_case(void)
+test_invalid_utf8(const char *src, size_t srclen, size_t expected)
 {
 	size_t		needed;
 	size_t		consumed;
 
+	needed = unicode_strfold(NULL, 0, src, srclen, &consumed, false);
+	if (needed != expected || consumed != expected)
+	{
+		printf("case_test: invalid UTF8 test FAILURE: needed %zu consumed %zu expected %zu\n",
+			   needed, consumed, expected);
+		exit(1);
+	}
+}
+
+static void
+test_convert_case(void)
+{
 	/* test string with no case changes */
 	test_convert(tfunc_lower, "√∞", "√∞");
 	/* test adjust-to-cased behavior */
@@ -332,11 +344,9 @@ test_convert_case(void)
 	test_convert(tfunc_title, "\uFF11a", "\uFF11a");
 
 	/* invalid UTF8: truncated multibyte sequence */
-	needed = unicode_strfold(NULL, 0, "abc\xCE", 4, &consumed, false);
-	Assert(needed == 3 && consumed == 3);
+	test_invalid_utf8("abc\xCE", 4, 3);
 	/* invalid UTF8: leading byte invalid length */
-	needed = unicode_strfold(NULL, 0, "abc\xF8xyz", 7, &consumed, false);
-	Assert(needed == 3 && consumed == 3);
+	test_invalid_utf8("abc\xF8xyz", 7, 3);
 
 #ifdef USE_ICU
 	icu_test_full("");
