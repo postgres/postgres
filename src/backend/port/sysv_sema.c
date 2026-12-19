@@ -514,14 +514,8 @@ PGSemaphoreTryLock(PGSemaphore sema)
 	if (errStatus < 0)
 	{
 		/* Expect EAGAIN or EWOULDBLOCK (platform-dependent) */
-#ifdef EAGAIN
-		if (errno == EAGAIN)
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
 			return false;		/* failed to lock it */
-#endif
-#if defined(EWOULDBLOCK) && (!defined(EAGAIN) || (EWOULDBLOCK != EAGAIN))
-		if (errno == EWOULDBLOCK)
-			return false;		/* failed to lock it */
-#endif
 		/* Otherwise we got trouble */
 		elog(FATAL, "semop(id=%d) failed: %m", sema->semId);
 	}

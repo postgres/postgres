@@ -124,22 +124,18 @@ get_errno_symbol(int errnum)
 			return "EADDRNOTAVAIL";
 		case EAFNOSUPPORT:
 			return "EAFNOSUPPORT";
-#ifdef EAGAIN
 		case EAGAIN:
 			return "EAGAIN";
-#endif
-#ifdef EALREADY
 		case EALREADY:
 			return "EALREADY";
-#endif
 		case EBADF:
 			return "EBADF";
-#ifdef EBADMSG
 		case EBADMSG:
 			return "EBADMSG";
-#endif
 		case EBUSY:
 			return "EBUSY";
+		case ECANCELED:
+			return "ECANCELED";
 		case ECHILD:
 			return "ECHILD";
 		case ECONNABORTED:
@@ -150,6 +146,8 @@ get_errno_symbol(int errnum)
 			return "ECONNRESET";
 		case EDEADLK:
 			return "EDEADLK";
+		case EDESTADDRREQ:
+			return "EDESTADDRREQ";
 		case EDOM:
 			return "EDOM";
 		case EEXIST:
@@ -158,12 +156,14 @@ get_errno_symbol(int errnum)
 			return "EFAULT";
 		case EFBIG:
 			return "EFBIG";
-		case EHOSTDOWN:
+		case EHOSTDOWN:			/* not in POSIX, but exists everywhere */
 			return "EHOSTDOWN";
 		case EHOSTUNREACH:
 			return "EHOSTUNREACH";
 		case EIDRM:
 			return "EIDRM";
+		case EILSEQ:
+			return "EILSEQ";
 		case EINPROGRESS:
 			return "EINPROGRESS";
 		case EINTR:
@@ -176,10 +176,8 @@ get_errno_symbol(int errnum)
 			return "EISCONN";
 		case EISDIR:
 			return "EISDIR";
-#ifdef ELOOP
 		case ELOOP:
 			return "ELOOP";
-#endif
 		case EMFILE:
 			return "EMFILE";
 		case EMLINK:
@@ -204,8 +202,14 @@ get_errno_symbol(int errnum)
 			return "ENOENT";
 		case ENOEXEC:
 			return "ENOEXEC";
+		case ENOLCK:
+			return "ENOLCK";
 		case ENOMEM:
 			return "ENOMEM";
+		case ENOMSG:
+			return "ENOMSG";
+		case ENOPROTOOPT:
+			return "ENOPROTOOPT";
 		case ENOSPC:
 			return "ENOSPC";
 		case ENOSYS:
@@ -214,49 +218,51 @@ get_errno_symbol(int errnum)
 			return "ENOTCONN";
 		case ENOTDIR:
 			return "ENOTDIR";
-#if defined(ENOTEMPTY) && (ENOTEMPTY != EEXIST) /* same code on AIX */
+#if ENOTEMPTY != EEXIST			/* same code on AIX */
 		case ENOTEMPTY:
 			return "ENOTEMPTY";
 #endif
+		case ENOTRECOVERABLE:
+			return "ENOTRECOVERABLE";
 		case ENOTSOCK:
 			return "ENOTSOCK";
-#ifdef ENOTSUP
 		case ENOTSUP:
 			return "ENOTSUP";
-#endif
 		case ENOTTY:
 			return "ENOTTY";
 		case ENXIO:
 			return "ENXIO";
-#if defined(EOPNOTSUPP) && (!defined(ENOTSUP) || (EOPNOTSUPP != ENOTSUP))
+#if EOPNOTSUPP != ENOTSUP
 		case EOPNOTSUPP:
 			return "EOPNOTSUPP";
 #endif
-#ifdef EOVERFLOW
 		case EOVERFLOW:
 			return "EOVERFLOW";
-#endif
+		case EOWNERDEAD:
+			return "EOWNERDEAD";
 		case EPERM:
 			return "EPERM";
 		case EPIPE:
 			return "EPIPE";
+		case EPROTO:
+			return "EPROTO";
 		case EPROTONOSUPPORT:
 			return "EPROTONOSUPPORT";
+		case EPROTOTYPE:
+			return "EPROTOTYPE";
 		case ERANGE:
 			return "ERANGE";
-#ifdef EROFS
 		case EROFS:
 			return "EROFS";
-#endif
+		case ESPIPE:
+			return "ESPIPE";
 		case ESRCH:
 			return "ESRCH";
 		case ETIMEDOUT:
 			return "ETIMEDOUT";
-#ifdef ETXTBSY
 		case ETXTBSY:
 			return "ETXTBSY";
-#endif
-#if defined(EWOULDBLOCK) && (!defined(EAGAIN) || (EWOULDBLOCK != EAGAIN))
+#if EWOULDBLOCK != EAGAIN
 		case EWOULDBLOCK:
 			return "EWOULDBLOCK";
 #endif

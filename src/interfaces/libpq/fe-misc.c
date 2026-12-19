@@ -706,14 +706,11 @@ retry3:
 				goto retry3;
 
 				/* Some systems return EAGAIN/EWOULDBLOCK for no data */
-#ifdef EAGAIN
 			case EAGAIN:
-				return someread;
-#endif
-#if defined(EWOULDBLOCK) && (!defined(EAGAIN) || (EWOULDBLOCK != EAGAIN))
+#if EWOULDBLOCK != EAGAIN
 			case EWOULDBLOCK:
-				return someread;
 #endif
+				return someread;
 
 				/* We might get ECONNRESET etc here if connection failed */
 			case ALL_CONNECTION_FAILURE_ERRNOS:
@@ -801,14 +798,11 @@ retry4:
 				goto retry4;
 
 				/* Some systems return EAGAIN/EWOULDBLOCK for no data */
-#ifdef EAGAIN
 			case EAGAIN:
-				return 0;
-#endif
-#if defined(EWOULDBLOCK) && (!defined(EAGAIN) || (EWOULDBLOCK != EAGAIN))
+#if EWOULDBLOCK != EAGAIN
 			case EWOULDBLOCK:
-				return 0;
 #endif
+				return 0;
 
 				/* We might get ECONNRESET etc here if connection failed */
 			case ALL_CONNECTION_FAILURE_ERRNOS:
@@ -1029,14 +1023,12 @@ pqSendSome(PGconn *conn, int len)
 			/* Anything except EAGAIN/EWOULDBLOCK/EINTR is trouble */
 			switch (SOCK_ERRNO)
 			{
-#ifdef EAGAIN
 				case EAGAIN:
-					break;
-#endif
-#if defined(EWOULDBLOCK) && (!defined(EAGAIN) || (EWOULDBLOCK != EAGAIN))
+#if EWOULDBLOCK != EAGAIN
 				case EWOULDBLOCK:
-					break;
 #endif
+					break;
+
 				case EINTR:
 					continue;
 
