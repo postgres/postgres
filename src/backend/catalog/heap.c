@@ -946,7 +946,9 @@ AddNewAttributeTuples(Oid new_rel_oid,
 	{
 		TupleDesc	td;
 
-		td = CreateTupleDesc(lengthof(SysAtt), (FormData_pg_attribute **) &SysAtt);
+		td = CreateTupleDesc(lengthof(SysAtt),
+							 unconstify(FormData_pg_attribute **,
+										unconstify_pointee(const FormData_pg_attribute *, SysAtt)));
 
 		InsertPgAttributeTuples(rel, td, new_rel_oid, NULL, indstate);
 		FreeTupleDesc(td);
