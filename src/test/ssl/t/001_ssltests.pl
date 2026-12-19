@@ -196,10 +196,10 @@ is($result, 1, 'restart succeeds with correct SSL protocol bounds');
 # the error is fine since the call to switch_server_cert in the client side
 # tests will overwrite ssl_groups with a known set of groups.
 $node->append_conf('sslconfig.conf', qq{ssl_groups='bad:value'});
-my $log_size = -s $node->logfile;
+my $log_offset = -s $node->logfile;
 $result = $node->restart(fail_ok => 1);
 is($result, 0, 'restart fails with incorrect groups');
-ok($node->log_contains(qr/no SSL error reported/) == 0,
+ok($node->log_contains(qr/no SSL error reported/, $log_offset) == 0,
 	'error message translated');
 $node->append_conf('ssl_config.conf', qq{ssl_groups='prime256v1'});
 $result = $node->restart(fail_ok => 1);
