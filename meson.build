@@ -2187,13 +2187,15 @@ common_functional_flags = [
   '-fexcess-precision=standard',
   # Treat only arrays with [], [0], or [1] as flexible array members.
   '-fstrict-flex-arrays=1',
-  # Without -fpch-deps gcc emits dependencies that are insufficient for ccache
-  # to trigger a rebuild when the precompiled header changes. We could make
-  # this depend on using gcc and precompiled headers being enabled, but that's
-  # probably not worth it.  See also
-  # https://github.com/ccache/ccache/issues/1686
-  '-fpch-deps',
 ]
+
+# Without -fpch-deps gcc emits dependencies that are insufficient for ccache
+# to trigger a rebuild when the precompiled header changes.  See also
+# https://github.com/ccache/ccache/issues/1686.  Only add it when needed, as
+# clang (and so clang-tidy, using our compile commands) doesn't know it.
+if get_option('b_pch')
+  common_functional_flags += '-fpch-deps'
+endif
 
 cflags += cc.get_supported_arguments(common_functional_flags)
 if have_cxx
