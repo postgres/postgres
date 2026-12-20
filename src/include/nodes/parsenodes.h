@@ -3574,6 +3574,7 @@ typedef struct CreateStatsStmt
 	bool		transformed;	/* true when transformStatsStmt is finished */
 	bool		if_not_exists;	/* do nothing if stats name already exists */
 	Oid			owner;			/* OID of owner, or InvalidOid for default */
+	Node	   *stxstattarget;	/* statistics target, or NULL for default */
 } CreateStatsStmt;
 
 /*

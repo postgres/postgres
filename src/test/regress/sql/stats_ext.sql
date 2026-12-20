@@ -1882,14 +1882,23 @@ CREATE TABLE stats_ext_tbl (a int, b int);
 ALTER TABLE stats_ext_tbl OWNER TO regress_relowner;
 CREATE STATISTICS tst ON a, b FROM stats_ext_tbl;
 ALTER STATISTICS tst OWNER TO regress_stxowner;
-SELECT stxowner::regrole FROM pg_statistic_ext WHERE stxname = 'tst';
+ALTER STATISTICS tst SET STATISTICS 1000;
+SELECT stxowner::regrole, stxstattarget FROM pg_statistic_ext WHERE stxname = 'tst';
 
--- re-creating statistics via ALTER TABLE preserve the statistics owner.
+-- re-creating statistics via ALTER TABLE preserve the statistics owner
+-- and target.
 ALTER TABLE stats_ext_tbl ALTER COLUMN a TYPE bigint;
-SELECT stxowner::regrole FROM pg_statistic_ext WHERE stxname = 'tst';
+SELECT stxowner::regrole, stxstattarget FROM pg_statistic_ext WHERE stxname = 'tst';
+-- Same with ALTER COLUMN SET EXPRESSION.
+CREATE TABLE stats_ext_tbl_expr (a int, g int GENERATED ALWAYS AS (a * 2) VIRTUAL);
+CREATE STATISTICS tst_expr ON g, (a + g) FROM stats_ext_tbl_expr;
+ALTER STATISTICS tst_expr SET STATISTICS 400;
+ALTER TABLE stats_ext_tbl_expr ALTER COLUMN g SET EXPRESSION AS (a * 3);
+SELECT stxstattarget FROM pg_statistic_ext WHERE stxname = 'tst_expr';
 
 -- Tidy up
 DROP TABLE stats_ext_tbl;
+DROP TABLE stats_ext_tbl_expr;
 DROP ROLE regress_relowner;
 DROP ROLE regress_stxowner;
 
