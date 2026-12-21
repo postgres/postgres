@@ -111,6 +111,15 @@ sub test_repeated_blocks
 		   ARRAY[0, 2, 2, 4, 4]);/);
 	ok(1, "$io_method: temp stream hitting the same block repeatedly");
 
+	# With io_uring, block 4 can still be staged when the combined read
+	# of blocks 2 through 4 encounters it again.
+	$psql->query_safe(
+		qq/SET io_combine_limit = 8;
+		   SELECT evict_rel('largeish_temp');
+		   SELECT * FROM read_stream_for_blocks('largeish_temp',
+		       ARRAY[4, 2, 3, 4], use_batching => true);/);
+	ok(1, "$io_method: combined read encounters a staged local block");
+
 	$psql->quit();
 }
 
