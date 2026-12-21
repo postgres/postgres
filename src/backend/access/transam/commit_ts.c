@@ -1057,6 +1057,12 @@ commit_ts_redo(XLogReaderState *record)
 		pg_atomic_write_u64(&CommitTsCtl->shared->latest_page_number,
 							trunc->pageno);
 
+		/*
+		 * Truncation removes segment files for good, so advance
+		 * minRecoveryPoint past this record first, as the buffer manager does
+		 * for data pages.
+		 */
+		XLogFlush(record->EndRecPtr);
 		SimpleLruTruncate(CommitTsCtl, trunc->pageno);
 	}
 	else
