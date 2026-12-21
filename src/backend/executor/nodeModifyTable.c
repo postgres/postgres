@@ -3744,22 +3744,29 @@ lmerge_matched:
 									econtext->ecxt_innertuple = context->planSlot;
 
 									/*
-									 * If we have both NOT MATCHED BY SOURCE
-									 * and NOT MATCHED BY TARGET actions (a
-									 * full join between the source and target
-									 * relations), the single previously
-									 * matched tuple from the outer plan node
-									 * is treated as two not matched tuples,
-									 * in the same way as if they had not
-									 * matched to start with.  Therefore, we
-									 * must adjust the outer plan node's tuple
-									 * count, if we're instrumenting the
-									 * query, to get the correct "skipped" row
-									 * count --- see show_modifytable_info().
+									 * If we have a full join between the
+									 * source and target relations, the single
+									 * previously matched tuple from the outer
+									 * plan node is treated as two not matched
+									 * tuples, as would have been produced if
+									 * they had not matched to start with.
+									 * Therefore, we must adjust the outer
+									 * plan node's tuple count, if we're
+									 * instrumenting the query, to get the
+									 * correct "actual rows" and "skipped" row
+									 * counts --- see show_modifytable_info().
+									 *
+									 * To identify a full join, we must ignore
+									 * DO NOTHING actions, as
+									 * transform_MERGE_to_join() does, so we
+									 * test for an INSERT subcommand in a NOT
+									 * MATCHED BY TARGET action, and an UPDATE
+									 * or DELETE subcommand in a NOT MATCHED
+									 * BY SOURCE action.
 									 */
 									if (outerPlanState(mtstate)->instrument &&
-										mergeActions[MERGE_WHEN_NOT_MATCHED_BY_SOURCE] &&
-										mergeActions[MERGE_WHEN_NOT_MATCHED_BY_TARGET])
+										(mtstate->mt_merge_subcommands & MERGE_INSERT) != 0 &&
+										(mtstate->mt_merge_subcommands & MERGE_NMBS_UPDATE_OR_DELETE) != 0)
 										InstrUpdateTupleCount(outerPlanState(mtstate)->instrument, 1.0);
 								}
 							}
@@ -4129,9 +4136,13 @@ ExecInitMerge(ModifyTableState *mtstate, EState *estate)
 												  resultRelInfo->ri_newTupleSlot,
 												  &mtstate->ps);
 					mtstate->mt_merge_subcommands |= MERGE_UPDATE;
+					if (action->matchKind == MERGE_WHEN_NOT_MATCHED_BY_SOURCE)
+						mtstate->mt_merge_subcommands |= MERGE_NMBS_UPDATE_OR_DELETE;
 					break;
 				case CMD_DELETE:
 					mtstate->mt_merge_subcommands |= MERGE_DELETE;
+					if (action->matchKind == MERGE_WHEN_NOT_MATCHED_BY_SOURCE)
+						mtstate->mt_merge_subcommands |= MERGE_NMBS_UPDATE_OR_DELETE;
 					break;
 				case CMD_NOTHING:
 					break;
