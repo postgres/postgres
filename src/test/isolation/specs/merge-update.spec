@@ -31,8 +31,8 @@ setup
     ln text;
   BEGIN
     FOR ln IN EXECUTE $1 LOOP
-      -- Ignore hash memory usage because it varies depending on the system
-      CONTINUE WHEN (ln ~ 'Memory Usage');
+      -- Ignore hash memory and storage used because they're system dependent
+      CONTINUE WHEN (ln ~ 'Memory Usage' OR ln ~ 'Storage:');
       RETURN NEXT ln;
     END LOOP;
   END;
@@ -99,6 +99,42 @@ session "s2"
 setup
 {
   BEGIN ISOLATION LEVEL READ COMMITTED;
+}
+step "explain_nmbt"
+{
+  SELECT explain_filter($$
+    EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+    MERGE INTO target t
+    USING (VALUES (1, 'src')) AS s(key, val)
+    ON s.key = t.key
+    WHEN MATCHED THEN UPDATE SET val = s.val
+    WHEN NOT MATCHED BY SOURCE THEN UPDATE SET val = t.val
+    WHEN NOT MATCHED BY TARGET THEN DO NOTHING
+  $$);
+}
+step "explain_nmbs"
+{
+  SELECT explain_filter($$
+    EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+    MERGE INTO target t
+    USING (VALUES (1, 'src')) AS s(key, val)
+    ON s.key = t.key
+    WHEN MATCHED THEN UPDATE SET val = s.val
+    WHEN NOT MATCHED BY SOURCE THEN DO NOTHING
+    WHEN NOT MATCHED BY TARGET THEN INSERT VALUES (s.key, s.val)
+  $$);
+}
+step "explain_full"
+{
+  SELECT explain_filter($$
+    EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+    MERGE INTO target t
+    USING (VALUES (1, 'src')) AS s(key, val)
+    ON s.key = t.key
+    WHEN MATCHED THEN UPDATE SET val = s.val
+    WHEN NOT MATCHED BY SOURCE THEN UPDATE SET val = t.val
+    WHEN NOT MATCHED BY TARGET AND false THEN INSERT VALUES (s.key, s.val)
+  $$);
 }
 step "merge2a"
 {
@@ -214,6 +250,10 @@ permutation "pa_merge1" "c1" "pa_merge2c_dup" "a2"
 # Now with concurrency
 permutation "merge1" "merge2a" "c1" "select2" "c2"
 permutation "merge1" "explain_merge2a" "c1" "select2" "c2"
+# Only a full join should count two rows when a match is lost.
+permutation "merge1" "explain_nmbt" "c1" "c2"
+permutation "merge1" "explain_nmbs" "c1" "c2"
+permutation "merge1" "explain_full" "c1" "c2"
 permutation "merge1" "merge2a" "a1" "select2" "c2"
 permutation "merge1" "merge2b" "c1" "select2" "c2"
 permutation "merge1" "merge2c" "c1" "select2" "c2"
