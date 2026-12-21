@@ -1149,8 +1149,8 @@ $node_subscriber->safe_psql('postgres', "DROP TABLESPACE backup_space");
 ###############################################################################
 # Check that the conflict log table can't be dropped by ALTER SUBSCRIPTION ...
 # SET (conflict_log_destination = 'log') unless the subscription is disabled
-# and has no prepared transactions, nor by DROP SUBSCRIPTION while prepared
-# transactions exist.
+# and has no prepared transactions, nor can the subscription be dropped or
+# have its owner changed while prepared transactions exist.
 ###############################################################################
 $node_publisher->safe_psql(
 	'postgres', qq[
@@ -1208,6 +1208,31 @@ like(
 	"changing conflict_log_destination to 'log' is not allowed for enabled subscription"
 );
 
+$node_subscriber->safe_psql(
+	'postgres', qq[
+	CREATE ROLE regress_2pc_owner;
+	GRANT CREATE ON DATABASE postgres TO regress_2pc_owner;
+]);
+
+# Fail - prepared transactions exist; the apply worker is stopped before the
+# check and restarted by the launcher.
+$log_offset = -s $node_subscriber->logfile;
+
+($cmdret, $stdout, $stderr) = $node_subscriber->psql('postgres',
+	"ALTER SUBSCRIPTION sub_2pc OWNER TO regress_2pc_owner");
+like(
+	$stderr,
+	qr/ERROR:  cannot change owner of subscription "sub_2pc" when prepared transactions exist/,
+	"changing subscription owner fails when prepared transactions exist");
+
+$node_subscriber->wait_for_log(
+	qr/FATAL: ( [A-Z0-9]+:)? terminating logical replication worker due to administrator command/,
+	$log_offset);
+
+$node_subscriber->wait_for_log(
+	qr/LOG: ( [A-Z0-9]+:)? logical replication apply worker for subscription "sub_2pc" has started/,
+	$log_offset);
+
 # Disable the subscription and wait for the apply worker to stop
 $node_subscriber->safe_psql('postgres', "ALTER SUBSCRIPTION sub_2pc DISABLE");
 $node_subscriber->poll_query_until('postgres',
@@ -1246,12 +1271,19 @@ is( $node_subscriber->safe_psql(
 	'1',
 	'conflict recorded by the prepared transaction is committed');
 
-# With the subscription disabled and no prepared transactions, the conflict
-# log table can be dropped.
+# With the subscription disabled and no prepared transactions, changing the
+# owner and dropping the conflict log table both succeed.
 $node_subscriber->safe_psql('postgres', "ALTER SUBSCRIPTION sub_2pc DISABLE");
 $node_subscriber->poll_query_until('postgres',
 	"SELECT count(*) = 0 FROM pg_stat_subscription WHERE subname = 'sub_2pc' AND pid IS NOT NULL"
 ) or die "Timed out while waiting for the apply worker to stop";
+
+$node_subscriber->safe_psql(
+	'postgres', qq[
+	ALTER SUBSCRIPTION sub_2pc OWNER TO regress_2pc_owner;
+	ALTER SUBSCRIPTION sub_2pc OWNER TO CURRENT_USER;
+]);
+
 $node_subscriber->safe_psql('postgres',
 	"ALTER SUBSCRIPTION sub_2pc SET (conflict_log_destination = 'log')");
 is( $node_subscriber->safe_psql(
@@ -1264,7 +1296,12 @@ is( $node_subscriber->safe_psql(
 
 # Clean up
 $node_subscriber->safe_psql('postgres', "DROP SUBSCRIPTION sub_2pc");
-$node_subscriber->safe_psql('postgres', "DROP TABLE tab_2pc");
+$node_subscriber->safe_psql(
+	'postgres', qq[
+	REVOKE CREATE ON DATABASE postgres FROM regress_2pc_owner;
+	DROP ROLE regress_2pc_owner;
+	DROP TABLE tab_2pc;
+]);
 $node_publisher->safe_psql(
 	'postgres', qq[
 	DROP PUBLICATION pub_2pc;

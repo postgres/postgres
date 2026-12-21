@@ -432,7 +432,14 @@ ALTER SUBSCRIPTION <replaceable class="parameter">name</replaceable> RENAME TO <
     <term><replaceable class="parameter">new_owner</replaceable></term>
     <listitem>
      <para>
-      The user name of the new owner of the subscription.
+      The user name of the new owner of the subscription. If
+      <link linkend="sql-createsubscription-params-with-conflict-log-destination"><literal>conflict_log_destination</literal></link>
+      is set to <literal>table</literal> or <literal>all</literal>, ownership
+      of the associated conflict log table is changed as well. However, in
+      that case, changing the owner is not allowed while the subscription has
+      prepared transactions (see
+      <link linkend="sql-createsubscription-params-with-two-phase"><literal>two_phase</literal></link>),
+      because such a transaction may hold a lock on the conflict log table.
      </para>
     </listitem>
    </varlistentry>
