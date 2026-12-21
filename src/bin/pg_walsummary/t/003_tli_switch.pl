@@ -80,11 +80,14 @@ $node2->poll_query_until('postgres', "SELECT pg_is_in_recovery() = 'f';");
 # on timeline 1, but since all we did is CREATE TABLE dummy (), it wasn't full.
 # We're now running on timeline 2, and pg_switch_wal() fills up the rest of the
 # segment.  So the full segment should get archived on timeline 2, but not on
-# timeline 1. We do a CHECKPOINT here to make sure that the summarizer tries
-# to progress.
+# timeline 1.
+#
+# Run CHECKPOINT before switching WAL so that node3 can read the
+# XLOG_CHECKPOINT_REDO record from the archive and finish its first
+# summary on timeline 2.
 $node2->safe_psql('postgres', <<EOM);
-SELECT pg_switch_wal();
 CHECKPOINT;
+SELECT pg_switch_wal();
 EOM
 
 # Wait until replay has reached TLI 2 on node3, and then start the WAL
