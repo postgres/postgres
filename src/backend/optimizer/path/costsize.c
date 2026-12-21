@@ -5189,6 +5189,28 @@ cost_qual_eval_walker(Node *node, cost_qual_eval_context *context)
 		context->total.per_tuple += cpu_operator_cost;
 		return false;			/* don't recurse into children */
 	}
+	else if (IsA(node, ReturningExpr))
+	{
+		ReturningExpr *rexpr = (ReturningExpr *) node;
+
+		/*
+		 * An outer-level ReturningExpr (retlevelsup > 0) can appear here when
+		 * costing a SubPlan's testexpr before SS_replace_correlation_vars()
+		 * has replaced it with a PARAM_EXEC.  Like PlaceHolderVar, Aggref,
+		 * GroupingFunc, and MergeSupportFunc, such a node is evaluated at the
+		 * outer query level, and passed to the subplan as a Param.  Since its
+		 * contents are planned and costed there, it has zero cost here.
+		 * Moreover, process_sublinks_mutator() deliberately does not recurse
+		 * into these nodes, so any SubLinks inside the node's retexpr are
+		 * still unplanned at this point, and recursing into them would fail
+		 * (see SubLink case below).
+		 *
+		 * A ReturningExpr of the current level is evaluated in place, so we
+		 * recurse into it normally.
+		 */
+		if (rexpr->retlevelsup > 0)
+			return false;		/* don't recurse into children */
+	}
 	else if (IsA(node, CoerceViaIO))
 	{
 		CoerceViaIO *iocoerce = (CoerceViaIO *) node;
