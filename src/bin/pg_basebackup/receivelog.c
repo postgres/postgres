@@ -589,21 +589,44 @@ ReceiveXlogStream(PGconn *conn, StreamCtl *stream)
 		appendPQExpBuffer(query, " %X/%08X TIMELINE %u",
 						  LSN_FORMAT_ARGS(stream->startpos),
 						  stream->timeline);
-		res = PQexec(conn, query->data);
+
+		if (!PQsendQuery(conn, query->data))
+		{
+			pg_log_error("could not send replication command \"%s\": %s",
+						 "START_REPLICATION", PQerrorMessage(conn));
+			destroyPQExpBuffer(query);
+			return false;
+		}
 		destroyPQExpBuffer(query);
-		if (PQresultStatus(res) != PGRES_COPY_BOTH)
+
+		/*
+		 * The server normally enters COPY mode to stream WAL.  At the end of
+		 * a historic timeline, it instead sends the next timeline's
+		 * information followed by CommandComplete without entering COPY mode.
+		 * Read the first result to determine which case to handle.
+		 */
+		res = PQgetResult(conn);
+		if (PQresultStatus(res) == PGRES_COPY_BOTH)
+		{
+			PQclear(res);
+
+			/* Stream the WAL */
+			res = HandleCopyStream(conn, stream, &stoppos);
+			if (res == NULL)
+				goto error;
+		}
+		else if (PQresultStatus(res) == PGRES_TUPLES_OK)
+		{
+			/* No WAL was streamed on this timeline. */
+			stoppos = stream->startpos;
+		}
+		else
 		{
 			pg_log_error("could not send replication command \"%s\": %s",
 						 "START_REPLICATION", PQresultErrorMessage(res));
 			PQclear(res);
 			return false;
 		}
-		PQclear(res);
-
-		/* Stream the WAL */
-		res = HandleCopyStream(conn, stream, &stoppos);
-		if (res == NULL)
-			goto error;
 
 		/*
 		 * Streaming finished.
@@ -611,9 +634,9 @@ ReceiveXlogStream(PGconn *conn, StreamCtl *stream)
 		 * There are two possible reasons for that: a controlled shutdown, or
 		 * we reached the end of the current timeline. In case of
 		 * end-of-timeline, the server sends a result set after Copy has
-		 * finished, containing information about the next timeline. Read
-		 * that, and restart streaming from the next timeline. In case of
-		 * controlled shutdown, stop here.
+		 * finished (or without entering Copy), containing information about
+		 * the next timeline. Read that, and restart streaming from the next
+		 * timeline. In case of controlled shutdown, stop here.
 		 */
 		if (PQresultStatus(res) == PGRES_TUPLES_OK)
 		{
@@ -659,6 +682,16 @@ ReceiveXlogStream(PGconn *conn, StreamCtl *stream)
 				goto error;
 			}
 			PQclear(res);
+
+			/* Verify that there are no more results. */
+			res = PQgetResult(conn);
+			if (res != NULL)
+			{
+				pg_log_error("unexpected result after CommandComplete: %s",
+							 PQerrorMessage(conn));
+				PQclear(res);
+				goto error;
+			}
 
 			/*
 			 * Loop back to start streaming from the new timeline. Always

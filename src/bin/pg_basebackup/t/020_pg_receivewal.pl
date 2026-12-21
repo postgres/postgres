@@ -371,4 +371,78 @@ ok(-e "$timeline_dir/$walfile_after_promotion",
 ok(-e "$timeline_dir/00000002.history",
 	"timeline history file archived after timeline jump");
 
+# Test starting exactly at the end of a historic timeline.  Recover to a
+# segment boundary so that there is no WAL to stream on the old timeline.
+#
+# Subtract one byte from pg_switch_wal() to locate the completed segment,
+# even if the returned LSN is already at a segment boundary.  Determine
+# the WAL filenames using LSNs on either side of the calculated boundary.
+my ($boundary_lsn, $cur_stop_lsn, $cur_walfile, $next_walfile) = split /\|/,
+  $primary->safe_psql(
+	'postgres',
+	"WITH segment_end AS (
+		SELECT lsn - (pg_walfile_name_offset(lsn)).file_offset
+			+ pg_size_bytes(current_setting('wal_segment_size')) AS lsn
+		FROM (SELECT pg_switch_wal() - 1 AS lsn) wal
+	)
+	SELECT lsn, lsn - 1, pg_walfile_name(lsn - 1), pg_walfile_name(lsn + 1)
+	FROM segment_end");
+
+# Recovery needs a record beyond the target to stop before.
+$primary->safe_psql('postgres', 'INSERT INTO test_table VALUES (9)');
+
+# Receive through the segment boundary using the primary's existing slot.
+# pg_receivewal stops after passing --endpos, so use the preceding byte to
+# finish the segment without starting a partial file in the next segment.
+my $boundary_dir = $primary->basedir . '/boundary_wal';
+mkdir($boundary_dir);
+$primary->command_ok(
+	[
+		'pg_receivewal',
+		'--directory' => $boundary_dir,
+		'--slot' => $slot_name,
+		'--endpos' => $cur_stop_lsn,
+		'--verbose',
+		'--no-loop'
+	],
+	'receive WAL through the segment boundary on the old timeline');
+ok(-e "$boundary_dir/$cur_walfile",
+	'WAL segment before the timeline switch is complete');
+my @boundary_partial_wals = glob "$boundary_dir/*.partial";
+is(scalar(@boundary_partial_wals),
+	0, 'no partial WAL segment received beyond the boundary');
+
+my $standby2 = PostgreSQL::Test::Cluster->new('standby2');
+$standby2->init_from_backup($primary, $backup_name, has_streaming => 1);
+$standby2->append_conf(
+	'postgresql.conf', qq{
+recovery_target_lsn = '$boundary_lsn'
+recovery_target_inclusive = off
+recovery_target_action = promote
+});
+$standby2->start;
+$standby2->poll_query_until('postgres', 'SELECT NOT pg_is_in_recovery()')
+  or die 'Timed out waiting for promotion';
+like(slurp_file($standby2->data_dir . '/pg_wal/00000002.history'),
+	qr/^1\s+\Q$boundary_lsn\E\s/m,
+	'timeline switches at the segment boundary');
+
+# Resume from the received files at the old timeline's end.
+my $next_stop_lsn = $standby2->lsn('insert');
+$standby2->safe_psql('postgres', 'INSERT INTO test_table VALUES (10)');
+$standby2->command_ok(
+	[
+		'pg_receivewal',
+		'--directory' => $boundary_dir,
+		'--verbose',
+		'--endpos' => $next_stop_lsn,
+		'--no-loop'
+	],
+	'stream WAL starting at the end of a historic timeline');
+ok(-e "$boundary_dir/00000002.history",
+	'timeline history file archived when starting at the timeline end');
+$next_walfile =~ s/^00000001/00000002/;
+ok( -e "$boundary_dir/$next_walfile.partial",
+	'WAL received on the new timeline');
+
 done_testing();
