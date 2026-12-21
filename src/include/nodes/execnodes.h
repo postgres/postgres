@@ -1410,6 +1410,8 @@ typedef struct ProjectSetState
 #define MERGE_INSERT	0x01
 #define MERGE_UPDATE	0x02
 #define MERGE_DELETE	0x04
+/* have UPDATE or DELETE in a NOT MATCHED BY SOURCE action */
+#define MERGE_NMBS_UPDATE_OR_DELETE 0x08
 
 /* ----------------
  *	 ModifyTableState information
@@ -1461,7 +1463,11 @@ typedef struct ModifyTableState
 	/* controls transition table population for INSERT...ON CONFLICT UPDATE */
 	struct TransitionCaptureState *mt_oc_transition_capture;
 
-	/* Flags showing which subcommands are present INS/UPD/DEL/DO NOTHING */
+	/*
+	 * Flags showing which MERGE subcommands are present (INSERT, UPDATE, or
+	 * DELETE).  Additionally, MERGE_NMBS_UPDATE_OR_DELETE is set if there are
+	 * any UPDATE OR DELETE subcommands in NOT MATCHED BY SOURCE actions.
+	 */
 	int			mt_merge_subcommands;
 
 	/* For MERGE, the action currently being executed */

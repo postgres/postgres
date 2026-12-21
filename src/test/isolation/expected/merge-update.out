@@ -210,6 +210,114 @@ key|val
 
 step c2: COMMIT;
 
+starting permutation: merge1 explain_nmbt c1 c2
+step merge1: 
+  MERGE INTO target t
+  USING (SELECT 1 as key, 'merge1' as val) s
+  ON s.key = t.key
+  WHEN NOT MATCHED THEN
+	INSERT VALUES (s.key, s.val)
+  WHEN MATCHED THEN
+    UPDATE set key = t.key + 1, val = t.val || ' updated by ' || s.val;
+
+step explain_nmbt: 
+  SELECT explain_filter($$
+    EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+    MERGE INTO target t
+    USING (VALUES (1, 'src')) AS s(key, val)
+    ON s.key = t.key
+    WHEN MATCHED THEN UPDATE SET val = s.val
+    WHEN NOT MATCHED BY SOURCE THEN UPDATE SET val = t.val
+    WHEN NOT MATCHED BY TARGET THEN DO NOTHING
+  $$);
+ <waiting ...>
+step c1: COMMIT;
+step explain_nmbt: <... completed>
+explain_filter                                             
+-----------------------------------------------------------
+Merge on target t (actual rows=0.00 loops=1)               
+  Tuples: updated=1                                        
+  ->  Nested Loop Left Join (actual rows=1.00 loops=1)     
+        Join Filter: (1 = t.key)                           
+        ->  Seq Scan on target t (actual rows=1.00 loops=1)
+        ->  Materialize (actual rows=1.00 loops=1)         
+              ->  Result (actual rows=1.00 loops=1)        
+(7 rows)
+
+step c2: COMMIT;
+
+starting permutation: merge1 explain_nmbs c1 c2
+step merge1: 
+  MERGE INTO target t
+  USING (SELECT 1 as key, 'merge1' as val) s
+  ON s.key = t.key
+  WHEN NOT MATCHED THEN
+	INSERT VALUES (s.key, s.val)
+  WHEN MATCHED THEN
+    UPDATE set key = t.key + 1, val = t.val || ' updated by ' || s.val;
+
+step explain_nmbs: 
+  SELECT explain_filter($$
+    EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+    MERGE INTO target t
+    USING (VALUES (1, 'src')) AS s(key, val)
+    ON s.key = t.key
+    WHEN MATCHED THEN UPDATE SET val = s.val
+    WHEN NOT MATCHED BY SOURCE THEN DO NOTHING
+    WHEN NOT MATCHED BY TARGET THEN INSERT VALUES (s.key, s.val)
+  $$);
+ <waiting ...>
+step c1: COMMIT;
+step explain_nmbs: <... completed>
+explain_filter                                                                 
+-------------------------------------------------------------------------------
+Merge on target t (actual rows=0.00 loops=1)                                   
+  Tuples: inserted=1                                                           
+  ->  Nested Loop Left Join (actual rows=1.00 loops=1)                         
+        ->  Result (actual rows=1.00 loops=1)                                  
+        ->  Index Scan using target_pkey on target t (actual rows=1.00 loops=1)
+              Index Cond: (key = 1)                                            
+              Index Searches: 1                                                
+(7 rows)
+
+step c2: COMMIT;
+
+starting permutation: merge1 explain_full c1 c2
+step merge1: 
+  MERGE INTO target t
+  USING (SELECT 1 as key, 'merge1' as val) s
+  ON s.key = t.key
+  WHEN NOT MATCHED THEN
+	INSERT VALUES (s.key, s.val)
+  WHEN MATCHED THEN
+    UPDATE set key = t.key + 1, val = t.val || ' updated by ' || s.val;
+
+step explain_full: 
+  SELECT explain_filter($$
+    EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+    MERGE INTO target t
+    USING (VALUES (1, 'src')) AS s(key, val)
+    ON s.key = t.key
+    WHEN MATCHED THEN UPDATE SET val = s.val
+    WHEN NOT MATCHED BY SOURCE THEN UPDATE SET val = t.val
+    WHEN NOT MATCHED BY TARGET AND false THEN INSERT VALUES (s.key, s.val)
+  $$);
+ <waiting ...>
+step c1: COMMIT;
+step explain_full: <... completed>
+explain_filter                                             
+-----------------------------------------------------------
+Merge on target t (actual rows=0.00 loops=1)               
+  Tuples: updated=1 skipped=1                              
+  ->  Hash Full Join (actual rows=2.00 loops=1)            
+        Hash Cond: (t.key = (1))                           
+        ->  Seq Scan on target t (actual rows=1.00 loops=1)
+        ->  Hash (actual rows=1.00 loops=1)                
+              ->  Result (actual rows=1.00 loops=1)        
+(7 rows)
+
+step c2: COMMIT;
+
 starting permutation: merge1 merge2a a1 select2 c2
 step merge1: 
   MERGE INTO target t
