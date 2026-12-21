@@ -549,17 +549,14 @@ StartLocalBufferIO(BufferDesc *bufHdr, bool forInput, bool wait, PgAioWaitRef *i
 			return BUFFER_IO_IN_PROGRESS;
 		}
 
-		/*
-		 * For temp buffers we should never need to wait in
-		 * StartLocalBufferIO() when called with io_wref == NULL while there
-		 * are staged IOs, as it's not allowed to call code that is not aware
-		 * of AIO while in batch mode.
-		 */
-		Assert(!pgaio_have_staged());
-
 		if (!wait)
 			return BUFFER_IO_IN_PROGRESS;
 
+		/*
+		 * AsyncReadBuffers() can have staged IOs, but it either requests a
+		 * wait reference or passes wait = false, so it never waits here.
+		 */
+		Assert(!pgaio_have_staged());
 		pgaio_wref_wait(&buf_wref);
 	}
 

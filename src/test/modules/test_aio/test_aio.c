@@ -855,6 +855,7 @@ read_stream_for_blocks(PG_FUNCTION_ARGS)
 {
 	Oid			relid = PG_GETARG_OID(0);
 	ArrayType  *blocksarray = PG_GETARG_ARRAYTYPE_P(1);
+	int			flags = READ_STREAM_FULL;
 	ReturnSetInfo *rsinfo = (ReturnSetInfo *) fcinfo->resultinfo;
 	Relation	rel;
 	BlocksReadStreamData stream_data;
@@ -878,7 +879,10 @@ read_stream_for_blocks(PG_FUNCTION_ARGS)
 
 	rel = relation_open(relid, AccessShareLock);
 
-	stream = read_stream_begin_relation(READ_STREAM_FULL,
+	if (PG_GETARG_BOOL(2))
+		flags |= READ_STREAM_USE_BATCHING;
+
+	stream = read_stream_begin_relation(flags,
 										NULL,
 										rel,
 										MAIN_FORKNUM,
