@@ -855,8 +855,6 @@ ExtendCommitTs(TransactionId newestXact)
 /*
  * Remove all CommitTs segments before the one holding the passed
  * transaction ID.
- *
- * Note that we don't need to flush XLOG here.
  */
 void
 TruncateCommitTs(TransactionId oldestXact)
@@ -874,7 +872,7 @@ TruncateCommitTs(TransactionId oldestXact)
 						   &cutoffPage))
 		return;					/* nothing to remove */
 
-	/* Write XLOG record */
+	/* Write and flush XLOG record */
 	WriteTruncateXlogRec(cutoffPage, oldestXact);
 
 	/* Now we can remove the old CommitTs segment(s) */
@@ -973,11 +971,12 @@ WriteZeroPageXlogRec(int pageno)
 }
 
 /*
- * Write a TRUNCATE xlog record
+ * Write and flush a TRUNCATE xlog record
  */
 static void
 WriteTruncateXlogRec(int pageno, TransactionId oldestXid)
 {
+	XLogRecPtr	recptr;
 	xl_commit_ts_truncate xlrec;
 
 	xlrec.pageno = pageno;
@@ -985,7 +984,8 @@ WriteTruncateXlogRec(int pageno, TransactionId oldestXid)
 
 	XLogBeginInsert();
 	XLogRegisterData((char *) (&xlrec), SizeOfCommitTsTruncate);
-	(void) XLogInsert(RM_COMMIT_TS_ID, COMMIT_TS_TRUNCATE);
+	recptr = XLogInsert(RM_COMMIT_TS_ID, COMMIT_TS_TRUNCATE);
+	XLogFlush(recptr);
 }
 
 /*
