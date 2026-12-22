@@ -694,6 +694,15 @@ with recursive a as (
 ) cycle b set c using p
 select * from a;
 
+-- whole-row reference to a JOIN USING alias over a cycle column
+with recursive a as (
+	select 1 as b
+	union all
+	select b + 1 from a join (select false as c) s using (c) as x
+	where b < 2 and not (x).c
+) cycle b set c using p
+select * from a;
+
 -- search+cycle
 with recursive search_graph(f, t, label) as (
 	select * from graph g
