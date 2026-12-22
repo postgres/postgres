@@ -1555,6 +1555,77 @@ test_pipeline_idle(PGconn *conn)
 	fprintf(stderr, "ok - 2\n");
 }
 
+/*
+ * Check a sequence made of an Execute message, a simple Query message and
+ * a Sync message.  The Query message ends the implicit transaction block of
+ * the pipeline, committing its work.
+ */
+static void
+test_pipeline_simple_query(PGconn *conn)
+{
+	const char *dummy_params[1] = {"1"};
+	Oid			dummy_param_oids[1] = {INT4OID};
+	PGresult   *res;
+
+	fprintf(stderr, "simple query in pipeline... ");
+
+	res = PQexec(conn, drop_table_sql);
+	if (PQresultStatus(res) != PGRES_COMMAND_OK)
+		pg_fatal("dispatching DROP TABLE failed: %s", PQerrorMessage(conn));
+	PQclear(res);
+
+	res = PQexec(conn, create_table_sql);
+	if (PQresultStatus(res) != PGRES_COMMAND_OK)
+		pg_fatal("dispatching CREATE TABLE failed: %s", PQerrorMessage(conn));
+	PQclear(res);
+
+	/* INSERT in pipeline */
+	if (PQenterPipelineMode(conn) != 1)
+		pg_fatal("failed to enter pipeline mode: %s", PQerrorMessage(conn));
+	if (PQsendQueryParams(conn, insert_sql, 1, dummy_param_oids,
+						  dummy_params, NULL, NULL, 0) != 1)
+		pg_fatal("failed to send query: %s", PQerrorMessage(conn));
+	if (PQsendFlushRequest(conn) != 1)
+		pg_fatal("failed to send flush request");
+	if (PQflush(conn) != 0)
+		pg_fatal("failed to flush: %s", PQerrorMessage(conn));
+
+	consume_result_status(conn, PGRES_COMMAND_OK);
+	consume_null_result(conn);
+
+	if (PQexitPipelineMode(conn) != 1)
+		pg_fatal("failed to exit pipeline mode: %s", PQerrorMessage(conn));
+
+	/* Simple Query message, should commit the INSERT */
+	res = PQexec(conn, "SELECT 1");
+	if (PQresultStatus(res) != PGRES_TUPLES_OK)
+		pg_fatal("simple query failed: %s", PQerrorMessage(conn));
+	PQclear(res);
+
+	if (PQtransactionStatus(conn) != PQTRANS_IDLE)
+		pg_fatal("unexpected transaction status after simple query: %d",
+				 PQtransactionStatus(conn));
+
+	/* Sync message, nothing to do */
+	if (PQenterPipelineMode(conn) != 1)
+		pg_fatal("failed to enter pipeline mode: %s", PQerrorMessage(conn));
+	if (PQpipelineSync(conn) != 1)
+		pg_fatal("pipeline sync failed: %s", PQerrorMessage(conn));
+	consume_result_status(conn, PGRES_PIPELINE_SYNC);
+	if (PQexitPipelineMode(conn) != 1)
+		pg_fatal("failed to exit pipeline mode: %s", PQerrorMessage(conn));
+
+	/* The INSERT should be visible */
+	res = PQexec(conn, "SELECT count(*) FROM pq_pipeline_demo");
+	if (PQresultStatus(res) != PGRES_TUPLES_OK)
+		pg_fatal("count query failed: %s", PQerrorMessage(conn));
+	if (strcmp(PQgetvalue(res, 0, 0), "1") != 0)
+		pg_fatal("expected 1 row, got %s", PQgetvalue(res, 0, 0));
+	PQclear(res);
+
+	fprintf(stderr, "ok\n");
+}
+
 static void
 test_simple_pipeline(PGconn *conn)
 {
@@ -2169,6 +2240,7 @@ print_test_list(void)
 	printf("nosync\n");
 	printf("pipeline_abort\n");
 	printf("pipeline_idle\n");
+	printf("pipeline_simple_query\n");
 	printf("pipelined_insert\n");
 	printf("prepared\n");
 	printf("protocol_version\n");
@@ -2282,6 +2354,8 @@ main(int argc, char **argv)
 		test_pipeline_abort(conn);
 	else if (strcmp(testname, "pipeline_idle") == 0)
 		test_pipeline_idle(conn);
+	else if (strcmp(testname, "pipeline_simple_query") == 0)
+		test_pipeline_simple_query(conn);
 	else if (strcmp(testname, "pipelined_insert") == 0)
 		test_pipelined_insert(conn, numrows);
 	else if (strcmp(testname, "prepared") == 0)
