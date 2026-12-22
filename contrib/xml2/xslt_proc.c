@@ -59,7 +59,6 @@ xslt_process(PG_FUNCTION_ARGS)
 	volatile xmlDocPtr restree = NULL;
 	volatile xsltSecurityPrefsPtr xslt_sec_prefs = NULL;
 	volatile xsltTransformContextPtr xslt_ctxt = NULL;
-	volatile int resstat = -1;
 	xmlChar    *volatile resstrv = NULL;
 
 	if (fcinfo->nargs == 3)
@@ -82,6 +81,7 @@ xslt_process(PG_FUNCTION_ARGS)
 		bool		xslt_sec_prefs_error;
 		xmlChar    *resstr = NULL;
 		int			reslen = 0;
+		int			resstat;
 
 		/* Parse document */
 		doctree = xmlReadMemory((char *) VARDATA_ANY(doct),
@@ -114,6 +114,10 @@ xslt_process(PG_FUNCTION_ARGS)
 						"failed to parse stylesheet");
 
 		xslt_ctxt = xsltNewTransformContext(stylesheet, doctree);
+
+		if (xslt_ctxt == NULL || pg_xml_error_occurred(xmlerrcxt))
+			xml_ereport(xmlerrcxt, ERROR, ERRCODE_OUT_OF_MEMORY,
+						"could not allocate transform context");
 
 		xslt_sec_prefs_error = false;
 		if ((xslt_sec_prefs = xsltNewSecurityPrefs()) == NULL)
@@ -151,17 +155,21 @@ xslt_process(PG_FUNCTION_ARGS)
 		resstat = xsltSaveResultToString(&resstr, &reslen, restree, stylesheet);
 		resstrv = resstr;
 
-		if (resstat >= 0)
-		{
-			/*
-			 * If an empty string has been returned, resstr would be NULL. In
-			 * this case, assume that the result is an empty string.
-			 */
-			if (reslen == 0)
-				result = cstring_to_text("");
-			else
-				result = cstring_to_text_with_len((char *) resstr, reslen);
-		}
+		/*
+		 * When xsltSaveResultToString() runs out of memory, it may return -1
+		 * or return 0 while setting resstr to NULL.  However, it will also
+		 * set resstr to NULL when the result tree is empty (no children), and
+		 * we must not consider that an error case.
+		 */
+		if (resstat < 0 || (resstr == NULL && restree->children != NULL))
+			xml_ereport(xmlerrcxt, ERROR, ERRCODE_OUT_OF_MEMORY,
+						"could not allocate result");
+
+		/* checking reslen here is just paranoia */
+		if (resstr == NULL || reslen <= 0)
+			result = cstring_to_text("");
+		else
+			result = cstring_to_text_with_len((char *) resstr, reslen);
 	}
 	PG_CATCH();
 	{
@@ -192,16 +200,11 @@ xslt_process(PG_FUNCTION_ARGS)
 	xsltFreeSecurityPrefs(xslt_sec_prefs);
 	xsltFreeStylesheet(stylesheet);
 	xmlFreeDoc(doctree);
+	if (resstrv != NULL)
+		xmlFree(resstrv);
 	xsltCleanupGlobals();
 
-	if (resstrv)
-		xmlFree(resstrv);
-
 	pg_xml_done(xmlerrcxt, false);
-
-	/* XXX this is pretty dubious, really ought to throw error instead */
-	if (resstat < 0)
-		PG_RETURN_NULL();
 
 	PG_RETURN_TEXT_P(result);
 #else							/* !USE_LIBXSLT */
