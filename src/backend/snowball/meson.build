@@ -2,7 +2,7 @@
 
 dict_snowball_sources = files(
   'libstemmer/api.c',
-  'libstemmer/utilities.c',
+  'libstemmer/snowball_runtime.c',
   'dict_snowball.c',
 )
 
@@ -24,6 +24,7 @@ dict_snowball_sources += files(
   'libstemmer/stem_ISO_8859_1_portuguese.c',
   'libstemmer/stem_ISO_8859_1_spanish.c',
   'libstemmer/stem_ISO_8859_1_swedish.c',
+  'libstemmer/stem_ISO_8859_2_czech.c',
   'libstemmer/stem_ISO_8859_2_hungarian.c',
   'libstemmer/stem_ISO_8859_2_polish.c',
   'libstemmer/stem_KOI8_R_russian.c',
@@ -31,9 +32,11 @@ dict_snowball_sources += files(
   'libstemmer/stem_UTF_8_armenian.c',
   'libstemmer/stem_UTF_8_basque.c',
   'libstemmer/stem_UTF_8_catalan.c',
+  'libstemmer/stem_UTF_8_czech.c',
   'libstemmer/stem_UTF_8_danish.c',
   'libstemmer/stem_UTF_8_dutch.c',
   'libstemmer/stem_UTF_8_dutch_porter.c',
+  'libstemmer/stem_UTF_8_earlymodernenglish.c',
   'libstemmer/stem_UTF_8_english.c',
   'libstemmer/stem_UTF_8_esperanto.c',
   'libstemmer/stem_UTF_8_estonian.c',
@@ -49,16 +52,19 @@ dict_snowball_sources += files(
   'libstemmer/stem_UTF_8_lithuanian.c',
   'libstemmer/stem_UTF_8_nepali.c',
   'libstemmer/stem_UTF_8_norwegian.c',
+  'libstemmer/stem_UTF_8_persian.c',
   'libstemmer/stem_UTF_8_polish.c',
   'libstemmer/stem_UTF_8_porter.c',
   'libstemmer/stem_UTF_8_portuguese.c',
   'libstemmer/stem_UTF_8_romanian.c',
   'libstemmer/stem_UTF_8_russian.c',
   'libstemmer/stem_UTF_8_serbian.c',
+  'libstemmer/stem_UTF_8_sesotho.c',
   'libstemmer/stem_UTF_8_spanish.c',
   'libstemmer/stem_UTF_8_swedish.c',
   'libstemmer/stem_UTF_8_tamil.c',
   'libstemmer/stem_UTF_8_turkish.c',
+  'libstemmer/stem_UTF_8_ukrainian.c',
   'libstemmer/stem_UTF_8_yiddish.c',
 )
 

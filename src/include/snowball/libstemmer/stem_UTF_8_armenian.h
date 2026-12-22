@@ -1,11 +1,13 @@
-/* Generated from armenian.sbl by Snowball 3.0.0 - https://snowballstem.org/ */
+/* Generated from armenian.sbl by Snowball 3.2.1 - https://snowballstem.org/ */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-extern struct SN_env * armenian_UTF_8_create_env(void);
-extern void armenian_UTF_8_close_env(struct SN_env * z);
+struct SN_env;
+
+#define armenian_UTF_8_create_env SN_new_env_no_vars
+#define armenian_UTF_8_close_env SN_delete_env
 
 extern int armenian_UTF_8_stem(struct SN_env * z);
 

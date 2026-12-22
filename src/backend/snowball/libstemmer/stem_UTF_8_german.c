@@ -1,4 +1,4 @@
-/* Generated from german.sbl by Snowball 3.0.0 - https://snowballstem.org/ */
+/* Generated from german.sbl by Snowball 3.2.1 - https://snowballstem.org/ */
 
 #include "stem_UTF_8_german.h"
 
@@ -6,13 +6,11 @@
 
 #include "snowball_runtime.h"
 
-struct SN_local {
-    struct SN_env z;
-    int i_p2;
-    int i_p1;
-};
-
-typedef struct SN_local SN_local;
+#ifdef SNOWBALL_BIGENDIAN
+#define S(W) ((0x##W & 0xff) << 8 | 0x##W >> 8)
+#else
+#define S(W) (0x##W)
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,133 +20,115 @@ extern int german_UTF_8_stem(struct SN_env * z);
 }
 #endif
 
-static int r_standard_suffix(struct SN_env * z);
-static int r_R2(struct SN_env * z);
-static int r_R1(struct SN_env * z);
-static int r_mark_regions(struct SN_env * z);
-static int r_postlude(struct SN_env * z);
-static int r_prelude(struct SN_env * z);
-
+#define s_12 (s_6 + 1)
+#define s_2 (s_7 + 2)
+#define s_7 (s_11 + 1)
+#define s_6 (s_11 + 4)
 static const symbol s_0[] = { 'U' };
 static const symbol s_1[] = { 'Y' };
-static const symbol s_2[] = { 's', 's' };
+static const symbol s_15[] = { 'o' };
 static const symbol s_3[] = { 0xC3, 0xA4 };
 static const symbol s_4[] = { 0xC3, 0xB6 };
 static const symbol s_5[] = { 0xC3, 0xBC };
-static const symbol s_6[] = { 'y' };
-static const symbol s_7[] = { 'u' };
-static const symbol s_8[] = { 'a' };
-static const symbol s_9[] = { 'o' };
-static const symbol s_10[] = { 's', 'y', 's', 't' };
-static const symbol s_11[] = { 'n', 'i', 's' };
-static const symbol s_12[] = { 'l' };
-static const symbol s_13[] = { 'i', 'g' };
-static const symbol s_14[] = { 'e', 'r' };
-static const symbol s_15[] = { 'e', 'n' };
+static const symbol s_13[] = { 'u' };
+static const symbol s_14[] = { 'a' };
+static const symbol s_8[] = { 'l' };
+static const symbol s_9[] = { 'i', 'g' };
+static const symbol s_10[] = { 'e', 'r' };
+static const symbol s_11[] = { 'e', 'n', 'i', 's', 's', 'y', 's', 't' };
 
-static const symbol s_0_1[2] = { 'a', 'e' };
-static const symbol s_0_2[2] = { 'o', 'e' };
-static const symbol s_0_3[2] = { 'q', 'u' };
-static const symbol s_0_4[2] = { 'u', 'e' };
-static const symbol s_0_5[2] = { 0xC3, 0x9F };
-static const struct among a_0[6] = {
-{ 0, 0, 0, 5, 0},
-{ 2, s_0_1, -1, 2, 0},
-{ 2, s_0_2, -2, 3, 0},
-{ 2, s_0_3, -3, -1, 0},
-{ 2, s_0_4, -4, 4, 0},
-{ 2, s_0_5, -5, 1, 0}
+static const unsigned short a_0[] = {
+    0x0005 , 0xC361 , 0x0065 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0068 , 0x0000 , 0x006B , 0x0000 , 0x0000 , 0x0000 , 0x006E , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0071 , 0x0000 , 0x6565 , 0xFFFE ,
+    0x0000 , 0x6565 , 0xFFFD , 0x0000 , 0x7575 , 0xC001 , 0x0000 , 0x6565 ,
+    0xFFFC , 0x0000 , 0x9F9F , 0xFFFF
 };
 
-static const symbol s_1_1[1] = { 'U' };
-static const symbol s_1_2[1] = { 'Y' };
-static const symbol s_1_3[2] = { 0xC3, 0xA4 };
-static const symbol s_1_4[2] = { 0xC3, 0xB6 };
-static const symbol s_1_5[2] = { 0xC3, 0xBC };
-static const struct among a_1[6] = {
-{ 0, 0, 0, 5, 0},
-{ 1, s_1_1, -1, 2, 0},
-{ 1, s_1_2, -2, 1, 0},
-{ 2, s_1_3, -3, 3, 0},
-{ 2, s_1_4, -4, 4, 0},
-{ 2, s_1_5, -5, 2, 0}
+static const unsigned short a_1[] = {
+    0x0005 , 0xC355 , 0xFFFE , 0x0000 , 0x0000 , 0x0000 , 0xFFFF , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0071 , 0x0000 , 0xBCA4 , 0xFFFD , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0xFFFC , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0xFFFE
 };
 
-static const symbol s_2_0[1] = { 'e' };
-static const symbol s_2_1[2] = { 'e', 'm' };
-static const symbol s_2_2[2] = { 'e', 'n' };
-static const symbol s_2_3[7] = { 'e', 'r', 'i', 'n', 'n', 'e', 'n' };
-static const symbol s_2_4[4] = { 'e', 'r', 'i', 'n' };
-static const symbol s_2_5[2] = { 'l', 'n' };
-static const symbol s_2_6[3] = { 'e', 'r', 'n' };
-static const symbol s_2_7[2] = { 'e', 'r' };
-static const symbol s_2_8[1] = { 's' };
-static const symbol s_2_9[2] = { 'e', 's' };
-static const symbol s_2_10[3] = { 'l', 'n', 's' };
-static const struct among a_2[11] = {
-{ 1, s_2_0, 0, 3, 0},
-{ 2, s_2_1, 0, 1, 0},
-{ 2, s_2_2, 0, 3, 0},
-{ 7, s_2_3, -1, 2, 0},
-{ 4, s_2_4, 0, 2, 0},
-{ 2, s_2_5, 0, 5, 0},
-{ 3, s_2_6, 0, 2, 0},
-{ 2, s_2_7, 0, 2, 0},
-{ 1, s_2_8, 0, 4, 0},
-{ 2, s_2_9, -1, 3, 0},
-{ 3, s_2_10, -2, 5, 0}
+static const unsigned short a_2[] = {
+    0x0000 , 0x7365 , 0xFFFD , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0011 , 0x0014 , 0x0000 , 0x0000 , 0x0000 , 0x002E ,
+    0x0031 , 0x0000 , 0x6565 , 0xFFFF , 0x0000 , 0x7265 , 0x0024 , 0x0000 ,
+    0x0000 , 0x0000 , 0x002A , 0x0000 , 0x0000 , 0xFFFB , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x002E , 0x0003 , 0x0005 , 0xFFFE , S(7265),
+    S(6E69), S(006E), 0x0000 , 0x0002 , 0xFFFE , S(7265), 0x0000 , 0x6565 ,
+    0xFFFE , 0x0004 , 0x656E , 0xFFFD , 0x0035 , 0x0000 , 0x6C6C , 0xFFFB
 };
 
-static const symbol s_3_0[4] = { 't', 'i', 'c', 'k' };
-static const symbol s_3_1[4] = { 'p', 'l', 'a', 'n' };
-static const symbol s_3_2[6] = { 'g', 'e', 'o', 'r', 'd', 'n' };
-static const symbol s_3_3[6] = { 'i', 'n', 't', 'e', 'r', 'n' };
-static const symbol s_3_4[2] = { 't', 'r' };
-static const struct among a_3[5] = {
-{ 4, s_3_0, 0, -1, 0},
-{ 4, s_3_1, 0, -1, 0},
-{ 6, s_3_2, 0, -1, 0},
-{ 6, s_3_3, 0, -1, 0},
-{ 2, s_3_4, 0, -1, 0}
+static const unsigned short a_3[] = {
+    0x0000 , 0x726B , 0x000A , 0x0000 , 0x0000 , 0x000F , 0x0000 , 0x0000 ,
+    0x0000 , 0x0031 , 0x0000 , 0x0003 , 0xC001 , S(6974), S(0063), 0x0000 ,
+    0x7261 , 0x0023 , 0x0000 , 0x0000 , 0x0027 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x002C , 0x0000 , 0x0002 , 0xC001 , S(6C70), 0x0000 ,
+    0x0004 , 0xC001 , S(6567), S(726F), 0x0000 , 0x0004 , 0xC001 , S(6E69),
+    S(6574), 0x0000 , 0x7474 , 0xC001
 };
 
-static const symbol s_4_0[2] = { 'e', 'n' };
-static const symbol s_4_1[2] = { 'e', 'r' };
-static const symbol s_4_2[2] = { 'e', 't' };
-static const symbol s_4_3[2] = { 's', 't' };
-static const symbol s_4_4[3] = { 'e', 's', 't' };
-static const struct among a_4[5] = {
-{ 2, s_4_0, 0, 1, 0},
-{ 2, s_4_1, 0, 1, 0},
-{ 2, s_4_2, 0, 3, 0},
-{ 2, s_4_3, 0, 2, 0},
-{ 3, s_4_4, -1, 1, 0}
+static const unsigned short a_4[] = {
+    0x0000 , 0x746E , 0x0009 , 0x0000 , 0x0000 , 0x0000 , 0x0009 , 0x0000 ,
+    0x000C , 0x0000 , 0x6565 , 0xFFFF , 0x0000 , 0x6573 , 0xFFFD , 0x0010 ,
+    0x0002 , 0x6565 , 0xFFFF
 };
 
-static const symbol s_5_0[2] = { 'i', 'g' };
-static const symbol s_5_1[4] = { 'l', 'i', 'c', 'h' };
-static const struct among a_5[2] = {
-{ 2, s_5_0, 0, 1, 0},
-{ 4, s_5_1, 0, 1, 0}
+static const unsigned short a_5[] = {
+    0x0000 , 0x6768 , 0x0004 , 0x0007 , 0x0000 , 0x6969 , 0xFFFF , 0x0000 ,
+    0x0003 , 0xFFFF , S(696C), S(0063)
 };
 
-static const symbol s_6_0[3] = { 'e', 'n', 'd' };
-static const symbol s_6_1[2] = { 'i', 'g' };
-static const symbol s_6_2[3] = { 'u', 'n', 'g' };
-static const symbol s_6_3[4] = { 'l', 'i', 'c', 'h' };
-static const symbol s_6_4[4] = { 'i', 's', 'c', 'h' };
-static const symbol s_6_5[2] = { 'i', 'k' };
-static const symbol s_6_6[4] = { 'h', 'e', 'i', 't' };
-static const symbol s_6_7[4] = { 'k', 'e', 'i', 't' };
-static const struct among a_6[8] = {
-{ 3, s_6_0, 0, 1, 0},
-{ 2, s_6_1, 0, 2, 0},
-{ 3, s_6_2, 0, 1, 0},
-{ 4, s_6_3, 0, 3, 0},
-{ 4, s_6_4, 0, 2, 0},
-{ 2, s_6_5, 0, 2, 0},
-{ 4, s_6_6, 0, 3, 0},
-{ 4, s_6_7, 0, 4, 0}
+static const unsigned short a_6[] = {
+    0x0000 , 0x7464 , 0x0013 , 0x0000 , 0x0000 , 0x0017 , 0x001E , 0x0000 ,
+    0x0000 , 0x0028 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x002B , 0x0000 , 0x0002 , 0xFFFF , S(6E65), 0x0000 ,
+    0x696E , 0xFFFE , 0x001B , 0x0000 , 0x7575 , 0xFFFF , 0x0000 , 0x6363 ,
+    0x0021 , 0x0000 , 0x6973 , 0x0025 , 0x0028 , 0x0000 , 0x6C6C , 0xFFFD ,
+    0x0000 , 0x6969 , 0xFFFE , 0x0000 , 0x0002 , 0x002F , S(6965), 0x0000 ,
+    0x686B , 0xFFFD , 0xFFFC
+};
+
+static const unsigned short a_7[] = {
+    0x0000 , 0x7327 , 0xFFFF , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x004F , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0054 , 0x0000 ,
+    0x0003 , 0xFFFF , S(7327), S(0063), 0x0000 , 0x2727 , 0xFFFF
 };
 
 static const unsigned char g_v[] = { 17, 65, 16, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 32, 8 };
@@ -159,282 +139,217 @@ static const unsigned char g_s_ending[] = { 117, 30, 5 };
 
 static const unsigned char g_st_ending[] = { 117, 30, 4 };
 
-static int r_prelude(struct SN_env * z) {
+extern int german_UTF_8_stem(struct SN_env * z) {
     int among_var;
+    int i_x;
+    int i_p2;
+    int i_p1;
     {
         int v_1 = z->c;
-        while (1) {
+        {
             int v_2 = z->c;
             while (1) {
                 int v_3 = z->c;
-                if (in_grouping_U(z, g_v, 97, 252, 0)) goto lab1;
-                z->bra = z->c;
-                do {
+                while (1) {
                     int v_4 = z->c;
-                    if (z->c == z->l || z->p[z->c] != 'u') goto lab2;
-                    z->c++;
-                    z->ket = z->c;
                     if (in_grouping_U(z, g_v, 97, 252, 0)) goto lab2;
-                    {
-                        int ret = slice_from_s(z, 1, s_0);
-                        if (ret < 0) return ret;
-                    }
+                    z->bra = z->c;
+                    do {
+                        int v_5 = z->c;
+                        if (z->c == z->l || z->p[z->c] != 'u') goto lab3;
+                        z->c++;
+                        z->ket = z->c;
+                        if (in_grouping_U(z, g_v, 97, 252, 0)) goto lab3;
+                        {
+                            int ret = slice_from_s(z, 1, s_0);
+                            if (ret < 0) return ret;
+                        }
+                        break;
+                    lab3:
+                        z->c = v_5;
+                        if (z->c == z->l || z->p[z->c] != 'y') goto lab2;
+                        z->c++;
+                        z->ket = z->c;
+                        if (in_grouping_U(z, g_v, 97, 252, 0)) goto lab2;
+                        {
+                            int ret = slice_from_s(z, 1, s_1);
+                            if (ret < 0) return ret;
+                        }
+                    } while (0);
+                    z->c = v_4;
                     break;
                 lab2:
                     z->c = v_4;
-                    if (z->c == z->l || z->p[z->c] != 'y') goto lab1;
-                    z->c++;
-                    z->ket = z->c;
-                    if (in_grouping_U(z, g_v, 97, 252, 0)) goto lab1;
                     {
-                        int ret = slice_from_s(z, 1, s_1);
-                        if (ret < 0) return ret;
+                        int ret = skip_utf8(z->p, z->c, z->l, 1);
+                        if (ret < 0) goto lab1;
+                        z->c = ret;
                     }
-                } while (0);
-                z->c = v_3;
-                break;
+                }
+                continue;
             lab1:
                 z->c = v_3;
-                {
-                    int ret = skip_utf8(z->p, z->c, z->l, 1);
-                    if (ret < 0) goto lab0;
-                    z->c = ret;
-                }
+                break;
+            }
+            z->c = v_2;
+        }
+        while (1) {
+            int v_6 = z->c;
+            z->bra = z->c;
+            among_var = find_among(z, a_0);
+            z->ket = z->c;
+            switch (among_var) {
+                case 1:
+                    {
+                        int ret = slice_from_s(z, 2, s_2);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                case 2:
+                    {
+                        int ret = slice_from_s(z, 2, s_3);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                case 3:
+                    {
+                        int ret = slice_from_s(z, 2, s_4);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                case 4:
+                    {
+                        int ret = slice_from_s(z, 2, s_5);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                case 5:
+                    {
+                        int ret = skip_utf8(z->p, z->c, z->l, 1);
+                        if (ret < 0) goto lab4;
+                        z->c = ret;
+                    }
+                    break;
             }
             continue;
-        lab0:
-            z->c = v_2;
+        lab4:
+            z->c = v_6;
             break;
         }
         z->c = v_1;
     }
-    while (1) {
-        int v_5 = z->c;
-        z->bra = z->c;
-        among_var = find_among(z, a_0, 6, 0);
+    {
+        int v_7 = z->c;
+        i_p1 = z->l;
+        i_p2 = z->l;
+        {
+            int v_8 = z->c;
+            {
+                int ret = skip_utf8(z->p, z->c, z->l, 3);
+                if (ret < 0) goto lab5;
+                z->c = ret;
+            }
+            i_x = z->c;
+            z->c = v_8;
+        }
+        {
+            int ret = out_grouping_U(z, g_v, 97, 252, 1);
+            if (ret < 0) goto lab5;
+            z->c += ret;
+        }
+        {
+            int ret = in_grouping_U(z, g_v, 97, 252, 1);
+            if (ret < 0) goto lab5;
+            z->c += ret;
+        }
+        i_p1 = z->c;
+        if (i_p1 >= i_x) goto lab6;
+        i_p1 = i_x;
+    lab6:
+        {
+            int ret = out_grouping_U(z, g_v, 97, 252, 1);
+            if (ret < 0) goto lab5;
+            z->c += ret;
+        }
+        {
+            int ret = in_grouping_U(z, g_v, 97, 252, 1);
+            if (ret < 0) goto lab5;
+            z->c += ret;
+        }
+        i_p2 = z->c;
+    lab5:
+        z->c = v_7;
+    }
+    z->lb = z->c; z->c = z->l;
+    {
+        int v_9 = z->l - z->c;
         z->ket = z->c;
+        if (z->c <= z->lb || z->p[z->c - 1] >> 5 != 3 || !((811040 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab8;
+        among_var = find_among_b(z, a_2);
+        if (!among_var) goto lab8;
+        z->bra = z->c;
+        if (i_p1 > z->c) goto lab8;
         switch (among_var) {
             case 1:
+                if (!(eq_s_b(z, 4, s_6))) goto lab9;
+                goto lab8;
+            lab9:
                 {
-                    int ret = slice_from_s(z, 2, s_2);
+                    int ret = slice_del(z);
                     if (ret < 0) return ret;
                 }
                 break;
             case 2:
                 {
-                    int ret = slice_from_s(z, 2, s_3);
+                    int ret = slice_del(z);
                     if (ret < 0) return ret;
                 }
                 break;
             case 3:
                 {
-                    int ret = slice_from_s(z, 2, s_4);
+                    int ret = slice_del(z);
                     if (ret < 0) return ret;
+                }
+                {
+                    int v_10 = z->l - z->c;
+                    z->ket = z->c;
+                    if (z->c <= z->lb || z->p[z->c - 1] != 's') { z->c = z->l - v_10; goto lab10; }
+                    z->c--;
+                    z->bra = z->c;
+                    if (!(eq_s_b(z, 3, s_7))) { z->c = z->l - v_10; goto lab10; }
+                    {
+                        int ret = slice_del(z);
+                        if (ret < 0) return ret;
+                    }
+                lab10:
+                    ;
                 }
                 break;
             case 4:
+                if (in_grouping_b_U(z, g_s_ending, 98, 116, 0)) goto lab8;
                 {
-                    int ret = slice_from_s(z, 2, s_5);
+                    int ret = slice_del(z);
                     if (ret < 0) return ret;
                 }
                 break;
             case 5:
-                {
-                    int ret = skip_utf8(z->p, z->c, z->l, 1);
-                    if (ret < 0) goto lab3;
-                    z->c = ret;
-                }
-                break;
-        }
-        continue;
-    lab3:
-        z->c = v_5;
-        break;
-    }
-    return 1;
-}
-
-static int r_mark_regions(struct SN_env * z) {
-    int i_x;
-    ((SN_local *)z)->i_p1 = z->l;
-    ((SN_local *)z)->i_p2 = z->l;
-    {
-        int v_1 = z->c;
-        {
-            int ret = skip_utf8(z->p, z->c, z->l, 3);
-            if (ret < 0) return 0;
-            z->c = ret;
-        }
-        i_x = z->c;
-        z->c = v_1;
-    }
-    {
-        int ret = out_grouping_U(z, g_v, 97, 252, 1);
-        if (ret < 0) return 0;
-        z->c += ret;
-    }
-    {
-        int ret = in_grouping_U(z, g_v, 97, 252, 1);
-        if (ret < 0) return 0;
-        z->c += ret;
-    }
-    ((SN_local *)z)->i_p1 = z->c;
-    if (((SN_local *)z)->i_p1 >= i_x) goto lab0;
-    ((SN_local *)z)->i_p1 = i_x;
-lab0:
-    {
-        int ret = out_grouping_U(z, g_v, 97, 252, 1);
-        if (ret < 0) return 0;
-        z->c += ret;
-    }
-    {
-        int ret = in_grouping_U(z, g_v, 97, 252, 1);
-        if (ret < 0) return 0;
-        z->c += ret;
-    }
-    ((SN_local *)z)->i_p2 = z->c;
-    return 1;
-}
-
-static int r_postlude(struct SN_env * z) {
-    int among_var;
-    while (1) {
-        int v_1 = z->c;
-        z->bra = z->c;
-        among_var = find_among(z, a_1, 6, 0);
-        z->ket = z->c;
-        switch (among_var) {
-            case 1:
-                {
-                    int ret = slice_from_s(z, 1, s_6);
-                    if (ret < 0) return ret;
-                }
-                break;
-            case 2:
-                {
-                    int ret = slice_from_s(z, 1, s_7);
-                    if (ret < 0) return ret;
-                }
-                break;
-            case 3:
                 {
                     int ret = slice_from_s(z, 1, s_8);
                     if (ret < 0) return ret;
                 }
                 break;
-            case 4:
-                {
-                    int ret = slice_from_s(z, 1, s_9);
-                    if (ret < 0) return ret;
-                }
-                break;
-            case 5:
-                {
-                    int ret = skip_utf8(z->p, z->c, z->l, 1);
-                    if (ret < 0) goto lab0;
-                    z->c = ret;
-                }
-                break;
         }
-        continue;
-    lab0:
-        z->c = v_1;
-        break;
-    }
-    return 1;
-}
-
-static int r_R1(struct SN_env * z) {
-    return ((SN_local *)z)->i_p1 <= z->c;
-}
-
-static int r_R2(struct SN_env * z) {
-    return ((SN_local *)z)->i_p2 <= z->c;
-}
-
-static int r_standard_suffix(struct SN_env * z) {
-    int among_var;
-    {
-        int v_1 = z->l - z->c;
-        z->ket = z->c;
-        if (z->c <= z->lb || z->p[z->c - 1] >> 5 != 3 || !((811040 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab0;
-        among_var = find_among_b(z, a_2, 11, 0);
-        if (!among_var) goto lab0;
-        z->bra = z->c;
-        {
-            int ret = r_R1(z);
-            if (ret == 0) goto lab0;
-            if (ret < 0) return ret;
-        }
-        switch (among_var) {
-            case 1:
-                {
-                    int v_2 = z->l - z->c;
-                    if (!(eq_s_b(z, 4, s_10))) goto lab1;
-                    goto lab0;
-                lab1:
-                    z->c = z->l - v_2;
-                }
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
-                }
-                break;
-            case 2:
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
-                }
-                break;
-            case 3:
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
-                }
-                {
-                    int v_3 = z->l - z->c;
-                    z->ket = z->c;
-                    if (z->c <= z->lb || z->p[z->c - 1] != 's') { z->c = z->l - v_3; goto lab2; }
-                    z->c--;
-                    z->bra = z->c;
-                    if (!(eq_s_b(z, 3, s_11))) { z->c = z->l - v_3; goto lab2; }
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                lab2:
-                    ;
-                }
-                break;
-            case 4:
-                if (in_grouping_b_U(z, g_s_ending, 98, 116, 0)) goto lab0;
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
-                }
-                break;
-            case 5:
-                {
-                    int ret = slice_from_s(z, 1, s_12);
-                    if (ret < 0) return ret;
-                }
-                break;
-        }
-    lab0:
-        z->c = z->l - v_1;
+    lab8:
+        z->c = z->l - v_9;
     }
     {
-        int v_4 = z->l - z->c;
+        int v_11 = z->l - z->c;
         z->ket = z->c;
-        if (z->c - 1 <= z->lb || z->p[z->c - 1] >> 5 != 3 || !((1327104 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab3;
-        among_var = find_among_b(z, a_4, 5, 0);
-        if (!among_var) goto lab3;
+        if (z->c - 1 <= z->lb || z->p[z->c - 1] >> 5 != 3 || !((1327104 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab11;
+        among_var = find_among_b(z, a_4);
+        if (!among_var) goto lab11;
         z->bra = z->c;
-        {
-            int ret = r_R1(z);
-            if (ret == 0) goto lab3;
-            if (ret < 0) return ret;
-        }
+        if (i_p1 > z->c) goto lab11;
         switch (among_var) {
             case 1:
                 {
@@ -443,10 +358,10 @@ static int r_standard_suffix(struct SN_env * z) {
                 }
                 break;
             case 2:
-                if (in_grouping_b_U(z, g_st_ending, 98, 116, 0)) goto lab3;
+                if (in_grouping_b_U(z, g_st_ending, 98, 116, 0)) goto lab11;
                 {
                     int ret = skip_b_utf8(z->p, z->c, z->lb, 3);
-                    if (ret < 0) goto lab3;
+                    if (ret < 0) goto lab11;
                     z->c = ret;
                 }
                 {
@@ -456,190 +371,182 @@ static int r_standard_suffix(struct SN_env * z) {
                 break;
             case 3:
                 {
-                    int v_5 = z->l - z->c;
-                    if (in_grouping_b_U(z, g_et_ending, 85, 228, 0)) goto lab3;
-                    z->c = z->l - v_5;
-                }
-                {
-                    int v_6 = z->l - z->c;
-                    if (z->c - 1 <= z->lb || z->p[z->c - 1] >> 5 != 3 || !((280576 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab4;
-                    if (!find_among_b(z, a_3, 5, 0)) goto lab4;
-                    goto lab3;
-                lab4:
-                    z->c = z->l - v_6;
-                }
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
-                }
-                break;
-        }
-    lab3:
-        z->c = z->l - v_4;
-    }
-    {
-        int v_7 = z->l - z->c;
-        z->ket = z->c;
-        if (z->c - 1 <= z->lb || z->p[z->c - 1] >> 5 != 3 || !((1051024 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab5;
-        among_var = find_among_b(z, a_6, 8, 0);
-        if (!among_var) goto lab5;
-        z->bra = z->c;
-        {
-            int ret = r_R2(z);
-            if (ret == 0) goto lab5;
-            if (ret < 0) return ret;
-        }
-        switch (among_var) {
-            case 1:
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
-                }
-                {
-                    int v_8 = z->l - z->c;
-                    z->ket = z->c;
-                    if (!(eq_s_b(z, 2, s_13))) { z->c = z->l - v_8; goto lab6; }
-                    z->bra = z->c;
-                    {
-                        int v_9 = z->l - z->c;
-                        if (z->c <= z->lb || z->p[z->c - 1] != 'e') goto lab7;
-                        z->c--;
-                        { z->c = z->l - v_8; goto lab6; }
-                    lab7:
-                        z->c = z->l - v_9;
-                    }
-                    {
-                        int ret = r_R2(z);
-                        if (ret == 0) { z->c = z->l - v_8; goto lab6; }
-                        if (ret < 0) return ret;
-                    }
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                lab6:
-                    ;
-                }
-                break;
-            case 2:
-                {
-                    int v_10 = z->l - z->c;
-                    if (z->c <= z->lb || z->p[z->c - 1] != 'e') goto lab8;
-                    z->c--;
-                    goto lab5;
-                lab8:
-                    z->c = z->l - v_10;
-                }
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
-                }
-                break;
-            case 3:
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
-                }
-                {
-                    int v_11 = z->l - z->c;
-                    z->ket = z->c;
-                    do {
-                        int v_12 = z->l - z->c;
-                        if (!(eq_s_b(z, 2, s_14))) goto lab10;
-                        break;
-                    lab10:
-                        z->c = z->l - v_12;
-                        if (!(eq_s_b(z, 2, s_15))) { z->c = z->l - v_11; goto lab9; }
-                    } while (0);
-                    z->bra = z->c;
-                    {
-                        int ret = r_R1(z);
-                        if (ret == 0) { z->c = z->l - v_11; goto lab9; }
-                        if (ret < 0) return ret;
-                    }
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                lab9:
-                    ;
-                }
-                break;
-            case 4:
-                {
-                    int ret = slice_del(z);
-                    if (ret < 0) return ret;
+                    int v_12 = z->l - z->c;
+                    if (in_grouping_b_U(z, g_et_ending, 85, 228, 0)) goto lab11;
+                    z->c = z->l - v_12;
                 }
                 {
                     int v_13 = z->l - z->c;
+                    if (z->c - 1 <= z->lb || z->p[z->c - 1] >> 5 != 3 || !((280576 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab12;
+                    if (!find_among_b(z, a_3)) goto lab12;
+                    goto lab11;
+                lab12:
+                    z->c = z->l - v_13;
+                }
+                {
+                    int ret = slice_del(z);
+                    if (ret < 0) return ret;
+                }
+                break;
+        }
+    lab11:
+        z->c = z->l - v_11;
+    }
+    {
+        int v_14 = z->l - z->c;
+        z->ket = z->c;
+        if (z->c - 1 <= z->lb || z->p[z->c - 1] >> 5 != 3 || !((1051024 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab13;
+        among_var = find_among_b(z, a_6);
+        if (!among_var) goto lab13;
+        z->bra = z->c;
+        if (i_p2 > z->c) goto lab13;
+        switch (among_var) {
+            case 1:
+                {
+                    int ret = slice_del(z);
+                    if (ret < 0) return ret;
+                }
+                {
+                    int v_15 = z->l - z->c;
                     z->ket = z->c;
-                    if (z->c - 1 <= z->lb || (z->p[z->c - 1] != 103 && z->p[z->c - 1] != 104)) { z->c = z->l - v_13; goto lab11; }
-                    if (!find_among_b(z, a_5, 2, 0)) { z->c = z->l - v_13; goto lab11; }
+                    if (!(eq_s_b(z, 2, s_9))) { z->c = z->l - v_15; goto lab14; }
                     z->bra = z->c;
-                    {
-                        int ret = r_R2(z);
-                        if (ret == 0) { z->c = z->l - v_13; goto lab11; }
-                        if (ret < 0) return ret;
-                    }
+                    if (z->c <= z->lb || z->p[z->c - 1] != 'e') goto lab15;
+                    z->c--;
+                    { z->c = z->l - v_15; goto lab14; }
+                lab15:
+                    if (i_p2 > z->c) { z->c = z->l - v_15; goto lab14; }
                     {
                         int ret = slice_del(z);
                         if (ret < 0) return ret;
                     }
-                lab11:
+                lab14:
+                    ;
+                }
+                break;
+            case 2:
+                if (z->c <= z->lb || z->p[z->c - 1] != 'e') goto lab16;
+                z->c--;
+                goto lab13;
+            lab16:
+                {
+                    int ret = slice_del(z);
+                    if (ret < 0) return ret;
+                }
+                break;
+            case 3:
+                {
+                    int ret = slice_del(z);
+                    if (ret < 0) return ret;
+                }
+                {
+                    int v_16 = z->l - z->c;
+                    z->ket = z->c;
+                    do {
+                        if (!(eq_s_b(z, 2, s_10))) goto lab18;
+                        break;
+                    lab18:
+                        if (!(eq_s_b(z, 2, s_11))) { z->c = z->l - v_16; goto lab17; }
+                    } while (0);
+                    z->bra = z->c;
+                    if (i_p1 > z->c) { z->c = z->l - v_16; goto lab17; }
+                    {
+                        int ret = slice_del(z);
+                        if (ret < 0) return ret;
+                    }
+                lab17:
+                    ;
+                }
+                break;
+            case 4:
+                {
+                    int ret = slice_del(z);
+                    if (ret < 0) return ret;
+                }
+                {
+                    int v_17 = z->l - z->c;
+                    z->ket = z->c;
+                    if (z->c - 1 <= z->lb || (z->p[z->c - 1] != 103 && z->p[z->c - 1] != 104)) { z->c = z->l - v_17; goto lab19; }
+                    if (!find_among_b(z, a_5)) { z->c = z->l - v_17; goto lab19; }
+                    z->bra = z->c;
+                    if (i_p2 > z->c) { z->c = z->l - v_17; goto lab19; }
+                    {
+                        int ret = slice_del(z);
+                        if (ret < 0) return ret;
+                    }
+                lab19:
                     ;
                 }
                 break;
         }
-    lab5:
-        z->c = z->l - v_7;
+    lab13:
+        z->c = z->l - v_14;
     }
-    return 1;
-}
-
-extern int german_UTF_8_stem(struct SN_env * z) {
     {
-        int v_1 = z->c;
+        int v_18 = z->l - z->c;
+        z->ket = z->c;
+        if (!find_among_b(z, a_7)) goto lab20;
+        z->bra = z->c;
         {
-            int ret = r_prelude(z);
+            int ret = skip_b_utf8(z->p, z->c, z->lb, 1);
+            if (ret < 0) goto lab20;
+            z->c = ret;
+        }
+        if (z->c <= z->lb) goto lab20;
+        {
+            int ret = slice_del(z);
             if (ret < 0) return ret;
         }
-        z->c = v_1;
-    }
-    {
-        int v_2 = z->c;
-        {
-            int ret = r_mark_regions(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_2;
-    }
-    z->lb = z->c; z->c = z->l;
-    {
-        int ret = r_standard_suffix(z);
-        if (ret < 0) return ret;
+    lab20:
+        z->c = z->l - v_18;
     }
     z->c = z->lb;
     {
-        int v_3 = z->c;
-        {
-            int ret = r_postlude(z);
-            if (ret < 0) return ret;
+        int v_19 = z->c;
+        while (1) {
+            int v_20 = z->c;
+            z->bra = z->c;
+            among_var = find_among(z, a_1);
+            z->ket = z->c;
+            switch (among_var) {
+                case 1:
+                    {
+                        int ret = slice_from_s(z, 1, s_12);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                case 2:
+                    {
+                        int ret = slice_from_s(z, 1, s_13);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                case 3:
+                    {
+                        int ret = slice_from_s(z, 1, s_14);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                case 4:
+                    {
+                        int ret = slice_from_s(z, 1, s_15);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                case 5:
+                    {
+                        int ret = skip_utf8(z->p, z->c, z->l, 1);
+                        if (ret < 0) goto lab22;
+                        z->c = ret;
+                    }
+                    break;
+            }
+            continue;
+        lab22:
+            z->c = v_20;
+            break;
         }
-        z->c = v_3;
+        z->c = v_19;
     }
     return 1;
 }
-
-extern struct SN_env * german_UTF_8_create_env(void) {
-    struct SN_env * z = SN_new_env(sizeof(SN_local));
-    if (z) {
-        ((SN_local *)z)->i_p2 = 0;
-        ((SN_local *)z)->i_p1 = 0;
-    }
-    return z;
-}
-
-extern void german_UTF_8_close_env(struct SN_env * z) {
-    SN_delete_env(z);
-}
-

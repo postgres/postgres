@@ -52,7 +52,7 @@
 #ifdef calloc
 #undef calloc
 #endif
-#define calloc(a,b)		palloc0((a) * (b))
+#define calloc(a,b)		palloc0_mul(a,b)
 
 #ifdef realloc
 #undef realloc

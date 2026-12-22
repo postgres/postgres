@@ -3154,9 +3154,11 @@ largehearted
     <literal>armenian</literal>,
     <literal>basque</literal>,
     <literal>catalan</literal>,
+    <literal>czech</literal>,
     <literal>danish</literal>,
     <literal>dutch</literal>,
     <literal>dutch_porter</literal>,
+    <literal>earlymodernenglish</literal>,
     <literal>english</literal>,
     <literal>esperanto</literal>,
     <literal>estonian</literal>,
@@ -3172,16 +3174,19 @@ largehearted
     <literal>lithuanian</literal>,
     <literal>nepali</literal>,
     <literal>norwegian</literal>,
+    <literal>persian</literal>,
     <literal>polish</literal>,
     <literal>porter</literal>,
     <literal>portuguese</literal>,
     <literal>romanian</literal>,
     <literal>russian</literal>,
     <literal>serbian</literal>,
+    <literal>sesotho</literal>,
     <literal>spanish</literal>,
     <literal>swedish</literal>,
     <literal>tamil</literal>,
     <literal>turkish</literal>,
+    <literal>ukrainian</literal>,
     and
     <literal>yiddish</literal>.
 
@@ -3189,12 +3194,15 @@ largehearted
     and the <literal>dutch_porter</literal> algorithm is an old stemmer
     for Dutch (it was called <literal>dutch</literal>
     in <productname>PostgreSQL</productname> releases before 19).
+    The <literal>earlymodernenglish</literal> algorithm is a variant of
+    the <literal>english</literal> stemmer for texts in Early Modern
+    English, such as Shakespeare's.
     The rest are the currently-recommended stemmers for their
     respective languages.
 
-    All these algorithms except <literal>porter</literal>
-    and <literal>dutch_porter</literal> have built-in dictionaries
-    provided, most with stopword lists attached.
+    All these algorithms except <literal>porter</literal>,
+    <literal>dutch_porter</literal>, and <literal>earlymodernenglish</literal>
+    have built-in dictionaries provided, most with stopword lists attached.
     For example, there is a built-in definition equivalent to
 
 <programlisting>
@@ -3926,6 +3934,7 @@ Parser: "pg_catalog.default"
  pg_catalog | armenian_stem   | snowball stemmer for armenian language
  pg_catalog | basque_stem     | snowball stemmer for basque language
  pg_catalog | catalan_stem    | snowball stemmer for catalan language
+ pg_catalog | czech_stem      | snowball stemmer for czech language
  pg_catalog | danish_stem     | snowball stemmer for danish language
  pg_catalog | dutch_stem      | snowball stemmer for dutch language
  pg_catalog | english_stem    | snowball stemmer for english language
@@ -3943,16 +3952,19 @@ Parser: "pg_catalog.default"
  pg_catalog | lithuanian_stem | snowball stemmer for lithuanian language
  pg_catalog | nepali_stem     | snowball stemmer for nepali language
  pg_catalog | norwegian_stem  | snowball stemmer for norwegian language
+ pg_catalog | persian_stem    | snowball stemmer for persian language
  pg_catalog | polish_stem     | snowball stemmer for polish language
  pg_catalog | portuguese_stem | snowball stemmer for portuguese language
  pg_catalog | romanian_stem   | snowball stemmer for romanian language
  pg_catalog | russian_stem    | snowball stemmer for russian language
  pg_catalog | serbian_stem    | snowball stemmer for serbian language
+ pg_catalog | sesotho_stem    | snowball stemmer for sesotho language
  pg_catalog | simple          | simple dictionary: just lower case and check for stopword
  pg_catalog | spanish_stem    | snowball stemmer for spanish language
  pg_catalog | swedish_stem    | snowball stemmer for swedish language
  pg_catalog | tamil_stem      | snowball stemmer for tamil language
  pg_catalog | turkish_stem    | snowball stemmer for turkish language
+ pg_catalog | ukrainian_stem  | snowball stemmer for ukrainian language
  pg_catalog | yiddish_stem    | snowball stemmer for yiddish language
 </screen>
      </para>

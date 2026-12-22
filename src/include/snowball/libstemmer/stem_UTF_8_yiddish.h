@@ -1,11 +1,13 @@
-/* Generated from yiddish.sbl by Snowball 3.0.0 - https://snowballstem.org/ */
+/* Generated from yiddish.sbl by Snowball 3.2.1 - https://snowballstem.org/ */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-extern struct SN_env * yiddish_UTF_8_create_env(void);
-extern void yiddish_UTF_8_close_env(struct SN_env * z);
+struct SN_env;
+
+#define yiddish_UTF_8_create_env SN_new_env_no_vars
+#define yiddish_UTF_8_close_env SN_delete_env
 
 extern int yiddish_UTF_8_stem(struct SN_env * z);
 

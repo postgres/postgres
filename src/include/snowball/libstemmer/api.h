@@ -1,16 +1,19 @@
 #ifndef SNOWBALL_API_H_INCLUDED
 #define SNOWBALL_API_H_INCLUDED
 
+#ifdef SNOWBALL_WIDE
+# ifndef __cplusplus
+/* wchar_t is a built-in type in C++, but not in C. */
+#  include <stddef.h>
+# endif
+typedef wchar_t symbol;
+// Use a different typename - for C++ this then means that the runtime helper
+// functions that depend on sizeof(symbol) will be distinct thanks to
+// overloading on SN_env and/or symbol.
+# define SN_env SN_env_w
+#else
 typedef unsigned char symbol;
-
-/* Or replace 'char' above with 'short' for 16 bit characters.
-
-   More precisely, replace 'char' with whatever type guarantees the
-   character width you need. Note however that sizeof(symbol) should divide
-   HEAD, defined in snowball_runtime.h as 2*sizeof(int), without remainder,
-   otherwise there is an alignment problem. In the unlikely event of a problem
-   here, consult Martin Porter.
-*/
+#endif
 
 struct SN_env {
     symbol * p;
@@ -23,6 +26,7 @@ extern "C" {
 #endif
 
 extern struct SN_env * SN_new_env(int alloc_size);
+extern struct SN_env * SN_new_env_no_vars(void);
 extern void SN_delete_env(struct SN_env * z);
 
 extern int SN_set_current(struct SN_env * z, int size, const symbol * s);

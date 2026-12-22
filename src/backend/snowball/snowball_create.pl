@@ -16,6 +16,7 @@ our @languages = qw(
   armenian
   basque
   catalan
+  czech
   danish
   dutch
   english
@@ -33,15 +34,18 @@ our @languages = qw(
   lithuanian
   nepali
   norwegian
+  persian
   polish
   portuguese
   romanian
   russian
   serbian
+  sesotho
   spanish
   swedish
   tamil
   turkish
+  ukrainian
   yiddish
 );
 

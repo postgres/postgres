@@ -20,7 +20,7 @@ OBJS = \
 	$(WIN32RES) \
 	api.o \
 	dict_snowball.o \
-	utilities.o
+	snowball_runtime.o
 
 OBJS += \
 	stem_ISO_8859_1_basque.o \
@@ -40,6 +40,7 @@ OBJS += \
 	stem_ISO_8859_1_portuguese.o \
 	stem_ISO_8859_1_spanish.o \
 	stem_ISO_8859_1_swedish.o \
+	stem_ISO_8859_2_czech.o \
 	stem_ISO_8859_2_hungarian.o \
 	stem_ISO_8859_2_polish.o \
 	stem_KOI8_R_russian.o \
@@ -47,9 +48,11 @@ OBJS += \
 	stem_UTF_8_armenian.o \
 	stem_UTF_8_basque.o \
 	stem_UTF_8_catalan.o \
+	stem_UTF_8_czech.o \
 	stem_UTF_8_danish.o \
 	stem_UTF_8_dutch.o \
 	stem_UTF_8_dutch_porter.o \
+	stem_UTF_8_earlymodernenglish.o \
 	stem_UTF_8_english.o \
 	stem_UTF_8_esperanto.o \
 	stem_UTF_8_estonian.o \
@@ -65,16 +68,19 @@ OBJS += \
 	stem_UTF_8_lithuanian.o \
 	stem_UTF_8_nepali.o \
 	stem_UTF_8_norwegian.o \
+	stem_UTF_8_persian.o \
 	stem_UTF_8_polish.o \
 	stem_UTF_8_porter.o \
 	stem_UTF_8_portuguese.o \
 	stem_UTF_8_romanian.o \
 	stem_UTF_8_russian.o \
 	stem_UTF_8_serbian.o \
+	stem_UTF_8_sesotho.o \
 	stem_UTF_8_spanish.o \
 	stem_UTF_8_swedish.o \
 	stem_UTF_8_tamil.o \
 	stem_UTF_8_turkish.o \
+	stem_UTF_8_ukrainian.o \
 	stem_UTF_8_yiddish.o
 
 stop_files = \

@@ -12,7 +12,9 @@ to pull from their git repository
 
 git clone https://github.com/snowballstem/snowball.git
 
-and then building the derived files is as simple as
+If there is a recent formal-release tag, check out that commit,
+otherwise choose as stable-looking a commit as you can.
+Then building the derived files is as simple as
 
 cd snowball
 make
@@ -29,8 +31,8 @@ We choose to include the derived files in the PostgreSQL distribution
 because most installations will not have the Snowball compiler available.
 
 We are currently synced with the Snowball git commit
-2d2e312df56f2ede014a4ffb3e91e6dea43c24be
-of 2025-12-15.
+dfa0d1823b8dfed6ae4f16cdd04b523f281d245b (tag v3.2.1)
+of 2026-12-02.
 
 To update the PostgreSQL sources from a new Snowball version:
 

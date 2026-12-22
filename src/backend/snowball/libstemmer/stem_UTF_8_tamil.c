@@ -1,4 +1,4 @@
-/* Generated from tamil.sbl by Snowball 3.0.0 - https://snowballstem.org/ */
+/* Generated from tamil.sbl by Snowball 3.2.1 - https://snowballstem.org/ */
 
 #include "stem_UTF_8_tamil.h"
 
@@ -13,6 +13,12 @@ struct SN_local {
 
 typedef struct SN_local SN_local;
 
+#ifdef SNOWBALL_BIGENDIAN
+#define S(W) ((0x##W & 0xff) << 8 | 0x##W >> 8)
+#else
+#define S(W) (0x##W)
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -21,674 +27,353 @@ extern int tamil_UTF_8_stem(struct SN_env * z);
 }
 #endif
 
-static int r_has_min_length(struct SN_env * z);
-static int r_remove_common_word_endings(struct SN_env * z);
-static int r_remove_tense_suffixes(struct SN_env * z);
-static int r_remove_tense_suffix(struct SN_env * z);
 static int r_fix_endings(struct SN_env * z);
 static int r_fix_ending(struct SN_env * z);
 static int r_fix_va_start(struct SN_env * z);
-static int r_remove_vetrumai_urupukal(struct SN_env * z);
-static int r_remove_um(struct SN_env * z);
-static int r_remove_command_suffixes(struct SN_env * z);
-static int r_remove_pronoun_prefixes(struct SN_env * z);
-static int r_remove_question_prefixes(struct SN_env * z);
-static int r_remove_question_suffixes(struct SN_env * z);
-static int r_remove_plural_suffix(struct SN_env * z);
 
+#define s_9 (s_4 + 3)
+#define s_8 (s_11 + 3)
+#define s_11 (s_6 + 3)
 static const symbol s_0[] = { 0xE0, 0xAE, 0x93 };
 static const symbol s_1[] = { 0xE0, 0xAE, 0x92 };
 static const symbol s_2[] = { 0xE0, 0xAE, 0x89 };
 static const symbol s_3[] = { 0xE0, 0xAE, 0x8A };
-static const symbol s_4[] = { 0xE0, 0xAE, 0x8E };
-static const symbol s_5[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_6[] = { 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_7[] = { 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D };
-static const symbol s_8[] = { 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81 };
-static const symbol s_9[] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_10[] = { 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_11[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_12[] = { 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_13[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_14[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_15[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_16[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_17[] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x99, 0xE0, 0xAF, 0x8D };
-static const symbol s_18[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_19[] = { 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D };
-static const symbol s_20[] = { 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_21[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_22[] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_23[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_24[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_25[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_26[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_27[] = { 0xE0, 0xAE, 0xAE };
-static const symbol s_28[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_29[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_30[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_31[] = { 0xE0, 0xAE, 0xBF };
-static const symbol s_32[] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_33[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_34[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_35[] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_36[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_37[] = { 0xE0, 0xAE, 0x9A };
-static const symbol s_38[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_39[] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_40[] = { 0xE0, 0xAF, 0x8D };
-
-static const symbol s_0_0[6] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAF, 0x81 };
-static const symbol s_0_1[6] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAF, 0x82 };
-static const symbol s_0_2[6] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAF, 0x8A };
-static const symbol s_0_3[6] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAF, 0x8B };
-static const struct among a_0[4] = {
-{ 6, s_0_0, 0, 3, 0},
-{ 6, s_0_1, 0, 4, 0},
-{ 6, s_0_2, 0, 2, 0},
-{ 6, s_0_3, 0, 1, 0}
+static const symbol s_4[] = { 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
+static const symbol s_5[] = { 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D };
+static const symbol s_6[] = {
+    0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81, 0xE0, 0xAE,
+    0xAE, 0xE0, 0xAF, 0x8D
+};
+static const symbol s_7[] = { 0xE0, 0xAF, 0x88 };
+static const symbol s_10[] = { 0xE0, 0xAE, 0x8E };
+static const symbol s_14[] = { 0xE0, 0xAE, 0x9A };
+static const symbol s_12[] = {
+    0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF,
+    0x8D
+};
+static const symbol s_13[] = {
+    0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x99, 0xE0, 0xAF,
+    0x8D
 };
 
-static const symbol s_1_0[3] = { 0xE0, 0xAE, 0x95 };
-static const symbol s_1_1[3] = { 0xE0, 0xAE, 0x99 };
-static const symbol s_1_2[3] = { 0xE0, 0xAE, 0x9A };
-static const symbol s_1_3[3] = { 0xE0, 0xAE, 0x9E };
-static const symbol s_1_4[3] = { 0xE0, 0xAE, 0xA4 };
-static const symbol s_1_5[3] = { 0xE0, 0xAE, 0xA8 };
-static const symbol s_1_6[3] = { 0xE0, 0xAE, 0xAA };
-static const symbol s_1_7[3] = { 0xE0, 0xAE, 0xAE };
-static const symbol s_1_8[3] = { 0xE0, 0xAE, 0xAF };
-static const symbol s_1_9[3] = { 0xE0, 0xAE, 0xB5 };
-static const struct among a_1[10] = {
-{ 3, s_1_0, 0, -1, 0},
-{ 3, s_1_1, 0, -1, 0},
-{ 3, s_1_2, 0, -1, 0},
-{ 3, s_1_3, 0, -1, 0},
-{ 3, s_1_4, 0, -1, 0},
-{ 3, s_1_5, 0, -1, 0},
-{ 3, s_1_6, 0, -1, 0},
-{ 3, s_1_7, 0, -1, 0},
-{ 3, s_1_8, 0, -1, 0},
-{ 3, s_1_9, 0, -1, 0}
+static const unsigned short a_0[] = {
+    0x0000 , 0x0005 , 0x0006 , S(AEE0), S(E0B5), S(00AF), 0x0000 , 0x8B81 ,
+    0xFFFD , 0xFFFC , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0xFFFE , 0xFFFF
 };
 
-static const symbol s_2_0[3] = { 0xE0, 0xAF, 0x80 };
-static const symbol s_2_1[3] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_2_2[3] = { 0xE0, 0xAE, 0xBF };
-static const struct among a_2[3] = {
-{ 3, s_2_0, 0, -1, 0},
-{ 3, s_2_1, 0, -1, 0},
-{ 3, s_2_2, 0, -1, 0}
+static const unsigned short a_1[] = {
+    0x0000 , 0x0002 , 0x0004 , S(AEE0), 0x0000 , 0xB595 , 0xC001 , 0x0000 ,
+    0x0000 , 0x0000 , 0xC001 , 0xC001 , 0x0000 , 0x0000 , 0x0000 , 0xC001 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0xC001 , 0x0000 , 0x0000 ,
+    0x0000 , 0xC001 , 0x0000 , 0xC001 , 0x0000 , 0x0000 , 0x0000 , 0xC001 ,
+    0xC001 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0xC001
 };
 
-static const symbol s_3_0[3] = { 0xE0, 0xAF, 0x80 };
-static const symbol s_3_1[3] = { 0xE0, 0xAF, 0x81 };
-static const symbol s_3_2[3] = { 0xE0, 0xAF, 0x82 };
-static const symbol s_3_3[3] = { 0xE0, 0xAF, 0x86 };
-static const symbol s_3_4[3] = { 0xE0, 0xAF, 0x87 };
-static const symbol s_3_5[3] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_3_6[3] = { 0xE0, 0xAE, 0xBE };
-static const symbol s_3_7[3] = { 0xE0, 0xAE, 0xBF };
-static const struct among a_3[8] = {
-{ 3, s_3_0, 0, -1, 0},
-{ 3, s_3_1, 0, -1, 0},
-{ 3, s_3_2, 0, -1, 0},
-{ 3, s_3_3, 0, -1, 0},
-{ 3, s_3_4, 0, -1, 0},
-{ 3, s_3_5, 0, -1, 0},
-{ 3, s_3_6, 0, -1, 0},
-{ 3, s_3_7, 0, -1, 0}
+static const unsigned short a_2[] = {
+    0x0000 , 0xBF80 , 0x0042 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0042 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0046 , 0x0000 , 0x0002 , 0xC001 , S(AFE0), 0x0000 , 0x0002 ,
+    0xC001 , S(AEE0)
 };
 
-static const symbol s_4_1[3] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_4_2[3] = { 0xE0, 0xAF, 0x8D };
-static const struct among a_4[3] = {
-{ 0, 0, 0, 2, 0},
-{ 3, s_4_1, -1, 1, 0},
-{ 3, s_4_2, -2, 1, 0}
+static const unsigned short a_3[] = {
+    0x0000 , 0xBF80 , 0x0042 , 0x0042 , 0x0042 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0042 , 0x0042 , 0x0042 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0046 , 0x0046 , 0x0000 , 0x0002 , 0xC001 , S(AFE0), 0x0000 , 0x0002 ,
+    0xC001 , S(AEE0)
 };
 
-static const symbol s_5_0[6] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x81 };
-static const symbol s_5_1[9] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_2[15] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_3[12] = { 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_4[12] = { 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_5[6] = { 0xE0, 0xAE, 0x99, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_6[12] = { 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_7[12] = { 0xE0, 0xAE, 0xA4, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xA4, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_8[12] = { 0xE0, 0xAE, 0xA8, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xA4, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_9[6] = { 0xE0, 0xAE, 0xA8, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_10[12] = { 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xAA, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_11[6] = { 0xE0, 0xAE, 0xAF, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_12[12] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_13[6] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAF, 0x8D };
-static const symbol s_5_14[9] = { 0xE0, 0xAE, 0xA8, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xA4 };
-static const symbol s_5_15[3] = { 0xE0, 0xAE, 0xAF };
-static const symbol s_5_16[3] = { 0xE0, 0xAE, 0xB5 };
-static const struct among a_5[17] = {
-{ 6, s_5_0, 0, 8, 0},
-{ 9, s_5_1, 0, 7, 0},
-{ 15, s_5_2, 0, 7, 0},
-{ 12, s_5_3, 0, 3, 0},
-{ 12, s_5_4, 0, 4, 0},
-{ 6, s_5_5, 0, 9, 0},
-{ 12, s_5_6, 0, 5, 0},
-{ 12, s_5_7, 0, 6, 0},
-{ 12, s_5_8, 0, 1, 0},
-{ 6, s_5_9, 0, 1, 0},
-{ 12, s_5_10, 0, 3, 0},
-{ 6, s_5_11, 0, 2, 0},
-{ 12, s_5_12, 0, 4, 0},
-{ 6, s_5_13, 0, 1, 0},
-{ 9, s_5_14, 0, 1, 0},
-{ 3, s_5_15, 0, 1, 0},
-{ 3, s_5_16, 0, 1, 0}
+static const unsigned short a_4[] = {
+    0x0002 , 0x888D , 0x0004 , 0x0004 , 0x0000 , 0x0002 , 0xFFFF , S(AFE0)
 };
 
-static const symbol s_6_0[3] = { 0xE0, 0xAE, 0x95 };
-static const symbol s_6_1[3] = { 0xE0, 0xAE, 0x9A };
-static const symbol s_6_2[3] = { 0xE0, 0xAE, 0x9F };
-static const symbol s_6_3[3] = { 0xE0, 0xAE, 0xA4 };
-static const symbol s_6_4[3] = { 0xE0, 0xAE, 0xAA };
-static const symbol s_6_5[3] = { 0xE0, 0xAE, 0xB1 };
-static const struct among a_6[6] = {
-{ 3, s_6_0, 0, -1, 0},
-{ 3, s_6_1, 0, -1, 0},
-{ 3, s_6_2, 0, -1, 0},
-{ 3, s_6_3, 0, -1, 0},
-{ 3, s_6_4, 0, -1, 0},
-{ 3, s_6_5, 0, -1, 0}
+static const unsigned short a_5[] = {
+    0x0000 , 0xB581 , 0x0037 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x003D , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00D0 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x00BA , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00BA , 0x0000 ,
+    0x0005 , 0xFFF8 , S(AEE0), S(E0A9), S(00AF), 0x0000 , 0x0002 , 0x0041 ,
+    S(AFE0), 0x0000 , 0xB595 , 0x0064 , 0x0000 , 0x0000 , 0x0000 , 0x00A1 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00A5 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x00AC , 0x0000 , 0x0000 , 0x0000 , 0x00BA , 0x0000 ,
+    0x00BE , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00C5 , 0x0000 , 0x00C9 ,
+    0x0000 , 0x0000 , 0x0000 , 0x00BA , 0x0000 , 0x0002 , 0x0068 , S(AEE0),
+    0x0000 , 0x818D , 0x006C , 0x0070 , 0x0000 , 0x0002 , 0xFFF9 , S(AFE0),
+    0x0000 , 0x0002 , 0x0074 , S(AFE0), 0x0000 , 0xB195 , 0x0093 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0099 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x009D , 0x0000 , 0x0005 , 0xFFF9 , S(AFE0), S(E081),
+    S(00AE), 0x0000 , 0x0002 , 0xFFFD , S(AEE0), 0x0000 , 0x0002 , 0xFFFC ,
+    S(AEE0), 0x0000 , 0x0002 , 0xFFF7 , S(AEE0), 0x0000 , 0x0008 , 0xFFFB ,
+    S(AEE0), S(E09F), S(8DAF), S(AEE0), 0x0000 , 0x0005 , 0x00B2 , S(AFE0),
+    S(E08D), S(00AE), 0x0000 , 0xA4A8 , 0x00B6 , 0x00BA , 0x0000 , 0x0002 ,
+    0xFFFA , S(AEE0), 0x0000 , 0x0002 , 0xFFFF , S(AEE0), 0x0000 , 0x0008 ,
+    0xFFFD , S(AEE0), S(E09F), S(8DAF), S(AEE0), 0x0000 , 0x0002 , 0xFFFE ,
+    S(AEE0), 0x0000 , 0x0008 , 0xFFFC , S(AEE0), S(E0A9), S(8DAF), S(AEE0),
+    0x0000 , 0x0008 , 0xFFFF , S(AEE0), S(E0A8), S(8DAF), S(AEE0)
 };
 
-static const symbol s_7_0[3] = { 0xE0, 0xAE, 0x95 };
-static const symbol s_7_1[3] = { 0xE0, 0xAE, 0x9A };
-static const symbol s_7_2[3] = { 0xE0, 0xAE, 0x9F };
-static const symbol s_7_3[3] = { 0xE0, 0xAE, 0xA4 };
-static const symbol s_7_4[3] = { 0xE0, 0xAE, 0xAA };
-static const symbol s_7_5[3] = { 0xE0, 0xAE, 0xB1 };
-static const struct among a_7[6] = {
-{ 3, s_7_0, 0, -1, 0},
-{ 3, s_7_1, 0, -1, 0},
-{ 3, s_7_2, 0, -1, 0},
-{ 3, s_7_3, 0, -1, 0},
-{ 3, s_7_4, 0, -1, 0},
-{ 3, s_7_5, 0, -1, 0}
+static const unsigned short a_6[] = {
+    0x0000 , 0xB195 , 0x001F , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x001F ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x001F , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x001F , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x001F ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x001F , 0x0000 ,
+    0x0002 , 0xC001 , S(AEE0)
 };
 
-static const symbol s_8_0[3] = { 0xE0, 0xAE, 0x9E };
-static const symbol s_8_1[3] = { 0xE0, 0xAE, 0xA3 };
-static const symbol s_8_2[3] = { 0xE0, 0xAE, 0xA8 };
-static const symbol s_8_3[3] = { 0xE0, 0xAE, 0xA9 };
-static const symbol s_8_4[3] = { 0xE0, 0xAE, 0xAE };
-static const symbol s_8_5[3] = { 0xE0, 0xAE, 0xAF };
-static const symbol s_8_6[3] = { 0xE0, 0xAE, 0xB0 };
-static const symbol s_8_7[3] = { 0xE0, 0xAE, 0xB2 };
-static const symbol s_8_8[3] = { 0xE0, 0xAE, 0xB3 };
-static const symbol s_8_9[3] = { 0xE0, 0xAE, 0xB4 };
-static const symbol s_8_10[3] = { 0xE0, 0xAE, 0xB5 };
-static const struct among a_8[11] = {
-{ 3, s_8_0, 0, -1, 0},
-{ 3, s_8_1, 0, -1, 0},
-{ 3, s_8_2, 0, -1, 0},
-{ 3, s_8_3, 0, -1, 0},
-{ 3, s_8_4, 0, -1, 0},
-{ 3, s_8_5, 0, -1, 0},
-{ 3, s_8_6, 0, -1, 0},
-{ 3, s_8_7, 0, -1, 0},
-{ 3, s_8_8, 0, -1, 0},
-{ 3, s_8_9, 0, -1, 0},
-{ 3, s_8_10, 0, -1, 0}
+static const unsigned short a_7[] = {
+    0x0000 , 0xB59E , 0x001A , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x001A ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x001A , 0x001A , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x001A , 0x001A , 0x001A , 0x0000 , 0x001A , 0x001A ,
+    0x001A , 0x001A , 0x0000 , 0x0002 , 0xC001 , S(AEE0)
 };
 
-static const symbol s_9_0[3] = { 0xE0, 0xAF, 0x80 };
-static const symbol s_9_1[3] = { 0xE0, 0xAF, 0x81 };
-static const symbol s_9_2[3] = { 0xE0, 0xAF, 0x82 };
-static const symbol s_9_3[3] = { 0xE0, 0xAF, 0x86 };
-static const symbol s_9_4[3] = { 0xE0, 0xAF, 0x87 };
-static const symbol s_9_5[3] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_9_6[3] = { 0xE0, 0xAF, 0x8D };
-static const symbol s_9_7[3] = { 0xE0, 0xAE, 0xBE };
-static const symbol s_9_8[3] = { 0xE0, 0xAE, 0xBF };
-static const struct among a_9[9] = {
-{ 3, s_9_0, 0, -1, 0},
-{ 3, s_9_1, 0, -1, 0},
-{ 3, s_9_2, 0, -1, 0},
-{ 3, s_9_3, 0, -1, 0},
-{ 3, s_9_4, 0, -1, 0},
-{ 3, s_9_5, 0, -1, 0},
-{ 3, s_9_6, 0, -1, 0},
-{ 3, s_9_7, 0, -1, 0},
-{ 3, s_9_8, 0, -1, 0}
+static const unsigned short a_8[] = {
+    0x0000 , 0xBF80 , 0x0042 , 0x0042 , 0x0042 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0042 , 0x0042 , 0x0042 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0042 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0046 , 0x0046 , 0x0000 , 0x0002 , 0xC001 , S(AFE0), 0x0000 , 0x0002 ,
+    0xC001 , S(AEE0)
 };
 
-static const symbol s_10_0[3] = { 0xE0, 0xAE, 0x85 };
-static const symbol s_10_1[3] = { 0xE0, 0xAE, 0x87 };
-static const symbol s_10_2[3] = { 0xE0, 0xAE, 0x89 };
-static const struct among a_10[3] = {
-{ 3, s_10_0, 0, -1, 0},
-{ 3, s_10_1, 0, -1, 0},
-{ 3, s_10_2, 0, -1, 0}
+static const unsigned short a_9[] = {
+    0x0000 , 0x0002 , 0x0004 , S(AEE0), 0x0000 , 0x8985 , 0xC001 , 0x0000 ,
+    0xC001 , 0x0000 , 0xC001
 };
 
-static const symbol s_11_0[3] = { 0xE0, 0xAE, 0x95 };
-static const symbol s_11_1[3] = { 0xE0, 0xAE, 0x99 };
-static const symbol s_11_2[3] = { 0xE0, 0xAE, 0x9A };
-static const symbol s_11_3[3] = { 0xE0, 0xAE, 0x9E };
-static const symbol s_11_4[3] = { 0xE0, 0xAE, 0xA4 };
-static const symbol s_11_5[3] = { 0xE0, 0xAE, 0xA8 };
-static const symbol s_11_6[3] = { 0xE0, 0xAE, 0xAA };
-static const symbol s_11_7[3] = { 0xE0, 0xAE, 0xAE };
-static const symbol s_11_8[3] = { 0xE0, 0xAE, 0xAF };
-static const symbol s_11_9[3] = { 0xE0, 0xAE, 0xB5 };
-static const struct among a_11[10] = {
-{ 3, s_11_0, 0, -1, 0},
-{ 3, s_11_1, 0, -1, 0},
-{ 3, s_11_2, 0, -1, 0},
-{ 3, s_11_3, 0, -1, 0},
-{ 3, s_11_4, 0, -1, 0},
-{ 3, s_11_5, 0, -1, 0},
-{ 3, s_11_6, 0, -1, 0},
-{ 3, s_11_7, 0, -1, 0},
-{ 3, s_11_8, 0, -1, 0},
-{ 3, s_11_9, 0, -1, 0}
+static const unsigned short a_10[] = {
+    0x0000 , 0x0009 , 0x0008 , S(AEE0), S(E095), S(B3AE), S(AFE0), S(008D),
+    0x0004 , 0x0003 , 0x000D , S(AFE0), S(008D), 0x0000 , 0xB199 , 0x0028 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x002E , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0032 ,
+    0x0000 , 0x0005 , 0xFFFF , S(AFE0), S(E081), S(00AE), 0x0000 , 0x0002 ,
+    0xFFFD , S(AEE0), 0x0000 , 0x0002 , 0xFFFE , S(AEE0)
 };
 
-static const symbol s_12_0[3] = { 0xE0, 0xAE, 0x95 };
-static const symbol s_12_1[3] = { 0xE0, 0xAE, 0x9A };
-static const symbol s_12_2[3] = { 0xE0, 0xAE, 0x9F };
-static const symbol s_12_3[3] = { 0xE0, 0xAE, 0xA4 };
-static const symbol s_12_4[3] = { 0xE0, 0xAE, 0xAA };
-static const symbol s_12_5[3] = { 0xE0, 0xAE, 0xB1 };
-static const struct among a_12[6] = {
-{ 3, s_12_0, 0, -1, 0},
-{ 3, s_12_1, 0, -1, 0},
-{ 3, s_12_2, 0, -1, 0},
-{ 3, s_12_3, 0, -1, 0},
-{ 3, s_12_4, 0, -1, 0},
-{ 3, s_12_5, 0, -1, 0}
+static const unsigned short a_11[] = {
+    0x0000 , 0xBE87 , 0x003A , 0x0000 , 0x0000 , 0x0000 , 0x003A , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x003E , 0x0000 , 0x0002 , 0xC001 , S(AFE0), 0x0000 , 0x0002 ,
+    0xC001 , S(AEE0)
 };
 
-static const symbol s_13_0[9] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_13_1[18] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x99, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_13_2[15] = { 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_13_3[15] = { 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const struct among a_13[4] = {
-{ 9, s_13_0, 0, 4, 0},
-{ 18, s_13_1, -1, 1, 0},
-{ 15, s_13_2, -2, 3, 0},
-{ 15, s_13_3, -3, 2, 0}
+static const unsigned short a_12[] = {
+    0x0000 , 0x0003 , 0x0005 , S(AEE0), S(00BF), 0x0000 , 0xAAB5 , 0x0009 ,
+    0x0009 , 0x0000 , 0x0002 , 0xC001 , S(AEE0)
 };
 
-static const symbol s_14_0[3] = { 0xE0, 0xAF, 0x87 };
-static const symbol s_14_1[3] = { 0xE0, 0xAF, 0x8B };
-static const symbol s_14_2[3] = { 0xE0, 0xAE, 0xBE };
-static const struct among a_14[3] = {
-{ 3, s_14_0, 0, -1, 0},
-{ 3, s_14_1, 0, -1, 0},
-{ 3, s_14_2, 0, -1, 0}
+static const unsigned short a_13[] = {
+    0x0000 , 0xBF81 , 0x0041 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x00BA , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00D1 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x013B , 0x0000 , 0x0000 , 0x0000 , 0x00A7 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0144 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x015E , 0x0000 , 0x0000 , 0x0182 , 0x0189 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0192 , 0x0000 , 0x0002 , 0x0045 , S(AFE0), 0x0000 , 0xB19F , 0x005A ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00A7 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x00B1 , 0x0000 , 0x0002 , 0x005E , S(AEE0), 0x0000 , 0xBF8D ,
+    0x0093 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x009D , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x00A1 , 0x0000 , 0x0005 , 0x0099 , S(AEE0), S(E09F),
+    S(00AF), 0x0000 , 0xAABF , 0x009D , 0x00A1 , 0x0000 , 0x0002 , 0xFFFD ,
+    S(AEE0), 0x0000 , 0x0005 , 0xFFFD , S(AEE0), S(E0B5), S(00AE), 0x0000 ,
+    0x000E , 0xFFFD , S(AEE0), S(E0AA), S(9FAE), S(AFE0), S(E08D), S(9FAE),
+    S(AEE0), 0x0000 , 0x000B , 0xFFFF , S(AFE0), S(E086), S(A9AE), S(AFE0),
+    S(E08D), S(00AE), 0x0000 , 0x0002 , 0x00BE , S(AFE0), 0x0000 , 0x9FB2 ,
+    0x00C2 , 0x00C8 , 0x0000 , 0x0005 , 0xFFFF , S(AFE0), S(E081), S(00AE),
+    0x0000 , 0x000B , 0xFFFF , S(AEE0), S(E0BF), S(B2AE), S(AFE0), S(E08D),
+    S(00AE), 0x0000 , 0x0002 , 0x00D5 , S(AFE0), 0x0000 , 0xA9AE , 0x00D9 ,
+    0x00E0 , 0x0000 , 0x0008 , 0xFFFF , S(AFE0), S(E081), S(9FAE), S(AEE0),
+    0x0000 , 0x0002 , 0x00E4 , S(AEE0), 0x0000 , 0xBE81 , 0x0124 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x012B , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0131 , 0x0000 , 0x0008 , 0xFFFF , S(AFE0),
+    S(E086), S(A9AE), S(AFE0), 0x0000 , 0x0005 , 0xFFFF , S(AEE0), S(E0BF),
+    S(00AE), 0x0000 , 0x000E , 0xFFFD , S(AFE0), S(E086), S(B2AE), S(AFE0),
+    S(E08D), S(B2AE), S(AEE0), 0x0000 , 0x000B , 0xFFFD , S(AEE0), S(E0AA),
+    S(9FAE), S(AFE0), S(E08D), S(00AE), 0x0000 , 0x0002 , 0x0148 , S(AEE0),
+    0x0000 , 0x86BE , 0x014C , 0x0150 , 0x0000 , 0x0002 , 0xFFFF , S(AFE0),
+    0x0000 , 0x0005 , 0x0156 , S(AEE0), S(E0A4), S(00AE), 0x0003 , 0x0009 ,
+    0xFFFD , S(AEE0), S(E0AA), S(9FAE), S(AEE0), S(00BF), 0x0000 , 0x0002 ,
+    0x0162 , S(AEE0), 0x0000 , 0x88BF , 0x0166 , 0x016D , 0x0000 , 0x0008 ,
+    0xFFFF , S(AFE0), S(E081), S(9FAE), S(AFE0), 0x0000 , 0x0002 , 0x0171 ,
+    S(AEE0), 0x0000 , 0x95B0 , 0x0175 , 0x017B , 0x0000 , 0x0005 , 0xFFFF ,
+    S(AEE0), S(E0BE), S(00AE), 0x0000 , 0x0008 , 0xFFFD , S(AEE0), S(E095),
+    S(81AF), S(AEE0), 0x0000 , 0x0008 , 0xFFFE , S(AEE0), S(E0B2), S(8DAF),
+    S(AEE0), 0x0000 , 0x000B , 0xFFFF , S(AFE0), S(E081), S(B3AE), S(AFE0),
+    S(E08D), S(00AE), 0x0000 , 0x0002 , 0x0196 , S(AEE0), 0x0000 , 0xB195 ,
+    0x0175 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x01B5 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x01BB , 0x0000 , 0x0005 , 0xFFFD ,
+    S(AEE0), S(E0AA), S(00AE), 0x0000 , 0x0005 , 0x01C1 , S(AFE0), S(E08D),
+    S(00AE), 0x0000 , 0xA9B1 , 0x012B , 0x01B5
 };
 
-static const symbol s_15_0[6] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0xBF };
-static const symbol s_15_1[6] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAE, 0xBF };
-static const struct among a_15[2] = {
-{ 6, s_15_0, 0, -1, 0},
-{ 6, s_15_1, 0, -1, 0}
+static const unsigned short a_14[] = {
+    0x0000 , 0x9F80 , 0x0022 , 0x0026 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0063 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0075 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0104 , 0x0000 , 0x0002 , 0xFFF9 , S(AFE0), 0x0000 , 0x0002 ,
+    0x002A , S(AFE0), 0x0000 , 0xB19F , 0x003F , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x004B , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x005A , 0x0000 ,
+    0x0002 , 0x0043 , S(AEE0), 0x0000 , 0x8A8B , 0x0047 , 0x0047 , 0x0000 ,
+    0x0002 , 0xFFFE , S(AFE0), 0x0000 , 0x0002 , 0x004F , S(AEE0), 0x0006 ,
+    0x000F , 0xFFFE , S(AEE0), S(E0BF), S(B0AE), S(AFE0), S(E081), S(A8AE),
+    S(AFE0), S(008D), 0x0000 , 0x000B , 0xFFFE , S(AEE0), S(E0BF), S(A9AE),
+    S(AFE0), S(E08D), S(00AE), 0x0000 , 0x0002 , 0x0067 , S(AFE0), 0x0000 ,
+    0x9FA9 , 0x006B , 0x0071 , 0x0000 , 0x0005 , 0xFFFE , S(AFE0), S(E081),
+    S(00AE), 0x0000 , 0x0002 , 0xFFFF , S(AEE0), 0x0000 , 0x0002 , 0x0079 ,
+    S(AFE0), 0x0000 , 0xB4A3 , 0x008D , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0093 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00A5 , 0x0000 ,
+    0x0000 , 0x00AC , 0x00B8 , 0x006B , 0x00FD , 0x0000 , 0x0005 , 0xFFFF ,
+    S(AEE0), S(E095), S(00AE), 0x0000 , 0x0002 , 0x0097 , S(AEE0), 0x0000 ,
+    0x81BF , 0x009B , 0x00A1 , 0x0000 , 0x0005 , 0xFFFF , S(AEE0), S(E0AE),
+    S(00AF), 0x0000 , 0x0002 , 0xFFFD , S(AEE0), 0x0000 , 0x0008 , 0xFFFC ,
+    S(AEE0), S(E0BF), S(9FAE), S(AEE0), 0x0000 , 0x0002 , 0x00B0 , S(AEE0),
+    0x0000 , 0x87BF , 0x009B , 0x00B4 , 0x0000 , 0x0002 , 0xFFFE , S(AEE0),
+    0x0000 , 0x0002 , 0x00BC , S(AEE0), 0x0005 , 0xBF87 , 0x009B , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00F7 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00B4 , 0x00B4 , 0x0000 ,
+    0x0005 , 0xFFFE , S(AEE0), S(E0BE), S(00AE), 0x0000 , 0x0008 , 0xFFFF ,
+    S(AEE0), S(E095), S(80AF), S(AEE0), 0x0000 , 0x0008 , 0xFFFE , S(AEE0),
+    S(E0B5), S(BFAE), S(AEE0)
 };
 
-static const symbol s_16_0[3] = { 0xE0, 0xAF, 0x80 };
-static const symbol s_16_1[3] = { 0xE0, 0xAF, 0x81 };
-static const symbol s_16_2[3] = { 0xE0, 0xAF, 0x82 };
-static const symbol s_16_3[3] = { 0xE0, 0xAF, 0x86 };
-static const symbol s_16_4[3] = { 0xE0, 0xAF, 0x87 };
-static const symbol s_16_5[3] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_16_6[3] = { 0xE0, 0xAE, 0xBE };
-static const symbol s_16_7[3] = { 0xE0, 0xAE, 0xBF };
-static const struct among a_16[8] = {
-{ 3, s_16_0, 0, -1, 0},
-{ 3, s_16_1, 0, -1, 0},
-{ 3, s_16_2, 0, -1, 0},
-{ 3, s_16_3, 0, -1, 0},
-{ 3, s_16_4, 0, -1, 0},
-{ 3, s_16_5, 0, -1, 0},
-{ 3, s_16_6, 0, -1, 0},
-{ 3, s_16_7, 0, -1, 0}
+static const unsigned short a_15[] = {
+    0x0000 , 0x9485 , 0x0012 , 0x0012 , 0x0012 , 0x0012 , 0x0012 , 0x0012 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0012 , 0x0012 , 0x0012 , 0x0000 , 0x0012 ,
+    0x0012 , 0x0012 , 0x0000 , 0x0002 , 0xC001 , S(AEE0)
 };
 
-static const symbol s_17_0[15] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81 };
-static const symbol s_17_1[18] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81 };
-static const symbol s_17_2[9] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81 };
-static const symbol s_17_3[12] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81 };
-static const symbol s_17_4[18] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x9F, 0xE0, 0xAE, 0xA4, 0xE0, 0xAF, 0x81 };
-static const symbol s_17_5[15] = { 0xE0, 0xAF, 0x86, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x81 };
-static const symbol s_17_6[9] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x88 };
-static const symbol s_17_7[15] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x88 };
-static const symbol s_17_8[12] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x9F, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_17_9[15] = { 0xE0, 0xAF, 0x86, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_17_10[12] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0x9F, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_17_11[21] = { 0xE0, 0xAF, 0x86, 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB2, 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_17_12[12] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x9F };
-static const symbol s_17_13[15] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x9F, 0xE0, 0xAE, 0xA3 };
-static const symbol s_17_14[6] = { 0xE0, 0xAF, 0x86, 0xE0, 0xAE, 0xA9 };
-static const symbol s_17_15[9] = { 0xE0, 0xAE, 0xA4, 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xA9 };
-static const symbol s_17_16[18] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0x9F, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA4, 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xA9 };
-static const symbol s_17_17[12] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x88, 0xE0, 0xAE, 0xAF };
-static const symbol s_17_18[12] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xAF };
-static const symbol s_17_19[15] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xB0, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xAF };
-static const symbol s_17_20[9] = { 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB2 };
-static const symbol s_17_21[12] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB3 };
-static const symbol s_17_22[9] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xBF };
-static const symbol s_17_23[9] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0x9F, 0xE0, 0xAE, 0xBF };
-static const symbol s_17_24[15] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1, 0xE0, 0xAE, 0xBF };
-static const symbol s_17_25[15] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1, 0xE0, 0xAE, 0xBF };
-static const struct among a_17[26] = {
-{ 15, s_17_0, 0, 3, 0},
-{ 18, s_17_1, 0, 3, 0},
-{ 9, s_17_2, 0, 3, 0},
-{ 12, s_17_3, 0, 3, 0},
-{ 18, s_17_4, 0, 3, 0},
-{ 15, s_17_5, 0, 1, 0},
-{ 9, s_17_6, 0, 1, 0},
-{ 15, s_17_7, 0, 1, 0},
-{ 12, s_17_8, 0, 1, 0},
-{ 15, s_17_9, 0, 1, 0},
-{ 12, s_17_10, 0, 1, 0},
-{ 21, s_17_11, 0, 3, 0},
-{ 12, s_17_12, 0, 3, 0},
-{ 15, s_17_13, 0, 3, 0},
-{ 6, s_17_14, 0, 1, 0},
-{ 9, s_17_15, 0, 3, 0},
-{ 18, s_17_16, -1, 3, 0},
-{ 12, s_17_17, 0, 1, 0},
-{ 12, s_17_18, 0, 1, 0},
-{ 15, s_17_19, 0, 3, 0},
-{ 9, s_17_20, 0, 2, 0},
-{ 12, s_17_21, 0, 1, 0},
-{ 9, s_17_22, 0, 1, 0},
-{ 9, s_17_23, 0, 3, 0},
-{ 15, s_17_24, 0, 1, 0},
-{ 15, s_17_25, 0, 3, 0}
+static const unsigned short a_16[] = {
+    0x0000 , 0xBE81 , 0x0040 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x007A , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0086 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0082 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0082 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0082 , 0x0082 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0082 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x015B ,
+    0x0000 , 0x0002 , 0x0044 , S(AFE0), 0x0000 , 0xB195 , 0x0063 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0067 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x006D , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0071 , 0x0000 , 0x0002 , 0xFFFA , S(AEE0), 0x0000 ,
+    0x0005 , 0xFFFF , S(AEE0), S(E0AA), S(00AE), 0x0000 , 0x0002 , 0xFFFD ,
+    S(AEE0), 0x0000 , 0x000B , 0xFFFF , S(AEE0), S(E0BF), S(B1AE), S(AFE0),
+    S(E08D), S(00AE), 0x0000 , 0x0002 , 0x007E , S(AFE0), 0x0000 , 0xA9B5 ,
+    0x0082 , 0x0082 , 0x0000 , 0x0002 , 0xFFFF , S(AEE0), 0x0000 , 0x0002 ,
+    0x008A , S(AFE0), 0x0000 , 0xB3A9 , 0x0097 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x00F4 , 0x015F , 0x0165 , 0x0000 , 0x0000 , 0x01CB , 0x0000 ,
+    0x0002 , 0x009B , S(AEE0), 0x0000 , 0xBF86 , 0x00D7 , 0x00DD , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0082 , 0x0082 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00E1 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00E5 , 0x00EE , 0x0000 ,
+    0x0005 , 0xFFFF , S(AEE0), S(E0A9), S(00AF), 0x0000 , 0x0002 , 0xFFFB ,
+    S(AFE0), 0x0000 , 0x0002 , 0xFFFE , S(AEE0), 0x0000 , 0x0002 , 0x00E9 ,
+    S(AEE0), 0x0004 , 0x0003 , 0xFFFF , S(AEE0), S(00A9), 0x0000 , 0x0005 ,
+    0xFFFF , S(AEE0), S(E0AE), S(00AE), 0x0000 , 0x0002 , 0x00F8 , S(AEE0),
+    0x0000 , 0xBE81 , 0x0138 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x00DD ,
+    0x00DD , 0x0000 , 0x0000 , 0x0000 , 0x00DD , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0082 , 0x0082 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x015B ,
+    0x0000 , 0x0002 , 0x013C , S(AFE0), 0x0000 , 0xB195 , 0x0082 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x015B , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0082 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0082 , 0x0000 , 0x0002 , 0xFFFB , S(AEE0), 0x0000 ,
+    0x0005 , 0xFFFB , S(AEE0), S(E0BE), S(00AE), 0x0000 , 0x0002 , 0x0169 ,
+    S(AEE0), 0x0000 , 0xBF80 , 0x00DD , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0082 , 0x0082 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x01AB , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0082 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x01B1 , 0x01B9 , 0x0000 , 0x0005 , 0xFFFB , S(AFE0), S(E080),
+    S(00AE), 0x0000 , 0x0002 , 0x01B5 , S(AEE0), 0x0005 , 0xA9AE , 0x0082 ,
+    0x0082 , 0x0000 , 0x0002 , 0x01BD , S(AEE0), 0x0000 , 0x9FA9 , 0x01C1 ,
+    0x015B , 0x0000 , 0x000E , 0xFFFF , S(AEE0), S(E095), S(8AAF), S(AEE0),
+    S(E0A3), S(8DAF), S(AEE0), 0x0000 , 0x0002 , 0x01CF , S(AEE0), 0x0000 ,
+    0xBEA9 , 0x0082 , 0x0082 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0082 , 0x0000 , 0x0000 ,
+    0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x0000 , 0x01E7 , 0x0000 ,
+    0x0002 , 0x01EB , S(AEE0), 0x0005 , 0x0003 , 0xFFFF , S(AEE0), S(00A9)
 };
 
-static const symbol s_18_0[3] = { 0xE0, 0xAF, 0x80 };
-static const symbol s_18_1[3] = { 0xE0, 0xAF, 0x81 };
-static const symbol s_18_2[3] = { 0xE0, 0xAF, 0x82 };
-static const symbol s_18_3[3] = { 0xE0, 0xAF, 0x86 };
-static const symbol s_18_4[3] = { 0xE0, 0xAF, 0x87 };
-static const symbol s_18_5[3] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_18_6[3] = { 0xE0, 0xAE, 0xBE };
-static const symbol s_18_7[3] = { 0xE0, 0xAE, 0xBF };
-static const struct among a_18[8] = {
-{ 3, s_18_0, 0, -1, 0},
-{ 3, s_18_1, 0, -1, 0},
-{ 3, s_18_2, 0, -1, 0},
-{ 3, s_18_3, 0, -1, 0},
-{ 3, s_18_4, 0, -1, 0},
-{ 3, s_18_5, 0, -1, 0},
-{ 3, s_18_6, 0, -1, 0},
-{ 3, s_18_7, 0, -1, 0}
+static const unsigned short a_17[] = {
+    0x0000 , 0x8DB1 , 0x0004 , 0x0029 , 0x0000 , 0x0005 , 0x000A , S(AEE0),
+    S(E0B1), S(00AF), 0x0000 , 0x8DBF , 0x000E , 0x0023 , 0x0000 , 0x0008 ,
+    0x0015 , S(AEE0), S(E0BF), S(A9AE), S(AFE0), 0x0000 , 0x95A8 , 0x0019 ,
+    0x001D , 0x0000 , 0x0002 , 0xC001 , S(AEE0), 0x0000 , 0x0005 , 0xC001 ,
+    S(AEE0), S(E0BE), S(00AE), 0x0000 , 0x0005 , 0xC001 , S(AEE0), S(E095),
+    S(00AE), 0x0000 , 0x0002 , 0x002D , S(AEE0), 0x0000 , 0x8DBF , 0x0031 ,
+    0x0023 , 0x0000 , 0x0008 , 0x0038 , S(AEE0), S(E0BF), S(A9AE), S(AFE0),
+    0x0000 , 0x95A8 , 0x0019 , 0x001D
 };
-
-static const symbol s_19_0[3] = { 0xE0, 0xAF, 0x80 };
-static const symbol s_19_1[3] = { 0xE0, 0xAF, 0x81 };
-static const symbol s_19_2[3] = { 0xE0, 0xAF, 0x82 };
-static const symbol s_19_3[3] = { 0xE0, 0xAF, 0x86 };
-static const symbol s_19_4[3] = { 0xE0, 0xAF, 0x87 };
-static const symbol s_19_5[3] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_19_6[3] = { 0xE0, 0xAE, 0xBE };
-static const symbol s_19_7[3] = { 0xE0, 0xAE, 0xBF };
-static const struct among a_19[8] = {
-{ 3, s_19_0, 0, -1, 0},
-{ 3, s_19_1, 0, -1, 0},
-{ 3, s_19_2, 0, -1, 0},
-{ 3, s_19_3, 0, -1, 0},
-{ 3, s_19_4, 0, -1, 0},
-{ 3, s_19_5, 0, -1, 0},
-{ 3, s_19_6, 0, -1, 0},
-{ 3, s_19_7, 0, -1, 0}
-};
-
-static const symbol s_20_0[3] = { 0xE0, 0xAF, 0x80 };
-static const symbol s_20_1[9] = { 0xE0, 0xAF, 0x8A, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81 };
-static const symbol s_20_2[9] = { 0xE0, 0xAF, 0x8B, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81 };
-static const symbol s_20_3[6] = { 0xE0, 0xAE, 0xA4, 0xE0, 0xAF, 0x81 };
-static const symbol s_20_4[21] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xA8, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xA4, 0xE0, 0xAF, 0x81 };
-static const symbol s_20_5[15] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x81 };
-static const symbol s_20_6[9] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x88 };
-static const symbol s_20_7[6] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x88 };
-static const symbol s_20_8[9] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xA3, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_9[12] = { 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_10[9] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_11[12] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0x9F, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_12[12] = { 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x87, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_13[9] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_14[6] = { 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_15[12] = { 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x87, 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_16[12] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xAE, 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_17[9] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_18[9] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB2, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_19[9] = { 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_20[12] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x80, 0xE0, 0xAE, 0xB4, 0xE0, 0xAF, 0x8D };
-static const symbol s_20_21[9] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0x9F };
-static const struct among a_20[22] = {
-{ 3, s_20_0, 0, 7, 0},
-{ 9, s_20_1, 0, 2, 0},
-{ 9, s_20_2, 0, 2, 0},
-{ 6, s_20_3, 0, 6, 0},
-{ 21, s_20_4, -1, 2, 0},
-{ 15, s_20_5, 0, 2, 0},
-{ 9, s_20_6, 0, 2, 0},
-{ 6, s_20_7, 0, 1, 0},
-{ 9, s_20_8, 0, 1, 0},
-{ 12, s_20_9, 0, 1, 0},
-{ 9, s_20_10, 0, 3, 0},
-{ 12, s_20_11, 0, 4, 0},
-{ 12, s_20_12, 0, 1, 0},
-{ 9, s_20_13, 0, 2, 0},
-{ 6, s_20_14, 0, 5, 0},
-{ 12, s_20_15, -1, 1, 0},
-{ 12, s_20_16, -2, 2, 0},
-{ 9, s_20_17, -3, 2, 0},
-{ 9, s_20_18, -4, 2, 0},
-{ 9, s_20_19, 0, 2, 0},
-{ 12, s_20_20, 0, 1, 0},
-{ 9, s_20_21, 0, 2, 0}
-};
-
-static const symbol s_21_0[3] = { 0xE0, 0xAE, 0x95 };
-static const symbol s_21_1[3] = { 0xE0, 0xAE, 0x9A };
-static const symbol s_21_2[3] = { 0xE0, 0xAE, 0x9F };
-static const symbol s_21_3[3] = { 0xE0, 0xAE, 0xA4 };
-static const symbol s_21_4[3] = { 0xE0, 0xAE, 0xAA };
-static const symbol s_21_5[3] = { 0xE0, 0xAE, 0xB1 };
-static const struct among a_21[6] = {
-{ 3, s_21_0, 0, -1, 0},
-{ 3, s_21_1, 0, -1, 0},
-{ 3, s_21_2, 0, -1, 0},
-{ 3, s_21_3, 0, -1, 0},
-{ 3, s_21_4, 0, -1, 0},
-{ 3, s_21_5, 0, -1, 0}
-};
-
-static const symbol s_22_0[3] = { 0xE0, 0xAE, 0x95 };
-static const symbol s_22_1[3] = { 0xE0, 0xAE, 0x9A };
-static const symbol s_22_2[3] = { 0xE0, 0xAE, 0x9F };
-static const symbol s_22_3[3] = { 0xE0, 0xAE, 0xA4 };
-static const symbol s_22_4[3] = { 0xE0, 0xAE, 0xAA };
-static const symbol s_22_5[3] = { 0xE0, 0xAE, 0xB1 };
-static const struct among a_22[6] = {
-{ 3, s_22_0, 0, -1, 0},
-{ 3, s_22_1, 0, -1, 0},
-{ 3, s_22_2, 0, -1, 0},
-{ 3, s_22_3, 0, -1, 0},
-{ 3, s_22_4, 0, -1, 0},
-{ 3, s_22_5, 0, -1, 0}
-};
-
-static const symbol s_23_0[3] = { 0xE0, 0xAE, 0x85 };
-static const symbol s_23_1[3] = { 0xE0, 0xAE, 0x86 };
-static const symbol s_23_2[3] = { 0xE0, 0xAE, 0x87 };
-static const symbol s_23_3[3] = { 0xE0, 0xAE, 0x88 };
-static const symbol s_23_4[3] = { 0xE0, 0xAE, 0x89 };
-static const symbol s_23_5[3] = { 0xE0, 0xAE, 0x8A };
-static const symbol s_23_6[3] = { 0xE0, 0xAE, 0x8E };
-static const symbol s_23_7[3] = { 0xE0, 0xAE, 0x8F };
-static const symbol s_23_8[3] = { 0xE0, 0xAE, 0x90 };
-static const symbol s_23_9[3] = { 0xE0, 0xAE, 0x92 };
-static const symbol s_23_10[3] = { 0xE0, 0xAE, 0x93 };
-static const symbol s_23_11[3] = { 0xE0, 0xAE, 0x94 };
-static const struct among a_23[12] = {
-{ 3, s_23_0, 0, -1, 0},
-{ 3, s_23_1, 0, -1, 0},
-{ 3, s_23_2, 0, -1, 0},
-{ 3, s_23_3, 0, -1, 0},
-{ 3, s_23_4, 0, -1, 0},
-{ 3, s_23_5, 0, -1, 0},
-{ 3, s_23_6, 0, -1, 0},
-{ 3, s_23_7, 0, -1, 0},
-{ 3, s_23_8, 0, -1, 0},
-{ 3, s_23_9, 0, -1, 0},
-{ 3, s_23_10, 0, -1, 0},
-{ 3, s_23_11, 0, -1, 0}
-};
-
-static const symbol s_24_0[3] = { 0xE0, 0xAF, 0x80 };
-static const symbol s_24_1[3] = { 0xE0, 0xAF, 0x81 };
-static const symbol s_24_2[3] = { 0xE0, 0xAF, 0x82 };
-static const symbol s_24_3[3] = { 0xE0, 0xAF, 0x86 };
-static const symbol s_24_4[3] = { 0xE0, 0xAF, 0x87 };
-static const symbol s_24_5[3] = { 0xE0, 0xAF, 0x88 };
-static const symbol s_24_6[3] = { 0xE0, 0xAE, 0xBE };
-static const symbol s_24_7[3] = { 0xE0, 0xAE, 0xBF };
-static const struct among a_24[8] = {
-{ 3, s_24_0, 0, -1, 0},
-{ 3, s_24_1, 0, -1, 0},
-{ 3, s_24_2, 0, -1, 0},
-{ 3, s_24_3, 0, -1, 0},
-{ 3, s_24_4, 0, -1, 0},
-{ 3, s_24_5, 0, -1, 0},
-{ 3, s_24_6, 0, -1, 0},
-{ 3, s_24_7, 0, -1, 0}
-};
-
-static const symbol s_25_0[6] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x81 };
-static const symbol s_25_1[9] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81 };
-static const symbol s_25_2[6] = { 0xE0, 0xAE, 0xA4, 0xE0, 0xAF, 0x81 };
-static const symbol s_25_3[15] = { 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x81 };
-static const symbol s_25_4[6] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x88 };
-static const symbol s_25_5[6] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAF, 0x88 };
-static const symbol s_25_6[12] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x86, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_7[9] = { 0xE0, 0xAF, 0x87, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_8[9] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_9[9] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_10[9] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_11[9] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_12[12] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_13[12] = { 0xE0, 0xAE, 0xAE, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_14[12] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_15[12] = { 0xE0, 0xAE, 0x9F, 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_16[12] = { 0xE0, 0xAE, 0xA4, 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_17[12] = { 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x81, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_18[9] = { 0xE0, 0xAF, 0x86, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_19[9] = { 0xE0, 0xAF, 0x87, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_20[9] = { 0xE0, 0xAF, 0x8B, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_21[9] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_22[9] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_23[9] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xAE, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_24[9] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xAF, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_25[9] = { 0xE0, 0xAF, 0x80, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_26[9] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_27[9] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_28[12] = { 0xE0, 0xAF, 0x80, 0xE0, 0xAE, 0xAF, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_29[9] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_30[9] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_31[12] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_32[12] = { 0xE0, 0xAE, 0xAE, 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_33[24] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAF, 0x8A, 0xE0, 0xAE, 0xA3, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0x9F, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_34[12] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB0, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_35[9] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_36[9] = { 0xE0, 0xAE, 0xAA, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_37[9] = { 0xE0, 0xAE, 0xB5, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_38[9] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_39[12] = { 0xE0, 0xAE, 0xA9, 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xB3, 0xE0, 0xAF, 0x8D };
-static const symbol s_25_40[3] = { 0xE0, 0xAE, 0x95 };
-static const symbol s_25_41[3] = { 0xE0, 0xAE, 0xA4 };
-static const symbol s_25_42[3] = { 0xE0, 0xAE, 0xA9 };
-static const symbol s_25_43[3] = { 0xE0, 0xAE, 0xAA };
-static const symbol s_25_44[3] = { 0xE0, 0xAE, 0xAF };
-static const symbol s_25_45[3] = { 0xE0, 0xAE, 0xBE };
-static const struct among a_25[46] = {
-{ 6, s_25_0, 0, 6, 0},
-{ 9, s_25_1, 0, 1, 0},
-{ 6, s_25_2, 0, 3, 0},
-{ 15, s_25_3, 0, 1, 0},
-{ 6, s_25_4, 0, 1, 0},
-{ 6, s_25_5, 0, 1, 0},
-{ 12, s_25_6, 0, 1, 0},
-{ 9, s_25_7, 0, 5, 0},
-{ 9, s_25_8, 0, 1, 0},
-{ 9, s_25_9, 0, 1, 0},
-{ 9, s_25_10, 0, 2, 0},
-{ 9, s_25_11, 0, 4, 0},
-{ 12, s_25_12, -1, 1, 0},
-{ 12, s_25_13, 0, 1, 0},
-{ 12, s_25_14, 0, 1, 0},
-{ 12, s_25_15, 0, 5, 0},
-{ 12, s_25_16, 0, 1, 0},
-{ 12, s_25_17, 0, 1, 0},
-{ 9, s_25_18, 0, 5, 0},
-{ 9, s_25_19, 0, 5, 0},
-{ 9, s_25_20, 0, 5, 0},
-{ 9, s_25_21, 0, 1, 0},
-{ 9, s_25_22, 0, 1, 0},
-{ 9, s_25_23, 0, 5, 0},
-{ 9, s_25_24, 0, 5, 0},
-{ 9, s_25_25, 0, 5, 0},
-{ 9, s_25_26, 0, 1, 0},
-{ 9, s_25_27, 0, 1, 0},
-{ 12, s_25_28, 0, 5, 0},
-{ 9, s_25_29, 0, 1, 0},
-{ 9, s_25_30, 0, 5, 0},
-{ 12, s_25_31, -1, 1, 0},
-{ 12, s_25_32, -2, 1, 0},
-{ 24, s_25_33, 0, 1, 0},
-{ 12, s_25_34, 0, 5, 0},
-{ 9, s_25_35, 0, 1, 0},
-{ 9, s_25_36, 0, 1, 0},
-{ 9, s_25_37, 0, 1, 0},
-{ 9, s_25_38, 0, 5, 0},
-{ 12, s_25_39, -1, 1, 0},
-{ 3, s_25_40, 0, 1, 0},
-{ 3, s_25_41, 0, 1, 0},
-{ 3, s_25_42, 0, 1, 0},
-{ 3, s_25_43, 0, 1, 0},
-{ 3, s_25_44, 0, 1, 0},
-{ 3, s_25_45, 0, 5, 0}
-};
-
-static const symbol s_26_0[18] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D };
-static const symbol s_26_1[21] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xA8, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D };
-static const symbol s_26_2[12] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB1, 0xE0, 0xAF, 0x8D };
-static const symbol s_26_3[15] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1 };
-static const symbol s_26_4[18] = { 0xE0, 0xAE, 0xBE, 0xE0, 0xAE, 0xA8, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xA9, 0xE0, 0xAF, 0x8D, 0xE0, 0xAE, 0xB1 };
-static const symbol s_26_5[9] = { 0xE0, 0xAE, 0x95, 0xE0, 0xAE, 0xBF, 0xE0, 0xAE, 0xB1 };
-static const struct among a_26[6] = {
-{ 18, s_26_0, 0, -1, 0},
-{ 21, s_26_1, 0, -1, 0},
-{ 12, s_26_2, 0, -1, 0},
-{ 15, s_26_3, 0, -1, 0},
-{ 18, s_26_4, 0, -1, 0},
-{ 9, s_26_5, 0, -1, 0}
-};
-
-static int r_has_min_length(struct SN_env * z) {
-    return len_utf8(z->p) > 4;
-}
 
 static int r_fix_va_start(struct SN_env * z) {
     int among_var;
     z->bra = z->c;
     if (z->c + 5 >= z->l || z->p[z->c + 5] >> 5 != 4 || !((3078 >> (z->p[z->c + 5] & 0x1f)) & 1)) return 0;
-    among_var = find_among(z, a_0, 4, 0);
+    among_var = find_among(z, a_0);
     if (!among_var) return 0;
     z->ket = z->c;
     switch (among_var) {
@@ -721,6 +406,7 @@ static int r_fix_va_start(struct SN_env * z) {
 }
 
 static int r_fix_endings(struct SN_env * z) {
+    (void)z;
     {
         int v_1 = z->c;
         while (1) {
@@ -740,35 +426,14 @@ static int r_fix_endings(struct SN_env * z) {
     return 1;
 }
 
-static int r_remove_question_prefixes(struct SN_env * z) {
-    z->bra = z->c;
-    if (!(eq_s(z, 3, s_4))) return 0;
-    if (!find_among(z, a_1, 10, 0)) return 0;
-    if (!(eq_s(z, 3, s_5))) return 0;
-    z->ket = z->c;
-    {
-        int ret = slice_del(z);
-        if (ret < 0) return ret;
-    }
-    {
-        int v_1 = z->c;
-        {
-            int ret = r_fix_va_start(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_1;
-    }
-    return 1;
-}
-
 static int r_fix_ending(struct SN_env * z) {
     int among_var;
-    if (len_utf8(z->p) <= 3) return 0;
+    if (len_utf8(z->p) < 4) return 0;
     z->lb = z->c; z->c = z->l;
     do {
         int v_1 = z->l - z->c;
         z->ket = z->c;
-        among_var = find_among_b(z, a_5, 17, 0);
+        among_var = find_among_b(z, a_5);
         if (!among_var) goto lab0;
         z->bra = z->c;
         switch (among_var) {
@@ -781,7 +446,7 @@ static int r_fix_ending(struct SN_env * z) {
             case 2:
                 {
                     int v_2 = z->l - z->c;
-                    if (!find_among_b(z, a_2, 3, 0)) goto lab0;
+                    if (!find_among_b(z, a_2)) goto lab0;
                     z->c = z->l - v_2;
                 }
                 {
@@ -791,49 +456,45 @@ static int r_fix_ending(struct SN_env * z) {
                 break;
             case 3:
                 {
-                    int ret = slice_from_s(z, 6, s_6);
+                    int ret = slice_from_s(z, 6, s_4);
                     if (ret < 0) return ret;
                 }
                 break;
             case 4:
                 {
-                    int ret = slice_from_s(z, 6, s_7);
+                    int ret = slice_from_s(z, 6, s_5);
                     if (ret < 0) return ret;
                 }
                 break;
             case 5:
                 {
-                    int ret = slice_from_s(z, 6, s_8);
+                    int ret = slice_from_s(z, 6, s_6);
                     if (ret < 0) return ret;
                 }
                 break;
             case 6:
                 if (!((SN_local *)z)->b_found_vetrumai_urupu) goto lab0;
+                if (!(eq_s_b(z, 3, s_7))) goto lab1;
+                goto lab0;
+            lab1:
                 {
-                    int v_3 = z->l - z->c;
-                    if (!(eq_s_b(z, 3, s_9))) goto lab1;
-                    goto lab0;
-                lab1:
-                    z->c = z->l - v_3;
-                }
-                {
-                    int ret = slice_from_s(z, 6, s_10);
+                    int ret = slice_from_s(z, 6, s_8);
                     if (ret < 0) return ret;
                 }
                 break;
             case 7:
                 {
-                    int ret = slice_from_s(z, 3, s_11);
+                    int ret = slice_from_s(z, 3, s_9);
                     if (ret < 0) return ret;
                 }
                 break;
             case 8:
                 {
-                    int v_4 = z->l - z->c;
-                    if (!find_among_b(z, a_3, 8, 0)) goto lab2;
+                    int v_3 = z->l - z->c;
+                    if (!find_among_b(z, a_3)) goto lab2;
                     goto lab0;
                 lab2:
-                    z->c = z->l - v_4;
+                    z->c = z->l - v_3;
                 }
                 {
                     int ret = slice_del(z);
@@ -842,7 +503,7 @@ static int r_fix_ending(struct SN_env * z) {
                 break;
             case 9:
                 if (z->c - 2 <= z->lb || (z->p[z->c - 1] != 136 && z->p[z->c - 1] != 141)) among_var = 2; else
-                among_var = find_among_b(z, a_4, 3, 0);
+                among_var = find_among_b(z, a_4);
                 switch (among_var) {
                     case 1:
                         {
@@ -852,7 +513,7 @@ static int r_fix_ending(struct SN_env * z) {
                         break;
                     case 2:
                         {
-                            int ret = slice_from_s(z, 6, s_12);
+                            int ret = slice_from_s(z, 6, s_8);
                             if (ret < 0) return ret;
                         }
                         break;
@@ -863,14 +524,14 @@ static int r_fix_ending(struct SN_env * z) {
     lab0:
         z->c = z->l - v_1;
         z->ket = z->c;
-        if (!(eq_s_b(z, 3, s_13))) return 0;
+        if (!(eq_s_b(z, 3, s_9))) return 0;
         do {
-            int v_5 = z->l - z->c;
-            if (!find_among_b(z, a_6, 6, 0)) goto lab3;
+            int v_4 = z->l - z->c;
+            if (!find_among_b(z, a_6)) goto lab3;
             {
-                int v_6 = z->l - z->c;
-                if (!(eq_s_b(z, 3, s_14))) { z->c = z->l - v_6; goto lab4; }
-                if (!find_among_b(z, a_7, 6, 0)) { z->c = z->l - v_6; goto lab4; }
+                int v_5 = z->l - z->c;
+                if (!(eq_s_b(z, 3, s_9))) { z->c = z->l - v_5; goto lab4; }
+                if (!find_among_b(z, a_6)) { z->c = z->l - v_5; goto lab4; }
             lab4:
                 ;
             }
@@ -881,21 +542,21 @@ static int r_fix_ending(struct SN_env * z) {
             }
             break;
         lab3:
-            z->c = z->l - v_5;
-            if (!find_among_b(z, a_8, 11, 0)) goto lab5;
+            z->c = z->l - v_4;
+            if (!find_among_b(z, a_7)) goto lab5;
             z->bra = z->c;
-            if (!(eq_s_b(z, 3, s_15))) goto lab5;
+            if (!(eq_s_b(z, 3, s_9))) goto lab5;
             {
                 int ret = slice_del(z);
                 if (ret < 0) return ret;
             }
             break;
         lab5:
-            z->c = z->l - v_5;
+            z->c = z->l - v_4;
             {
-                int v_7 = z->l - z->c;
-                if (!find_among_b(z, a_9, 9, 0)) return 0;
-                z->c = z->l - v_7;
+                int v_6 = z->l - z->c;
+                if (!find_among_b(z, a_8)) return 0;
+                z->c = z->l - v_6;
             }
             z->bra = z->c;
             {
@@ -908,135 +569,10 @@ static int r_fix_ending(struct SN_env * z) {
     return 1;
 }
 
-static int r_remove_pronoun_prefixes(struct SN_env * z) {
-    z->bra = z->c;
-    if (z->c + 2 >= z->l || z->p[z->c + 2] >> 5 != 4 || !((672 >> (z->p[z->c + 2] & 0x1f)) & 1)) return 0;
-    if (!find_among(z, a_10, 3, 0)) return 0;
-    if (!find_among(z, a_11, 10, 0)) return 0;
-    if (!(eq_s(z, 3, s_16))) return 0;
-    z->ket = z->c;
-    {
-        int ret = slice_del(z);
-        if (ret < 0) return ret;
-    }
-    {
-        int v_1 = z->c;
-        {
-            int ret = r_fix_va_start(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_1;
-    }
-    return 1;
-}
-
-static int r_remove_plural_suffix(struct SN_env * z) {
+extern int tamil_UTF_8_stem(struct SN_env * z) {
     int among_var;
-    z->lb = z->c; z->c = z->l;
-    z->ket = z->c;
-    if (z->c - 8 <= z->lb || z->p[z->c - 1] != 141) return 0;
-    among_var = find_among_b(z, a_13, 4, 0);
-    if (!among_var) return 0;
-    z->bra = z->c;
-    switch (among_var) {
-        case 1:
-            do {
-                int v_1 = z->l - z->c;
-                if (!find_among_b(z, a_12, 6, 0)) goto lab0;
-                {
-                    int ret = slice_from_s(z, 9, s_17);
-                    if (ret < 0) return ret;
-                }
-                break;
-            lab0:
-                z->c = z->l - v_1;
-                {
-                    int ret = slice_from_s(z, 3, s_18);
-                    if (ret < 0) return ret;
-                }
-            } while (0);
-            break;
-        case 2:
-            {
-                int ret = slice_from_s(z, 6, s_19);
-                if (ret < 0) return ret;
-            }
-            break;
-        case 3:
-            {
-                int ret = slice_from_s(z, 6, s_20);
-                if (ret < 0) return ret;
-            }
-            break;
-        case 4:
-            {
-                int ret = slice_del(z);
-                if (ret < 0) return ret;
-            }
-            break;
-    }
-    z->c = z->lb;
-    return 1;
-}
-
-static int r_remove_question_suffixes(struct SN_env * z) {
-    {
-        int ret = r_has_min_length(z);
-        if (ret <= 0) return ret;
-    }
-    z->lb = z->c; z->c = z->l;
-    {
-        int v_1 = z->l - z->c;
-        z->ket = z->c;
-        if (!find_among_b(z, a_14, 3, 0)) goto lab0;
-        z->bra = z->c;
-        {
-            int ret = slice_from_s(z, 3, s_21);
-            if (ret < 0) return ret;
-        }
-    lab0:
-        z->c = z->l - v_1;
-    }
-    z->c = z->lb;
-    {
-        int ret = r_fix_endings(z);
-        if (ret < 0) return ret;
-    }
-    return 1;
-}
-
-static int r_remove_command_suffixes(struct SN_env * z) {
-    {
-        int ret = r_has_min_length(z);
-        if (ret <= 0) return ret;
-    }
-    z->lb = z->c; z->c = z->l;
-    z->ket = z->c;
-    if (z->c - 5 <= z->lb || z->p[z->c - 1] != 191) return 0;
-    if (!find_among_b(z, a_15, 2, 0)) return 0;
-    z->bra = z->c;
-    {
-        int ret = slice_del(z);
-        if (ret < 0) return ret;
-    }
-    z->c = z->lb;
-    return 1;
-}
-
-static int r_remove_um(struct SN_env * z) {
-    {
-        int ret = r_has_min_length(z);
-        if (ret <= 0) return ret;
-    }
-    z->lb = z->c; z->c = z->l;
-    z->ket = z->c;
-    if (!(eq_s_b(z, 9, s_22))) return 0;
-    z->bra = z->c;
-    {
-        int ret = slice_from_s(z, 3, s_23);
-        if (ret < 0) return ret;
-    }
-    z->c = z->lb;
+    int b_found_a_match;
+    ((SN_local *)z)->b_found_vetrumai_urupu = 0;
     {
         int v_1 = z->c;
         {
@@ -1045,419 +581,448 @@ static int r_remove_um(struct SN_env * z) {
         }
         z->c = v_1;
     }
-    return 1;
-}
-
-static int r_remove_common_word_endings(struct SN_env * z) {
-    int among_var;
+    if (len_utf8(z->p) < 5) return 0;
     {
-        int ret = r_has_min_length(z);
-        if (ret <= 0) return ret;
-    }
-    z->lb = z->c; z->c = z->l;
-    z->ket = z->c;
-    among_var = find_among_b(z, a_17, 26, 0);
-    if (!among_var) return 0;
-    z->bra = z->c;
-    switch (among_var) {
-        case 1:
-            {
-                int ret = slice_from_s(z, 3, s_24);
-                if (ret < 0) return ret;
-            }
-            break;
-        case 2:
-            {
-                int v_1 = z->l - z->c;
-                if (!find_among_b(z, a_16, 8, 0)) goto lab0;
-                return 0;
-            lab0:
-                z->c = z->l - v_1;
-            }
-            {
-                int ret = slice_from_s(z, 3, s_25);
-                if (ret < 0) return ret;
-            }
-            break;
-        case 3:
-            {
-                int ret = slice_del(z);
-                if (ret < 0) return ret;
-            }
-            break;
-    }
-    z->c = z->lb;
-    {
-        int ret = r_fix_endings(z);
-        if (ret < 0) return ret;
-    }
-    return 1;
-}
-
-static int r_remove_vetrumai_urupukal(struct SN_env * z) {
-    int among_var;
-    ((SN_local *)z)->b_found_vetrumai_urupu = 0;
-    {
-        int ret = r_has_min_length(z);
-        if (ret <= 0) return ret;
-    }
-    z->lb = z->c; z->c = z->l;
-    do {
-        int v_1 = z->l - z->c;
-        {
-            int v_2 = z->l - z->c;
-            z->ket = z->c;
-            if (z->c - 2 <= z->lb || z->p[z->c - 1] >> 5 != 4 || !((-2147475197 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab0;
-            among_var = find_among_b(z, a_20, 22, 0);
-            if (!among_var) goto lab0;
-            z->bra = z->c;
-            switch (among_var) {
-                case 1:
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 2:
-                    {
-                        int ret = slice_from_s(z, 3, s_26);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 3:
-                    {
-                        int v_3 = z->l - z->c;
-                        if (!(eq_s_b(z, 3, s_27))) goto lab1;
-                        goto lab0;
-                    lab1:
-                        z->c = z->l - v_3;
-                    }
-                    {
-                        int ret = slice_from_s(z, 3, s_28);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 4:
-                    if (len_utf8(z->p) < 7) goto lab0;
-                    {
-                        int ret = slice_from_s(z, 3, s_29);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 5:
-                    {
-                        int v_4 = z->l - z->c;
-                        if (!find_among_b(z, a_18, 8, 0)) goto lab2;
-                        goto lab0;
-                    lab2:
-                        z->c = z->l - v_4;
-                    }
-                    {
-                        int ret = slice_from_s(z, 3, s_30);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 6:
-                    {
-                        int v_5 = z->l - z->c;
-                        if (!find_among_b(z, a_19, 8, 0)) goto lab3;
-                        goto lab0;
-                    lab3:
-                        z->c = z->l - v_5;
-                    }
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 7:
-                    {
-                        int ret = slice_from_s(z, 3, s_31);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-            }
-            z->c = z->l - v_2;
-        }
-        break;
-    lab0:
-        z->c = z->l - v_1;
-        {
-            int v_6 = z->l - z->c;
-            z->ket = z->c;
-            if (!(eq_s_b(z, 3, s_32))) return 0;
-            do {
-                int v_7 = z->l - z->c;
-                {
-                    int v_8 = z->l - z->c;
-                    if (!find_among_b(z, a_21, 6, 0)) goto lab5;
-                    goto lab4;
-                lab5:
-                    z->c = z->l - v_8;
-                }
-                break;
-            lab4:
-                z->c = z->l - v_7;
-                {
-                    int v_9 = z->l - z->c;
-                    if (!find_among_b(z, a_22, 6, 0)) return 0;
-                    if (!(eq_s_b(z, 3, s_33))) return 0;
-                    z->c = z->l - v_9;
-                }
-            } while (0);
-            z->bra = z->c;
-            {
-                int ret = slice_from_s(z, 3, s_34);
-                if (ret < 0) return ret;
-            }
-            z->c = z->l - v_6;
-        }
-    } while (0);
-    ((SN_local *)z)->b_found_vetrumai_urupu = 1;
-    {
-        int v_10 = z->l - z->c;
+        int v_2 = z->c;
+        z->bra = z->c;
+        if (!(eq_s(z, 3, s_10))) goto lab0;
+        if (!find_among(z, a_1)) goto lab0;
+        if (!(eq_s(z, 3, s_9))) goto lab0;
         z->ket = z->c;
-        if (!(eq_s_b(z, 9, s_35))) goto lab6;
+        {
+            int ret = slice_del(z);
+            if (ret < 0) return ret;
+        }
+        {
+            int v_3 = z->c;
+            {
+                int ret = r_fix_va_start(z);
+                if (ret < 0) return ret;
+            }
+            z->c = v_3;
+        }
+    lab0:
+        z->c = v_2;
+    }
+    {
+        int v_4 = z->c;
+        z->bra = z->c;
+        if (z->c + 2 >= z->l || z->p[z->c + 2] >> 5 != 4 || !((672 >> (z->p[z->c + 2] & 0x1f)) & 1)) goto lab1;
+        if (!find_among(z, a_9)) goto lab1;
+        if (!find_among(z, a_1)) goto lab1;
+        if (!(eq_s(z, 3, s_9))) goto lab1;
+        z->ket = z->c;
+        {
+            int ret = slice_del(z);
+            if (ret < 0) return ret;
+        }
+        {
+            int v_5 = z->c;
+            {
+                int ret = r_fix_va_start(z);
+                if (ret < 0) return ret;
+            }
+            z->c = v_5;
+        }
+    lab1:
+        z->c = v_4;
+    }
+    if (len_utf8(z->p) < 5) goto lab2;
+    z->lb = z->c; z->c = z->l;
+    {
+        int v_6 = z->l - z->c;
+        z->ket = z->c;
+        if (!find_among_b(z, a_11)) goto lab3;
         z->bra = z->c;
         {
-            int ret = slice_from_s(z, 3, s_36);
+            int ret = slice_from_s(z, 3, s_9);
             if (ret < 0) return ret;
         }
-    lab6:
-        z->c = z->l - v_10;
+    lab3:
+        z->c = z->l - v_6;
     }
     z->c = z->lb;
     {
         int ret = r_fix_endings(z);
         if (ret < 0) return ret;
     }
-    return 1;
-}
-
-static int r_remove_tense_suffixes(struct SN_env * z) {
-    while (1) {
-        int v_1 = z->c;
+lab2:
+    {
+        int v_7 = z->c;
+        if (len_utf8(z->p) < 5) goto lab4;
+        z->lb = z->c; z->c = z->l;
+        z->ket = z->c;
+        if (!(eq_s_b(z, 9, s_11))) goto lab4;
+        z->bra = z->c;
         {
-            int ret = r_remove_tense_suffix(z);
-            if (ret == 0) goto lab0;
+            int ret = slice_from_s(z, 3, s_9);
             if (ret < 0) return ret;
         }
-        continue;
-    lab0:
-        z->c = v_1;
-        break;
-    }
-    return 1;
-}
-
-static int r_remove_tense_suffix(struct SN_env * z) {
-    int among_var;
-    int b_found_a_match;
-    b_found_a_match = 0;
-    {
-        int ret = r_has_min_length(z);
-        if (ret <= 0) return ret;
-    }
-    z->lb = z->c; z->c = z->l;
-    {
-        int v_1 = z->l - z->c;
+        z->c = z->lb;
         {
-            int v_2 = z->l - z->c;
-            z->ket = z->c;
-            among_var = find_among_b(z, a_25, 46, 0);
-            if (!among_var) goto lab0;
-            z->bra = z->c;
-            switch (among_var) {
-                case 1:
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 2:
-                    {
-                        int v_3 = z->l - z->c;
-                        if (z->c - 2 <= z->lb || z->p[z->c - 1] >> 5 != 4 || !((1951712 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab1;
-                        if (!find_among_b(z, a_23, 12, 0)) goto lab1;
-                        goto lab0;
-                    lab1:
-                        z->c = z->l - v_3;
-                    }
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 3:
-                    {
-                        int v_4 = z->l - z->c;
-                        if (!find_among_b(z, a_24, 8, 0)) goto lab2;
-                        goto lab0;
-                    lab2:
-                        z->c = z->l - v_4;
-                    }
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 4:
-                    {
-                        int v_5 = z->l - z->c;
-                        if (!(eq_s_b(z, 3, s_37))) goto lab3;
-                        goto lab0;
-                    lab3:
-                        z->c = z->l - v_5;
-                    }
-                    {
-                        int ret = slice_from_s(z, 3, s_38);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 5:
-                    {
-                        int ret = slice_from_s(z, 3, s_39);
-                        if (ret < 0) return ret;
-                    }
-                    break;
-                case 6:
-                    {
-                        int v_6 = z->l - z->c;
-                        if (!(eq_s_b(z, 3, s_40))) goto lab0;
-                        z->c = z->l - v_6;
-                    }
-                    {
-                        int ret = slice_del(z);
-                        if (ret < 0) return ret;
-                    }
-                    break;
+            int v_8 = z->c;
+            {
+                int ret = r_fix_ending(z);
+                if (ret < 0) return ret;
             }
-            b_found_a_match = 1;
-            z->c = z->l - v_2;
+            z->c = v_8;
         }
-    lab0:
-        z->c = z->l - v_1;
+    lab4:
+        z->c = v_7;
     }
     {
-        int v_7 = z->l - z->c;
+        int v_9 = z->c;
+        if (len_utf8(z->p) < 5) goto lab5;
+        z->lb = z->c; z->c = z->l;
         z->ket = z->c;
-        if (z->c - 8 <= z->lb || (z->p[z->c - 1] != 141 && z->p[z->c - 1] != 177)) goto lab4;
-        if (!find_among_b(z, a_26, 6, 0)) goto lab4;
+        among_var = find_among_b(z, a_13);
+        if (!among_var) goto lab5;
+        z->bra = z->c;
+        switch (among_var) {
+            case 1:
+                {
+                    int ret = slice_from_s(z, 3, s_9);
+                    if (ret < 0) return ret;
+                }
+                break;
+            case 2:
+                {
+                    int v_10 = z->l - z->c;
+                    if (!find_among_b(z, a_3)) goto lab6;
+                    goto lab5;
+                lab6:
+                    z->c = z->l - v_10;
+                }
+                {
+                    int ret = slice_from_s(z, 3, s_9);
+                    if (ret < 0) return ret;
+                }
+                break;
+            case 3:
+                {
+                    int ret = slice_del(z);
+                    if (ret < 0) return ret;
+                }
+                break;
+        }
+        z->c = z->lb;
+        {
+            int ret = r_fix_endings(z);
+            if (ret < 0) return ret;
+        }
+    lab5:
+        z->c = v_9;
+    }
+    {
+        int v_11 = z->c;
+        ((SN_local *)z)->b_found_vetrumai_urupu = 0;
+        if (len_utf8(z->p) < 5) goto lab7;
+        z->lb = z->c; z->c = z->l;
+        do {
+            int v_12 = z->l - z->c;
+            {
+                int v_13 = z->l - z->c;
+                z->ket = z->c;
+                if (z->c - 2 <= z->lb || z->p[z->c - 1] >> 5 != 4 || !((-2147475197 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab8;
+                among_var = find_among_b(z, a_14);
+                if (!among_var) goto lab8;
+                z->bra = z->c;
+                switch (among_var) {
+                    case 1:
+                        {
+                            int ret = slice_del(z);
+                            if (ret < 0) return ret;
+                        }
+                        break;
+                    case 2:
+                        {
+                            int ret = slice_from_s(z, 3, s_9);
+                            if (ret < 0) return ret;
+                        }
+                        break;
+                    case 3:
+                        if (!(eq_s_b(z, 3, s_8))) goto lab9;
+                        goto lab8;
+                    lab9:
+                        {
+                            int ret = slice_from_s(z, 3, s_9);
+                            if (ret < 0) return ret;
+                        }
+                        break;
+                    case 4:
+                        if (len_utf8(z->p) < 7) goto lab8;
+                        {
+                            int ret = slice_from_s(z, 3, s_9);
+                            if (ret < 0) return ret;
+                        }
+                        break;
+                    case 5:
+                        {
+                            int v_14 = z->l - z->c;
+                            if (!find_among_b(z, a_3)) goto lab10;
+                            goto lab8;
+                        lab10:
+                            z->c = z->l - v_14;
+                        }
+                        {
+                            int ret = slice_from_s(z, 3, s_9);
+                            if (ret < 0) return ret;
+                        }
+                        break;
+                    case 6:
+                        {
+                            int v_15 = z->l - z->c;
+                            if (!find_among_b(z, a_3)) goto lab11;
+                            goto lab8;
+                        lab11:
+                            z->c = z->l - v_15;
+                        }
+                        {
+                            int ret = slice_del(z);
+                            if (ret < 0) return ret;
+                        }
+                        break;
+                    case 7:
+                        {
+                            int ret = slice_from_s(z, 3, s_12);
+                            if (ret < 0) return ret;
+                        }
+                        break;
+                }
+                z->c = z->l - v_13;
+            }
+            break;
+        lab8:
+            z->c = z->l - v_12;
+            {
+                int v_16 = z->l - z->c;
+                z->ket = z->c;
+                if (!(eq_s_b(z, 3, s_7))) goto lab7;
+                do {
+                    int v_17 = z->l - z->c;
+                    {
+                        int v_18 = z->l - z->c;
+                        if (!find_among_b(z, a_6)) goto lab13;
+                        goto lab12;
+                    lab13:
+                        z->c = z->l - v_18;
+                    }
+                    break;
+                lab12:
+                    z->c = z->l - v_17;
+                    {
+                        int v_19 = z->l - z->c;
+                        if (!find_among_b(z, a_6)) goto lab7;
+                        if (!(eq_s_b(z, 3, s_9))) goto lab7;
+                        z->c = z->l - v_19;
+                    }
+                } while (0);
+                z->bra = z->c;
+                {
+                    int ret = slice_from_s(z, 3, s_9);
+                    if (ret < 0) return ret;
+                }
+                z->c = z->l - v_16;
+            }
+        } while (0);
+        ((SN_local *)z)->b_found_vetrumai_urupu = 1;
+        {
+            int v_20 = z->l - z->c;
+            z->ket = z->c;
+            if (!(eq_s_b(z, 9, s_12))) goto lab14;
+            z->bra = z->c;
+            {
+                int ret = slice_from_s(z, 3, s_9);
+                if (ret < 0) return ret;
+            }
+        lab14:
+            z->c = z->l - v_20;
+        }
+        z->c = z->lb;
+        {
+            int ret = r_fix_endings(z);
+            if (ret < 0) return ret;
+        }
+    lab7:
+        z->c = v_11;
+    }
+    {
+        int v_21 = z->c;
+        z->lb = z->c; z->c = z->l;
+        z->ket = z->c;
+        if (z->c - 8 <= z->lb || z->p[z->c - 1] != 141) goto lab15;
+        among_var = find_among_b(z, a_10);
+        if (!among_var) goto lab15;
+        z->bra = z->c;
+        switch (among_var) {
+            case 1:
+                do {
+                    int v_22 = z->l - z->c;
+                    if (!find_among_b(z, a_6)) goto lab16;
+                    {
+                        int ret = slice_from_s(z, 9, s_13);
+                        if (ret < 0) return ret;
+                    }
+                    break;
+                lab16:
+                    z->c = z->l - v_22;
+                    {
+                        int ret = slice_from_s(z, 3, s_9);
+                        if (ret < 0) return ret;
+                    }
+                } while (0);
+                break;
+            case 2:
+                {
+                    int ret = slice_from_s(z, 6, s_5);
+                    if (ret < 0) return ret;
+                }
+                break;
+            case 3:
+                {
+                    int ret = slice_from_s(z, 6, s_4);
+                    if (ret < 0) return ret;
+                }
+                break;
+            case 4:
+                {
+                    int ret = slice_del(z);
+                    if (ret < 0) return ret;
+                }
+                break;
+        }
+        z->c = z->lb;
+    lab15:
+        z->c = v_21;
+    }
+    {
+        int v_23 = z->c;
+        if (len_utf8(z->p) < 5) goto lab17;
+        z->lb = z->c; z->c = z->l;
+        z->ket = z->c;
+        if (z->c - 5 <= z->lb || z->p[z->c - 1] != 191) goto lab17;
+        if (!find_among_b(z, a_12)) goto lab17;
         z->bra = z->c;
         {
             int ret = slice_del(z);
             if (ret < 0) return ret;
         }
-        b_found_a_match = 1;
-    lab4:
-        z->c = z->l - v_7;
+        z->c = z->lb;
+    lab17:
+        z->c = v_23;
     }
-    z->c = z->lb;
     {
-        int ret = r_fix_endings(z);
-        if (ret < 0) return ret;
-    }
-    return b_found_a_match;
-}
-
-extern int tamil_UTF_8_stem(struct SN_env * z) {
-    ((SN_local *)z)->b_found_vetrumai_urupu = 0;
-    {
-        int v_1 = z->c;
-        {
-            int ret = r_fix_ending(z);
-            if (ret < 0) return ret;
+        int v_24 = z->c;
+        while (1) {
+            int v_25 = z->c;
+            b_found_a_match = 0;
+            if (len_utf8(z->p) < 5) goto lab19;
+            z->lb = z->c; z->c = z->l;
+            {
+                int v_26 = z->l - z->c;
+                {
+                    int v_27 = z->l - z->c;
+                    z->ket = z->c;
+                    among_var = find_among_b(z, a_16);
+                    if (!among_var) goto lab20;
+                    z->bra = z->c;
+                    switch (among_var) {
+                        case 1:
+                            {
+                                int ret = slice_del(z);
+                                if (ret < 0) return ret;
+                            }
+                            break;
+                        case 2:
+                            {
+                                int v_28 = z->l - z->c;
+                                if (z->c - 2 <= z->lb || z->p[z->c - 1] >> 5 != 4 || !((1951712 >> (z->p[z->c - 1] & 0x1f)) & 1)) goto lab21;
+                                if (!find_among_b(z, a_15)) goto lab21;
+                                goto lab20;
+                            lab21:
+                                z->c = z->l - v_28;
+                            }
+                            {
+                                int ret = slice_del(z);
+                                if (ret < 0) return ret;
+                            }
+                            break;
+                        case 3:
+                            {
+                                int v_29 = z->l - z->c;
+                                if (!find_among_b(z, a_3)) goto lab22;
+                                goto lab20;
+                            lab22:
+                                z->c = z->l - v_29;
+                            }
+                            {
+                                int ret = slice_del(z);
+                                if (ret < 0) return ret;
+                            }
+                            break;
+                        case 4:
+                            if (!(eq_s_b(z, 3, s_14))) goto lab23;
+                            goto lab20;
+                        lab23:
+                            {
+                                int ret = slice_from_s(z, 3, s_9);
+                                if (ret < 0) return ret;
+                            }
+                            break;
+                        case 5:
+                            {
+                                int ret = slice_from_s(z, 3, s_9);
+                                if (ret < 0) return ret;
+                            }
+                            break;
+                        case 6:
+                            {
+                                int v_30 = z->l - z->c;
+                                if (!(eq_s_b(z, 3, s_9))) goto lab20;
+                                z->c = z->l - v_30;
+                            }
+                            {
+                                int ret = slice_del(z);
+                                if (ret < 0) return ret;
+                            }
+                            break;
+                    }
+                    b_found_a_match = 1;
+                    z->c = z->l - v_27;
+                }
+            lab20:
+                z->c = z->l - v_26;
+            }
+            {
+                int v_31 = z->l - z->c;
+                z->ket = z->c;
+                if (z->c - 8 <= z->lb || (z->p[z->c - 1] != 141 && z->p[z->c - 1] != 177)) goto lab24;
+                if (!find_among_b(z, a_17)) goto lab24;
+                z->bra = z->c;
+                {
+                    int ret = slice_del(z);
+                    if (ret < 0) return ret;
+                }
+                b_found_a_match = 1;
+            lab24:
+                z->c = z->l - v_31;
+            }
+            z->c = z->lb;
+            {
+                int ret = r_fix_endings(z);
+                if (ret < 0) return ret;
+            }
+            if (!b_found_a_match) goto lab19;
+            continue;
+        lab19:
+            z->c = v_25;
+            break;
         }
-        z->c = v_1;
-    }
-    {
-        int ret = r_has_min_length(z);
-        if (ret <= 0) return ret;
-    }
-    {
-        int v_2 = z->c;
-        {
-            int ret = r_remove_question_prefixes(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_2;
-    }
-    {
-        int v_3 = z->c;
-        {
-            int ret = r_remove_pronoun_prefixes(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_3;
-    }
-    {
-        int v_4 = z->c;
-        {
-            int ret = r_remove_question_suffixes(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_4;
-    }
-    {
-        int v_5 = z->c;
-        {
-            int ret = r_remove_um(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_5;
-    }
-    {
-        int v_6 = z->c;
-        {
-            int ret = r_remove_common_word_endings(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_6;
-    }
-    {
-        int v_7 = z->c;
-        {
-            int ret = r_remove_vetrumai_urupukal(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_7;
-    }
-    {
-        int v_8 = z->c;
-        {
-            int ret = r_remove_plural_suffix(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_8;
-    }
-    {
-        int v_9 = z->c;
-        {
-            int ret = r_remove_command_suffixes(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_9;
-    }
-    {
-        int v_10 = z->c;
-        {
-            int ret = r_remove_tense_suffixes(z);
-            if (ret < 0) return ret;
-        }
-        z->c = v_10;
+        z->c = v_24;
     }
     return 1;
 }
 
 extern struct SN_env * tamil_UTF_8_create_env(void) {
-    struct SN_env * z = SN_new_env(sizeof(SN_local));
-    if (z) {
-        ((SN_local *)z)->b_found_vetrumai_urupu = 0;
-    }
-    return z;
+    return SN_new_env(sizeof(SN_local));
 }
-
-extern void tamil_UTF_8_close_env(struct SN_env * z) {
-    SN_delete_env(z);
-}
-

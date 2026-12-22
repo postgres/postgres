@@ -1,11 +1,13 @@
-/* Generated from lithuanian.sbl by Snowball 3.0.0 - https://snowballstem.org/ */
+/* Generated from lithuanian.sbl by Snowball 3.2.1 - https://snowballstem.org/ */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-extern struct SN_env * lithuanian_UTF_8_create_env(void);
-extern void lithuanian_UTF_8_close_env(struct SN_env * z);
+struct SN_env;
+
+#define lithuanian_UTF_8_create_env SN_new_env_no_vars
+#define lithuanian_UTF_8_close_env SN_delete_env
 
 extern int lithuanian_UTF_8_stem(struct SN_env * z);
 
