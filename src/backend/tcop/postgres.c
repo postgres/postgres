@@ -2934,6 +2934,14 @@ finish_xact_command(void)
 
 	if (xact_started)
 	{
+		/*
+		 * Outside the extended protocol, nothing else will end the implicit
+		 * block that pipelining may have opened, so close it here.
+		 */
+		if (!doing_extended_query_message &&
+			(MyXactFlags & XACT_FLAGS_PIPELINING))
+			EndImplicitTransactionBlock();
+
 		CommitTransactionCommand();
 
 #ifdef MEMORY_CONTEXT_CHECKING
