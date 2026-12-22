@@ -2684,16 +2684,25 @@ transformWholeRowRef(ParseState *pstate, ParseNamespaceItem *nsitem,
 	else
 	{
 		RowExpr    *rowexpr;
+		List	   *fields;
+		ListCell   *lc;
 
 		/*
-		 * We want only the columns listed in p_names->colnames, and we should
-		 * use those names not whatever possibly-aliased names are in the RTE.
-		 * We needn't worry about marking the RTE for SELECT access, as the
-		 * common columns are surely so marked already.
+		 * We want only as many columns as are listed in p_names->colnames,
+		 * and we should use those names not whatever possibly-aliased names
+		 * are in the RTE.  We needn't worry about marking the RTE for SELECT
+		 * access, as the common columns are surely so marked already.  But we
+		 * do need to mark the columns as nullable by outer joins as needed.
 		 */
+		expandRTE(nsitem->p_rte, nsitem->p_rtindex, sublevels_up,
+				  nsitem->p_returning_type, location, false, NULL, &fields);
+		fields = list_truncate(fields,
+							   list_length(nsitem->p_names->colnames));
+		foreach(lc, fields)
+			markNullableIfNeeded(pstate, lfirst_node(Var, lc));
+
 		rowexpr = makeNode(RowExpr);
-		rowexpr->args = expandNSItemVars(pstate, nsitem, sublevels_up,
-										 location, NULL);
+		rowexpr->args = fields;
 		rowexpr->row_typeid = RECORDOID;
 		rowexpr->row_format = COERCE_IMPLICIT_CAST;
 		rowexpr->colnames = copyObject(nsitem->p_names->colnames);
