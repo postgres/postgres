@@ -439,8 +439,8 @@ dttofmtasc_replace(timestamp * ts, date dDate, int dow, struct tm *tm,
 					 */
 				case 'g':
 					{
-						const char *fmt = "%g"; /* Keep compiler quiet about
-												 * 2-digit year */
+						/* Keep compiler quiet - Don't use a literal format */
+						const char *fmt = "%g";
 
 						tm->tm_mon -= 1;
 						i = strftime(q, *pstr_len, fmt, tm);
@@ -640,22 +640,17 @@ dttofmtasc_replace(timestamp * ts, date dDate, int dow, struct tm *tm,
 					 * locale without the time.
 					 */
 				case 'x':
+					tm->tm_mon -= 1;
+					i = strftime(q, *pstr_len, "%x", tm);
+					if (i == 0)
+						return -1;
+					while (*q)
 					{
-						const char *fmt = "%x"; /* Keep compiler quiet about
-												 * 2-digit year */
-
-						tm->tm_mon -= 1;
-						i = strftime(q, *pstr_len, fmt, tm);
-						if (i == 0)
-							return -1;
-						while (*q)
-						{
-							q++;
-							(*pstr_len)--;
-						}
-						tm->tm_mon += 1;
-						replace_type = PGTYPES_TYPE_NOTHING;
+						q++;
+						(*pstr_len)--;
 					}
+					tm->tm_mon += 1;
+					replace_type = PGTYPES_TYPE_NOTHING;
 					break;
 
 					/*
