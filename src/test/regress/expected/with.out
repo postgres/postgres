@@ -1424,6 +1424,20 @@ select * from a;
  1 | t | {(1),(1)}
 (2 rows)
 
+-- whole-row reference to a JOIN USING alias over a cycle column
+with recursive a as (
+	select 1 as b
+	union all
+	select b + 1 from a join (select false as c) s using (c) as x
+	where b < 2 and not (x).c
+) cycle b set c using p
+select * from a;
+ b | c |     p     
+---+---+-----------
+ 1 | f | {(1)}
+ 2 | f | {(1),(2)}
+(2 rows)
+
 -- search+cycle
 with recursive search_graph(f, t, label) as (
 	select * from graph g
