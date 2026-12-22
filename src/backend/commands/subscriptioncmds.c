@@ -2837,7 +2837,6 @@ DropSubscription(DropSubscriptionStmt *stmt, bool isTopLevel)
 	char	   *subname;
 	char	   *conninfo = NULL;
 	char	   *slotname;
-	List	   *subworkers;
 	ListCell   *lc;
 	char		originname[NAMEDATALEN];
 	char	   *err = NULL;
@@ -2943,14 +2942,7 @@ DropSubscription(DropSubscriptionStmt *stmt, bool isTopLevel)
 	 * New workers won't be started because we hold an exclusive lock on the
 	 * subscription till the end of the transaction.
 	 */
-	subworkers = logicalrep_workers_find(subid, false, true);
-	foreach(lc, subworkers)
-	{
-		LogicalRepWorker *w = (LogicalRepWorker *) lfirst(lc);
-
-		logicalrep_worker_stop(w->type, w->subid, w->relid);
-	}
-	list_free(subworkers);
+	logicalrep_workers_stop(subid);
 
 	/*
 	 * Disallow dropping a subscription that has a conflict log table while it
@@ -3278,8 +3270,6 @@ AlterSubscriptionOwner_internal(Relation rel, HeapTuple tup, Oid newOwnerId)
 	 */
 	if (OidIsValid(form->subconflictlogrelid))
 	{
-		List	   *subworkers;
-
 		/*
 		 * Stop all the subscription workers before checking for prepared
 		 * transactions or locking the conflict log table. Otherwise, a
@@ -3294,19 +3284,14 @@ AlterSubscriptionOwner_internal(Relation rel, HeapTuple tup, Oid newOwnerId)
 		 * command later fails (for example, because prepared transactions
 		 * exist), the launcher will simply restart them.
 		 */
-		subworkers = logicalrep_workers_find(form->oid, false, true);
-		foreach_ptr(LogicalRepWorker, w, subworkers)
-			logicalrep_worker_stop(w->type, w->subid, w->relid);
+		logicalrep_workers_stop(form->oid);
 
 		/*
 		 * Reset the apply worker's last-start time so that the launcher will
 		 * restart it without waiting for wal_retrieve_retry_interval, as
 		 * apply_worker_exit() would have done.
 		 */
-		if (subworkers != NIL)
-			ApplyLauncherForgetWorkerStartTime(form->oid);
-
-		list_free(subworkers);
+		ApplyLauncherForgetWorkerStartTime(form->oid);
 
 		/*
 		 * Disallow changing the owner when prepared transactions exist, as a

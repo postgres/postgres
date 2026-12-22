@@ -682,6 +682,26 @@ logicalrep_worker_stop(LogicalRepWorkerType wtype, Oid subid, Oid relid)
 }
 
 /*
+ * Stop all the logical replication workers for the given subscription.
+ */
+void
+logicalrep_workers_stop(Oid subid)
+{
+	LWLockAcquire(LogicalRepWorkerLock, LW_SHARED);
+
+	for (int i = 0; i < max_logical_replication_workers; i++)
+	{
+		LogicalRepWorker *w = &LogicalRepCtx->workers[i];
+
+		/* Parallel apply workers are stopped by their leader. */
+		if (w->in_use && w->subid == subid && !isParallelApplyWorker(w))
+			logicalrep_worker_stop_internal(w, SIGTERM);
+	}
+
+	LWLockRelease(LogicalRepWorkerLock);
+}
+
+/*
  * Stop the given logical replication parallel apply worker.
  *
  * Node that the function sends SIGUSR2 instead of SIGTERM to the parallel apply
@@ -808,9 +828,6 @@ logicalrep_worker_detach(void)
 	/* Stop the parallel apply workers. */
 	if (am_leader_apply_worker())
 	{
-		List	   *workers;
-		ListCell   *lc;
-
 		/*
 		 * Detach from the error_mq_handle for all parallel apply workers
 		 * before terminating them. This prevents the leader apply worker from
@@ -821,18 +838,17 @@ logicalrep_worker_detach(void)
 
 		LWLockAcquire(LogicalRepWorkerLock, LW_SHARED);
 
-		workers = logicalrep_workers_find(MyLogicalRepWorker->subid, true, false);
-		foreach(lc, workers)
+		for (int i = 0; i < max_logical_replication_workers; i++)
 		{
-			LogicalRepWorker *w = (LogicalRepWorker *) lfirst(lc);
+			LogicalRepWorker *w = &LogicalRepCtx->workers[i];
 
-			if (isParallelApplyWorker(w))
+			if (isParallelApplyWorker(w) &&
+				w->subid == MyLogicalRepWorker->subid &&
+				w->proc)
 				logicalrep_worker_stop_internal(w, SIGTERM);
 		}
 
 		LWLockRelease(LogicalRepWorkerLock);
-
-		list_free(workers);
 	}
 
 	/* Block concurrent access. */
