@@ -65,14 +65,12 @@ CREATE TABLE dummy ();
 EOM
 $node1->wait_for_replay_catchup($node2);
 
-# Record the WAL insert LSN on node1, so we can later verify that summarization
-# on node3 advances past this point.
-my $node1_final_lsn = $node1->safe_psql('postgres',
-	'SELECT pg_current_wal_insert_lsn()');
-
 # Promote node2. This creates a timeline switch that node3 must follow.
 $node2->promote;
 $node2->poll_query_until('postgres', "SELECT pg_is_in_recovery() = 'f';");
+
+# After promotion, node2's replay LSN stays at the fork point.
+my $fork_lsn = $node2->lsn('replay');
 
 # Cause the partial segment to get archived on the *new* timeline.
 #
@@ -100,37 +98,37 @@ EOM
 # so that we get useful debug messages if there's any problem.
 $node3->poll_query_until('postgres',
 	"SELECT replay_end_tli = 2 FROM pg_stat_get_recovery()")
-	or die "TLI 2 not reached on node3";
+  or die "TLI 2 not reached on node3";
 $node3->append_conf('postgresql.conf', <<EOM);
 summarize_wal = on
 log_min_messages = debug1
 EOM
 $node3->reload;
 
-# Wait for WAL summarization on node3 to advance past the pre-promotion LSN.
+# Wait for node3 to produce a summary on timeline 2.
 # If the bug is present, the summarizer gets stuck trying to open the old
 # timeline's segment file.
 my $result = $node3->poll_query_until('postgres', <<EOM);
 SELECT EXISTS (SELECT * FROM pg_available_wal_summaries() WHERE tli = 2)
 EOM
-ok($result, "WAL summarization on node3 advanced past timeline switch");
+ok($result, "node3 produced a summary on timeline 2");
 
-# Verify the absence of summaries on timeline 2 starting before the final LSN
-# from timeline 1.
+# Verify that no timeline 2 summaries start before the fork point.
 my $too_early_summaries = $node3->safe_psql('postgres', <<EOM);
 SELECT start_lsn, end_lsn FROM pg_available_wal_summaries()
-WHERE tli = 2 AND start_lsn < '$node1_final_lsn' ORDER BY start_lsn
+WHERE tli = 2 AND start_lsn < '$fork_lsn' ORDER BY start_lsn
 EOM
-is($too_early_summaries, '', "no summaries from before LSN $node1_final_lsn");
+is($too_early_summaries, '',
+	"no timeline 2 summaries start before fork LSN $fork_lsn");
 
-# Verify the presence of summaries on timeline 2 starting at or after the final
-# LSN from timeline 1.
+# Verify that at least one timeline 2 summary starts at or after the fork point.
 my $summaries = $node3->safe_psql('postgres', <<EOM);
 SELECT tli, start_lsn, end_lsn FROM pg_available_wal_summaries()
-WHERE tli = 2 AND start_lsn >= '$node1_final_lsn' ORDER BY start_lsn
+WHERE tli = 2 AND start_lsn >= '$fork_lsn' ORDER BY start_lsn
 EOM
 my @summary_lines = split(/\n/, $summaries);
-ok(@summary_lines > 0, "at least one summary from LSN $node1_final_lsn or later");
+ok(@summary_lines > 0,
+	"at least one timeline 2 summary starts at or after fork LSN $fork_lsn");
 
 # We expect the new summaries to be empty, because we have not actually touched
 # any block data (and we disabled autovacuum from the start).
