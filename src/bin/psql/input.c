@@ -58,6 +58,7 @@ static void finishInput(void);
  * prompt: the prompt string to be used
  * query_buf: buffer containing lines already read in the current command
  * (query_buf is not modified here, but may be consulted for tab completion)
+ * completion_mode: context for tab-completion
  *
  * prompt_ctx can optionally be provided to allow the wait to be canceled by
  * SIGINT, like in pg_get_line_append().  If canceled, the result is NULL and
@@ -67,6 +68,7 @@ static void finishInput(void);
  */
 char *
 gets_interactive(const char *prompt, PQExpBuffer query_buf,
+				 tabCompletionMode completion_mode,
 				 PromptInterruptContext *prompt_ctx)
 {
 #ifdef USE_READLINE
@@ -84,6 +86,8 @@ gets_interactive(const char *prompt, PQExpBuffer query_buf,
 #ifdef HAVE_RL_RESET_SCREEN_SIZE
 		rl_reset_screen_size();
 #endif
+
+		tab_completion_mode = completion_mode;
 
 		/* Make current query_buf available to tab completion callback */
 		tab_completion_query_buf = query_buf;

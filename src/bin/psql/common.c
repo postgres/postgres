@@ -27,10 +27,12 @@
 #include "fe_utils/cancel.h"
 #include "fe_utils/mbprint.h"
 #include "fe_utils/string_utils.h"
+#include "input.h"
 #include "mainloop.h"
 #include "mb/pg_wchar.h"
 #include "portability/instr_time.h"
 #include "settings.h"
+#include "tab-complete.h"
 
 static bool DescribeQuery(const char *query, double *elapsed_msec);
 static int	ExecQueryAndProcessResults(const char *query,
@@ -1107,6 +1109,107 @@ PrintQueryResult(PGresult *result, bool last,
 }
 
 /*
+ * Ask the user if the query should be executed, for --single-step mode.
+ *
+ * Returns true if it should be executed, false otherwise.
+ */
+static bool
+singlestep_verify(const char *query)
+{
+	const char *header;
+	const char *instructions;
+	char	   *prompt;
+	char	   *line = NULL;
+	bool		result;
+
+	/*
+	 * --single-step mode only makes sense when there's a human at the
+	 * terminal approving the queries.  Perhaps it could also be used by a
+	 * program connected to psql's stdin and stdout, while reading the SQL
+	 * from a file, but it seems far-fetched.  The point of --single-step mode
+	 * is to be extra careful before executing commands, so let's play it safe
+	 * and refuse to execute anything if the input is not an interactive
+	 * terminal, to prevent accidentally running commands that the user didn't
+	 * really mean to.
+	 */
+	if (pset.notty)
+	{
+		pg_log_error("single-step mode is active but not a tty, skipping command: %s", query);
+		return false;
+	}
+
+	/*
+	 * Construct the prompt.  On first call, print the query we're about to
+	 * execute and instructions.  If the user types something invalid, we'll
+	 * ask again, saying what was wrong with the response.
+	 */
+	header = _("/**(Single step mode: verify command)******************************************/");
+	instructions = _("/**(press return to proceed or enter x and return to cancel)*******************/\n");
+	prompt = psprintf("%s\n%s\n%s", header, query, instructions);
+
+	for (;;)
+	{
+		PromptInterruptContext prompt_ctx;	/* to let SIGINT cancel reading */
+
+		/* Check for cancellation before prompting */
+		if (CancelRequested)
+		{
+			result = false;
+			break;
+		}
+
+		/* Set up to let SIGINT cancel waiting for input */
+		prompt_ctx.jmpbuf = sigint_interrupt_jmp;
+		prompt_ctx.enabled = &sigint_interrupt_enabled;
+		prompt_ctx.canceled = false;
+
+		pg_free(line);
+		line = gets_interactive(prompt, NULL, COMPLETE_DISABLE, &prompt_ctx);
+
+		/*
+		 * If the prompt was canceled with Ctrl-C (SIGINT), bail out.
+		 * gets_interactive also returns NULL if the user hits Ctrl-D.  Treat
+		 * it the same as Ctrl-C.  (NULL means "end-of-file", but in
+		 * interactive mode we're not really reading from a file.)
+		 */
+		if (line == NULL || CancelRequested)
+		{
+			/* Cancel the script, but allow subsequent input from stdin. */
+			clearerr(stdin);
+			CancelRequested = true;
+			result = false;
+			break;
+		}
+
+		/* Return on an empty line executes the query */
+		if (strcmp(line, "") == 0)
+		{
+			result = true;
+			break;
+		}
+
+		/* 'x' + return skips the query */
+		if (strcmp(line, "x") == 0)
+		{
+			result = false;
+			pg_log_info("skipping");
+			break;
+		}
+
+		/*
+		 * Any other response is invalid.  Ask again, repeating the response
+		 * so that it's clear why we're asking again.
+		 */
+		pg_free(prompt);
+		prompt = psprintf(_("invalid response \"%s\"\n%s"),
+						  line, instructions);
+	}
+	pg_free(line);
+	pg_free(prompt);
+	return result;
+}
+
+/*
  * SendQuery: send the query string to the backend
  * (and print out result)
  *
@@ -1141,18 +1244,7 @@ SendQuery(const char *query, int num_copy_from_stdin)
 
 	if (pset.singlestep)
 	{
-		char		buf[3];
-
-		fflush(stderr);
-		printf(_("/**(Single step mode: verify command)******************************************/\n"
-				 "%s\n"
-				 "/**(press return to proceed or enter x and return to cancel)*******************/\n"),
-			   query);
-		fflush(stdout);
-		if (fgets(buf, sizeof(buf), stdin) != NULL)
-			if (buf[0] == 'x')
-				goto sendquery_cleanup;
-		if (CancelRequested)
+		if (!singlestep_verify(query))
 			goto sendquery_cleanup;
 	}
 	else if (pset.echo == PSQL_ECHO_QUERIES)
