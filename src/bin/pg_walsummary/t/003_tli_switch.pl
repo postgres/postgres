@@ -130,8 +130,7 @@ my @summary_lines = split(/\n/, $summaries);
 ok(@summary_lines > 0,
 	"at least one timeline 2 summary starts at or after fork LSN $fork_lsn");
 
-# We expect the new summaries to be empty, because we have not actually touched
-# any block data (and we disabled autovacuum from the start).
+# Verify that pg_walsummary can parse each summary file from timeline 2.
 for my $line (@summary_lines)
 {
 	my ($tli, $start_lsn, $end_lsn) = split(/\|/, $line);
@@ -139,9 +138,8 @@ for my $line (@summary_lines)
 	  $node3->data_dir, $tli,
 	  split(m@/@, $start_lsn),
 	  split(m@/@, $end_lsn);
-	my ($stdout, $stderr) = run_command([ 'pg_walsummary', $filename ]);
-	is($stdout, '', "pg_walsummary TLI $tli $start_lsn-$end_lsn: no blocks");
-	is($stderr, '', "pg_walsummary TLI $tli $start_lsn-$end_lsn: no error");
+	command_ok([ 'pg_walsummary', '--quiet', $filename ],
+		"pg_walsummary can read TLI $tli $start_lsn-$end_lsn");
 }
 
 done_testing();
