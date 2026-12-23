@@ -759,6 +759,7 @@ CREATE RULE r1 AS ON INSERT TO :clt DO INSTEAD NOTHING;
 ALTER RULE non_existent_rule ON :clt RENAME TO new_rule;
 CREATE INDEX idx1 ON :clt (relname);
 SELECT 1 FROM :clt FOR UPDATE;
+SELECT 1 FROM :clt FOR SHARE;
 CREATE PUBLICATION testpub_for_clt FOR TABLE :clt;
 \set VERBOSITY default
 
@@ -768,6 +769,28 @@ DROP FUNCTION public.dummy_trigger_func();
 -- TRUNCATE and DELETE are allowed so that users can prune the conflict log.
 TRUNCATE :clt;
 DELETE FROM :clt;
+
+-- Reading a conflict log table, without locking its own rows, is allowed in
+-- queries that modify or lock rows of another table.
+CREATE TEMP TABLE regress_clt_ref (id oid);
+UPDATE regress_clt_ref r SET id = r.id FROM :clt c WHERE r.id = c.relid;
+DELETE FROM regress_clt_ref r USING :clt c WHERE r.id = c.relid;
+MERGE INTO regress_clt_ref r USING :clt c ON r.id = c.relid
+    WHEN MATCHED THEN DELETE;
+SELECT r.id FROM regress_clt_ref r JOIN :clt c ON r.id = c.relid
+    FOR UPDATE OF r;
+UPDATE regress_clt_ref r SET id = r.id
+    WHERE EXISTS (SELECT 1 FROM :clt c WHERE r.id = c.relid);
+
+-- Pruning the conflict log table with a self-join is also allowed.
+DELETE FROM :clt a USING :clt b WHERE a.relid = b.relid;
+
+-- Locking all tables in a join with a conflict log table is still rejected.
+\set VERBOSITY sqlstate
+SELECT r.id FROM regress_clt_ref r JOIN :clt c ON r.id = c.relid
+    FOR UPDATE;
+\set VERBOSITY default
+DROP TABLE regress_clt_ref;
 
 -- Creating a table directly in the pg_conflict namespace is rejected for
 -- everyone (the schema is reserved for conflict log tables).

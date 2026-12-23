@@ -1266,9 +1266,11 @@ CheckValidRowMarkRel(Relation rel, RowMarkType markType)
 
 	/*
 	 * Conflict log tables are managed by the system to record logical
-	 * replication conflicts.
+	 * replication conflicts.  Allow referencing them, but not actual locking
+	 * clauses.
 	 */
-	if (IsConflictLogTableNamespace(RelationGetNamespace(rel)))
+	if (IsConflictLogTableNamespace(RelationGetNamespace(rel)) &&
+		markType != ROW_MARK_REFERENCE)
 		ereport(ERROR,
 				(errcode(ERRCODE_WRONG_OBJECT_TYPE),
 				 errmsg("cannot lock rows in the conflict log table \"%s\"",
