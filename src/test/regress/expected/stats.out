@@ -26,6 +26,7 @@ autovacuum worker|relation|bulkwrite
 autovacuum worker|relation|init
 autovacuum worker|relation|normal
 autovacuum worker|relation|vacuum
+autovacuum worker|temp relation|normal
 autovacuum worker|wal|init
 autovacuum worker|wal|normal
 background worker|relation|bulkread
@@ -98,7 +99,7 @@ walsummarizer|wal|init
 walsummarizer|wal|normal
 walwriter|wal|init
 walwriter|wal|normal
-(82 rows)
+(83 rows)
 \a
 -- List of registered statistics kinds.
 SELECT id, name, fixed_amount,
