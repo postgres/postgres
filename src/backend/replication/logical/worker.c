@@ -3693,6 +3693,21 @@ ApplyWorkerMain(Datum main_arg)
 		proc_exit(0);
 	}
 
+	/*
+	 * Restart the worker if the subscription owner changed after we connected
+	 * to the database as the old owner. Otherwise, the worker would continue
+	 * running as the old owner, and would not notice the change later because
+	 * it has already read the new owner.
+	 */
+	if (MySubscription->owner != MyLogicalRepWorker->userid)
+	{
+		ereport(LOG,
+				(errmsg("logical replication worker for subscription \"%s\" will restart because the subscription owner changed during startup",
+						MySubscription->name)));
+
+		proc_exit(0);
+	}
+
 	/* Setup synchronous commit according to the user's wishes */
 	SetConfigOption("synchronous_commit", MySubscription->synccommit,
 					PGC_BACKEND, PGC_S_OVERRIDE);
