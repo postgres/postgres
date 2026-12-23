@@ -4753,6 +4753,25 @@ InitializeLogRepWorker(void)
 		apply_worker_exit();
 	}
 
+	/*
+	 * Restart the worker if the subscription owner changed after we connected
+	 * to the database as the old owner. Otherwise, the worker would continue
+	 * running as the old owner, and would not notice the change later because
+	 * it has already read the new owner.
+	 *
+	 * Skip parallel apply workers. The leader apply worker will detect the
+	 * owner change and restart, stopping them as it exits.
+	 */
+	if (!am_parallel_apply_worker() &&
+		MySubscription->owner != MyLogicalRepWorker->userid)
+	{
+		ereport(LOG,
+				errmsg("logical replication worker for subscription \"%s\" will restart because the subscription owner changed during startup",
+					   MySubscription->name));
+
+		apply_worker_exit();
+	}
+
 	/* Setup synchronous commit according to the user's wishes */
 	SetConfigOption("synchronous_commit", MySubscription->synccommit,
 					PGC_BACKEND, PGC_S_OVERRIDE);
