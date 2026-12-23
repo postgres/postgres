@@ -45,6 +45,7 @@ autovacuum = off
 checkpoint_timeout = 1h
 max_wal_size = 10GB
 full_page_writes = off
+wal_keep_size = '1GB'
 ));
 $primary->start;
 
