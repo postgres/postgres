@@ -329,9 +329,6 @@ tablespace_list_append(const char *arg)
 	dst_ptr = dst = cell->old_dir;
 	for (arg_ptr = arg; *arg_ptr; arg_ptr++)
 	{
-		if (dst_ptr - dst >= MAXPGPATH - 1)
-			pg_fatal("directory name too long");
-
 		if (*arg_ptr == '\\' && *(arg_ptr + 1) == '=')
 			;					/* skip backslash escaping = */
 		else if (*arg_ptr == '=' && (arg_ptr == arg || *(arg_ptr - 1) != '\\'))
@@ -342,7 +339,11 @@ tablespace_list_append(const char *arg)
 				dst = dst_ptr = cell->new_dir;
 		}
 		else
+		{
+			if (dst_ptr - dst >= MAXPGPATH - 1)
+				pg_fatal("directory name too long");
 			*dst_ptr++ = *arg_ptr;
+		}
 	}
 
 	if (!*cell->old_dir || !*cell->new_dir)

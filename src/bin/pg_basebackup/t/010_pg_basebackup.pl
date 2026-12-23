@@ -361,6 +361,16 @@ $node->command_fails_like(
 	],
 	qr/directory name too long/,
 	'--tablespace-mapping with too long new directory fails');
+# MAXPGPATH - 1 bytes fit, so this gets past the length check.
+$node->command_fails_like(
+	[
+		@pg_basebackup_defs,
+		'--pgdata' => "$tempdir/backup_foo",
+		'--format' => 'plain',
+		'--tablespace-mapping' => ('a' x 1023) . '=bar'
+	],
+	qr/old directory is not an absolute path in tablespace mapping/,
+	'--tablespace-mapping allows MAXPGPATH - 1 old directory');
 $node->command_fails_like(
 	[
 		@pg_basebackup_defs,
