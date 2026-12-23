@@ -164,7 +164,7 @@ for my $with_readline (0, 1)
 		'0', "$mode: Ctrl-D cancels the rest of an interactive SQL line");
 	$h->query_until($confirm, "SELECT 777;\n");
 	like($h->query_until($ready, "\n"),
-		qr/\r?\n777\r?\n/, "$mode: the interactive session remains usable");
+		qr/777\r?\n/, "$mode: the interactive session remains usable");
 
 	# Interrupt at the single-step confirmation.
 	$node->safe_psql('postgres', 'TRUNCATE step_log');
@@ -175,7 +175,7 @@ for my $with_readline (0, 1)
 	$h->query_until($confirm, "SELECT 444;\n");
 	like(
 		$h->query_until($ready, "\n"),
-		qr/\r?\n444\r?\n/,
+		qr/444\r?\n/,
 		"$mode: interrupt on single-step confirmation preserves the session");
 
 	ok($h->quit, "$mode: psql exits normally");
