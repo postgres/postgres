@@ -56,6 +56,7 @@ simple_prompt_extended(const char *prompt, bool echo,
 	char	   *result;
 	FILE	   *termin,
 			   *termout;
+	char		termin_buf[256];
 #if defined(HAVE_TERMIOS_H)
 	struct termios t_orig,
 				t;
@@ -114,6 +115,21 @@ simple_prompt_extended(const char *prompt, bool echo,
 			fclose(termout);
 		termin = stdin;
 		termout = stderr;
+	}
+	else
+	{
+		/*
+		 * Provide a buffer for the input stream ourselves.  Otherwise, stdio
+		 * would allocate one with malloc() on the first read, i.e. while
+		 * we're waiting for input in pg_get_line(), where a SIGINT can
+		 * longjmp out if prompt_ctx is given, and longjmp out of malloc() can
+		 * corrupt the heap.
+		 *
+		 * XXX: It is technically undefined behavior to longjmp out of
+		 * fgets(), and this doesn't make it entirely safe, but it avoids the
+		 * most dangerous part.
+		 */
+		setvbuf(termin, termin_buf, _IOFBF, sizeof(termin_buf));
 	}
 
 	if (!echo)
