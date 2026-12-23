@@ -431,7 +431,11 @@ window_ntile(PG_FUNCTION_ARGS)
 		 * value.
 		 */
 		if (isnull)
+		{
+			/* mark we saw a null so we can return NULL in future calls */
+			context->ntile = -1;
 			PG_RETURN_NULL();
+		}
 
 		/*
 		 * per spec: If NT is less than or equal to 0 (zero), then an
@@ -458,6 +462,9 @@ window_ntile(PG_FUNCTION_ARGS)
 				context->boundary++;
 		}
 	}
+
+	if (context->ntile == -1)
+		PG_RETURN_NULL();
 
 	context->rows_per_bucket++;
 	if (context->boundary < context->rows_per_bucket)
