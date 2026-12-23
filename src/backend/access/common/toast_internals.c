@@ -473,11 +473,6 @@ toast_delete_datum(Relation rel, Datum value, bool is_speculative)
 	if (!VARATT_IS_EXTERNAL_ONDISK(attr))
 		return;
 
-	/*
-	 * Decode the pointer to get the toast relation OID and value ID.  The
-	 * vartag tells us everything we need; no lookup of the TOAST table
-	 * definition lookup is required.
-	 */
 	toast_external_info_get(attr, &toast_ext_data);
 
 	/*
