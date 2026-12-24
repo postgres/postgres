@@ -184,7 +184,7 @@ for my $with_readline (0, 1)
 	my $exit_session =
 	  $node->interactive_psql('postgres', extra_params => \@psql_params);
 	$exit_session->set_query_timer_restart();
-	$exit_session->query_until(qr/synced\r\nready> /, "\\echo synced\n");
+	$exit_session->query_until(qr/synced\r\nready> /, "\\echo 'synced'\n");
 	$exit_session->{stdin} .= "\004";
 	ok($exit_session->{run}->finish,
 		"$mode: Ctrl-D at the command prompt still exits psql");

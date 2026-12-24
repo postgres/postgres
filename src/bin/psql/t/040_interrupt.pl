@@ -115,7 +115,7 @@ for my $with_readline (0, 1)
 
 	# Wait for psql to be idle at the prompt, so that the output of each
 	# test below is predictable.
-	$h->query_until(qr/synced\r\nready> /, "\\echo synced\n");
+	$h->query_until(qr/synced\r\nready> /, "\\echo 'synced'\n");
 
 
 	# The tests below interrupt psql at each of the places where it can be
