@@ -1158,13 +1158,18 @@ singlestep_verify(const char *query)
 			break;
 		}
 
+		/* Emit the prompt */
+		fflush(stderr);
+		fputs(prompt, stdout);
+		fflush(stdout);
+
 		/* Set up to let SIGINT cancel waiting for input */
 		prompt_ctx.jmpbuf = sigint_interrupt_jmp;
 		prompt_ctx.enabled = &sigint_interrupt_enabled;
 		prompt_ctx.canceled = false;
 
 		pg_free(line);
-		line = gets_interactive(prompt, NULL, COMPLETE_DISABLE, &prompt_ctx);
+		line = gets_interactive("", NULL, COMPLETE_DISABLE, &prompt_ctx);
 
 		/*
 		 * If the prompt was canceled with Ctrl-C (SIGINT), bail out.
