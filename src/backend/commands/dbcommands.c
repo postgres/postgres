@@ -3472,6 +3472,13 @@ dbase_redo(XLogReaderState *record)
 			ResolveRecoveryConflictWithDatabase(xlrec->db_id);
 		}
 
+		/*
+		 * First update minimum recovery point to cover this WAL record,
+		 * before doing anything that cannot be undone: dropping the
+		 * replication slots, discarding the buffers and removing the files.
+		 */
+		XLogFlush(record->EndRecPtr);
+
 		/* Drop any database-specific replication slots */
 		ReplicationSlotsDropDBSlots(xlrec->db_id);
 
