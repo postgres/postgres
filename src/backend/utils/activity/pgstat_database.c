@@ -35,6 +35,7 @@ SessionEndType pgStatSessionEndCause = DISCONNECT_NORMAL;
 static int	pgStatXactCommit = 0;
 static int	pgStatXactRollback = 0;
 static PgStat_Counter pgLastSessionReportTime = 0;
+static bool pgStatSessionEstablished = false;
 
 
 /*
@@ -245,17 +246,21 @@ pgstat_report_connect(Oid dboid)
 
 	dbentry = pgstat_prep_database_pending(dboid);
 	dbentry->sessions++;
+
+	pgStatSessionEstablished = true;
 }
 
 /*
  * Notify the stats system of a disconnect.
+ *
+ * Skip backends that exit before pgstat_report_connect().
  */
 void
 pgstat_report_disconnect(Oid dboid)
 {
 	PgStat_StatDBEntry *dbentry;
 
-	if (!pgstat_should_report_connstat())
+	if (!pgstat_should_report_connstat() || !pgStatSessionEstablished)
 		return;
 
 	dbentry = pgstat_prep_database_pending(dboid);
@@ -359,11 +364,15 @@ pgstat_update_dbstats(TimestampTz ts)
 
 		/*
 		 * pgLastSessionReportTime is initialized to MyStartTimestamp by
-		 * pgstat_report_connect().
+		 * pgstat_report_connect().  A backend that fails before reaching that
+		 * point has no session time to report.
 		 */
-		TimestampDifference(pgLastSessionReportTime, ts, &secs, &usecs);
-		pgLastSessionReportTime = ts;
-		dbentry->session_time += (PgStat_Counter) secs * 1000000 + usecs;
+		if (pgStatSessionEstablished)
+		{
+			TimestampDifference(pgLastSessionReportTime, ts, &secs, &usecs);
+			pgLastSessionReportTime = ts;
+			dbentry->session_time += (PgStat_Counter) secs * 1000000 + usecs;
+		}
 		dbentry->active_time += pgStatActiveTime;
 		dbentry->idle_in_transaction_time += pgStatTransactionIdleTime;
 	}
