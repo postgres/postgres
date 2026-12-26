@@ -710,6 +710,10 @@ SELECT ts_rewrite('foo & bar & qq & new & york',  'new & york'::tsquery, 'big & 
 SELECT ts_rewrite(ts_rewrite('new & !york ', 'york', '!jersey'),
                   'jersey', 'mexico');
 
+SELECT ts_rewrite('a & b'::tsquery,
+  $$ SELECT * FROM (VALUES ('a'::tsquery, 'c'::tsquery),
+                           ('b & c'::tsquery, 'replaced'::tsquery)) v $$);
+
 SELECT ts_rewrite('moscow', 'SELECT keyword, sample FROM test_tsquery'::text );
 SELECT ts_rewrite('moscow & hotel', 'SELECT keyword, sample FROM test_tsquery'::text );
 SELECT ts_rewrite('bar & qq & foo & (new <-> york)', 'SELECT keyword, sample FROM test_tsquery'::text );
