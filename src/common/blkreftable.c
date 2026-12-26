@@ -43,12 +43,18 @@
 /*
  * A block reference table keeps track of the status of each relation
  * fork individually.
+ *
+ * This structure must not contain any padding bytes, because it is passed by
+ * value into SH_HASH_KEY/SH_EQUAL.
  */
 typedef struct BlockRefTableKey
 {
 	RelFileLocator rlocator;
 	ForkNumber	forknum;
 } BlockRefTableKey;
+
+static_assert(sizeof(BlockRefTableKey) == sizeof(RelFileLocator) + sizeof(ForkNumber),
+			  "BlockRefTableKey must not have padding");
 
 /*
  * We could need to store data either for a relation in which only a
@@ -265,7 +271,7 @@ BlockRefTableSetLimitBlock(BlockRefTable *brtab,
 						   BlockNumber limit_block)
 {
 	BlockRefTableEntry *brtentry;
-	BlockRefTableKey key = {0}; /* make sure any padding is zero */
+	BlockRefTableKey key = {0};
 	bool		found;
 
 	memcpy(&key.rlocator, rlocator, sizeof(RelFileLocator));
@@ -300,7 +306,7 @@ BlockRefTableMarkBlockModified(BlockRefTable *brtab,
 							   BlockNumber blknum)
 {
 	BlockRefTableEntry *brtentry;
-	BlockRefTableKey key = {0}; /* make sure any padding is zero */
+	BlockRefTableKey key = {0};
 	bool		found;
 #ifndef FRONTEND
 	MemoryContext oldcontext = MemoryContextSwitchTo(brtab->mcxt);
@@ -340,7 +346,7 @@ BlockRefTableEntry *
 BlockRefTableGetEntry(BlockRefTable *brtab, const RelFileLocator *rlocator,
 					  ForkNumber forknum, BlockNumber *limit_block)
 {
-	BlockRefTableKey key = {0}; /* make sure any padding is zero */
+	BlockRefTableKey key = {0};
 	BlockRefTableEntry *entry;
 
 	Assert(limit_block != NULL);
@@ -497,7 +503,7 @@ WriteBlockRefTable(BlockRefTable *brtab,
 
 		/* Extract entries into serializable format and sort them. */
 		sdata =
-			palloc_array(BlockRefTableSerializedEntry, brtab->hash->members);
+			palloc0_array(BlockRefTableSerializedEntry, brtab->hash->members);
 		blockreftable_start_iterate(brtab->hash, &it);
 		while ((brtentry = blockreftable_iterate(brtab->hash, &it)) != NULL)
 		{
@@ -521,7 +527,7 @@ WriteBlockRefTable(BlockRefTable *brtab,
 		for (i = 0; i < brtab->hash->members; ++i)
 		{
 			BlockRefTableSerializedEntry *sentry = &sdata[i];
-			BlockRefTableKey key = {0}; /* make sure any padding is zero */
+			BlockRefTableKey key = {0};
 			unsigned	j;
 
 			/* Write the serialized entry itself. */
@@ -616,13 +622,15 @@ BlockRefTableReaderNextRelation(BlockRefTableReader *reader,
 								BlockNumber *limit_block)
 {
 	BlockRefTableSerializedEntry sentry;
-	BlockRefTableSerializedEntry zentry = {0};
+	BlockRefTableSerializedEntry zentry;
 
 	/*
 	 * Sanity check: caller must read all blocks from all chunks before moving
 	 * on to the next relation.
 	 */
 	Assert(reader->total_chunks == reader->consumed_chunks);
+
+	memset(&zentry, 0, sizeof(zentry));
 
 	/* Read serialized entry. */
 	BlockRefTableRead(reader, &sentry,
@@ -856,6 +864,7 @@ BlockRefTableWriteEntry(BlockRefTableWriter *writer, BlockRefTableEntry *entry)
 	unsigned	j;
 
 	/* Convert to serialized entry format. */
+	memset(&sentry, 0, sizeof(sentry));
 	sentry.rlocator = entry->key.rlocator;
 	sentry.forknum = entry->key.forknum;
 	sentry.limit_block = entry->limit_block;
@@ -1322,10 +1331,11 @@ BlockRefTableWrite(BlockRefTableBuffer *buffer, void *data, size_t length)
 static void
 BlockRefTableFileTerminate(BlockRefTableBuffer *buffer)
 {
-	BlockRefTableSerializedEntry zentry = {0};
+	BlockRefTableSerializedEntry zentry;
 	pg_crc32c	crc;
 
 	/* Write a sentinel indicating that there are no more entries. */
+	memset(&zentry, 0, sizeof(zentry));
 	BlockRefTableWrite(buffer, &zentry,
 					   sizeof(BlockRefTableSerializedEntry));
 
