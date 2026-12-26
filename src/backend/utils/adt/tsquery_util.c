@@ -18,6 +18,10 @@
 #include "tsearch/ts_utils.h"
 #include "varatt.h"
 
+#ifdef TSQUERY_DEBUG
+static void QTNDumpRecurse(const QTNode *in, int level, StringInfo buf);
+#endif
+
 /*
  * Build QTNode tree for a tsquery given in QueryItem array format.
  */
@@ -158,6 +162,9 @@ cmpQTN(const void *a, const void *b)
 /*
  * Canonicalize a QTNode tree by sorting the children of AND/OR nodes
  * into an arbitrary but well-defined order.
+ *
+ * We needn't recompute the "sign" fields since the set of operand nodes
+ * below any given operator node doesn't change.
  */
 void
 QTNSort(QTNode *in)
@@ -196,6 +203,13 @@ QTNEq(QTNode *a, QTNode *b)
  *	OR			OR
  * a  OR	-> a b c
  *	 b	c
+ *
+ * We needn't recompute the "sign" fields since the set of operand nodes
+ * below any surviving operator node doesn't change.
+ *
+ * Note non-obvious property: this allocates no entirely-new storage, so
+ * the tree remains within its original memory context, even if that is
+ * not CurrentMemoryContext.
  */
 void
 QTNTernary(QTNode *in)
@@ -280,6 +294,7 @@ QTNBinary(QTNode *in)
 		in->child[0] = nn;
 		in->child[1] = in->child[in->nchild - 1];
 		in->nchild--;
+		/* "in"'s sign value doesn't change */
 	}
 }
 
@@ -436,6 +451,11 @@ QTNCopy(QTNode *in)
 
 /*
  * Clear the specified flag bit(s) in all nodes of a QTNode tree.
+ *
+ * This also recomputes the "sign" fields of non-leaf nodes.  We could
+ * expose that as a separate primitive, but it'd require a separate pass
+ * over the tree which seems inefficient.  Pass flags = 0 if you just
+ * want sign recalculation.
  */
 void
 QTNClearFlags(QTNode *in, uint32 flags)
@@ -447,9 +467,85 @@ QTNClearFlags(QTNode *in, uint32 flags)
 
 	if (in->valnode->type != QI_VAL)
 	{
+		uint32		newsign = 0;
 		int			i;
 
 		for (i = 0; i < in->nchild; i++)
+		{
 			QTNClearFlags(in->child[i], flags);
+			newsign |= in->child[i]->sign;
+		}
+		in->sign = newsign;
 	}
 }
+
+#ifdef TSQUERY_DEBUG			/* optional debugging support */
+
+/*
+ * Dump a QTNode tree.
+ *
+ * Returns a palloc'd string representing the tree's contents, for debugging.
+ */
+char *
+QTNDump(const QTNode *in)
+{
+	StringInfoData buf;
+
+	initStringInfo(&buf);
+	if (in)
+		QTNDumpRecurse(in, 0, &buf);
+	return buf.data;
+}
+
+static void
+QTNDumpRecurse(const QTNode *in, int level, StringInfo buf)
+{
+	/* since this function recurses, it could be driven to stack overflow. */
+	check_stack_depth();
+
+	for (int i = 0; i < level; i++)
+		appendStringInfoString(buf, "  ");
+
+	if (in->valnode->type == QI_OPR)
+	{
+		QueryOperator *op = &in->valnode->qoperator;
+
+		switch (op->oper)
+		{
+			case OP_NOT:
+				appendStringInfoString(buf, "NOT");
+				break;
+			case OP_AND:
+				appendStringInfoString(buf, "AND");
+				break;
+			case OP_OR:
+				appendStringInfoString(buf, "OR");
+				break;
+			case OP_PHRASE:
+				appendStringInfo(buf, "PHRASE dist %d", op->distance);
+				break;
+			default:
+				appendStringInfo(buf, "??? = %d", op->oper);
+				break;
+		}
+
+		appendStringInfo(buf, " flags 0x%x sign 0x%x\n", in->flags, in->sign);
+		for (int i = 0; i < in->nchild; i++)
+			QTNDumpRecurse(in->child[i], level + 1, buf);
+	}
+	else if (in->valnode->type == QI_VAL)
+	{
+		QueryOperand *opnd = &in->valnode->qoperand;
+
+		appendStringInfo(buf, "VAL '%s' CRC 0x%x", in->word, opnd->valcrc);
+		if (opnd->length != strlen(in->word))
+			appendStringInfo(buf, " (bad length %d)", opnd->length);
+		appendStringInfo(buf, " weight 0x%x prefix %d",
+						 opnd->weight, (int) opnd->prefix);
+		appendStringInfo(buf, " flags 0x%x sign 0x%x\n", in->flags, in->sign);
+	}
+	else
+		elog(ERROR, "unrecognized QueryItem type: %d", in->valnode->type);
+}
+
+#endif							/* TSQUERY_DEBUG */
