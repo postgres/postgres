@@ -2254,6 +2254,14 @@ SELECT ts_rewrite(ts_rewrite('new & !york ', 'york', '!jersey'),
  'new' & !!'mexico'
 (1 row)
 
+SELECT ts_rewrite('a & b'::tsquery,
+  $$ SELECT * FROM (VALUES ('a'::tsquery, 'c'::tsquery),
+                           ('b & c'::tsquery, 'replaced'::tsquery)) v $$);
+ ts_rewrite 
+------------
+ 'replaced'
+(1 row)
+
 SELECT ts_rewrite('moscow', 'SELECT keyword, sample FROM test_tsquery'::text );
      ts_rewrite      
 ---------------------
