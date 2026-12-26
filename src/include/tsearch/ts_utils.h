@@ -222,20 +222,33 @@ extern int32 tsCompareString(char *a, int lena, char *b, int lenb, bool prefix);
 extern QueryItem *clean_NOT(QueryItem *ptr, int32 *len);
 extern TSQuery cleanup_tsquery_stopwords(TSQuery in);
 
+/*
+ * QTNode: a TSQuery represented in actual tree form.
+ *
+ * Individual QTNodes correspond one-to-one with QueryItems, but instead of
+ * conventions about array positions, the operator tree structure is
+ * represented explicitly by child pointers.  We also carry some flags and
+ * a "sign" field that is the OR of bitmasks representing operand CRCs.
+ *
+ * The QTNodes and their child[] arrays are palloc'd and belong to the
+ * QTNode tree, but the underlying QueryItems may belong to an input
+ * TSQuery, which should not be modified.  The flags indicate whether
+ * or not to free the pointed-to objects when freeing the QTNode tree.
+ */
 typedef struct QTNode
 {
-	QueryItem  *valnode;
-	uint32		flags;
-	int32		nchild;
-	char	   *word;
-	uint32		sign;
-	struct QTNode **child;
+	QueryItem  *valnode;		/* corresponding QueryItem */
+	uint32		flags;			/* see below */
+	int32		nchild;			/* number of child nodes, if an operator */
+	char	   *word;			/* lexeme string, if an operand; or NULL */
+	uint32		sign;			/* CRC bitmask, or union of child signs */
+	struct QTNode **child;		/* array of child nodes, if an operator */
 } QTNode;
 
 /* bits in QTNode.flags */
-#define QTN_NEEDFREE	0x01
-#define QTN_NOCHANGE	0x02
-#define QTN_WORDFREE	0x04
+#define QTN_NEEDFREE	0x01	/* should "valnode" be pfree'd? */
+#define QTN_NOCHANGE	0x02	/* node is already processed by rewrite? */
+#define QTN_WORDFREE	0x04	/* should "word" be pfree'd? */
 
 typedef uint64 TSQuerySign;
 
@@ -246,7 +259,7 @@ typedef uint64 TSQuerySign;
 #define PG_RETURN_TSQUERYSIGN(X)	return TSQuerySignGetDatum(X)
 #define PG_GETARG_TSQUERYSIGN(n)	DatumGetTSQuerySign(PG_GETARG_DATUM(n))
 
-
+/* in tsquery_util.c: */
 extern QTNode *QT2QTN(QueryItem *in, char *operand);
 extern TSQuery QTN2QT(QTNode *in);
 extern void QTNFree(QTNode *in);
@@ -257,7 +270,12 @@ extern int	QTNodeCompare(QTNode *an, QTNode *bn);
 extern QTNode *QTNCopy(QTNode *in);
 extern void QTNClearFlags(QTNode *in, uint32 flags);
 extern bool QTNEq(QTNode *a, QTNode *b);
+extern char *QTNDump(const QTNode *in);
+
+/* in tsquery_op.c: */
 extern TSQuerySign makeTSQuerySign(TSQuery a);
+
+/* in tsquery_rewrite.c: */
 extern QTNode *findsubquery(QTNode *root, QTNode *ex, QTNode *subs,
 							bool *isfind);
 

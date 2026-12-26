@@ -142,10 +142,23 @@ typedef TSVectorData *TSVector;
 /*
  * TSQuery
  *
+ * TSQuery contains a linear array of QueryItem structs; each QueryItem is
+ * a QueryOperator or QueryOperand.  The tree structure of the query is
+ * represented indirectly: the first array entry is the top-level operator,
+ * its right or only child is the following array entry, and if it's a binary
+ * operator then its left child is "item->left" positions after it.  The same
+ * holds recursively for child operators.  The bottom level of the tree is
+ * QueryOperands representing individual lexeme matches.
  *
+ * See also the QTNode structure defined in ts_utils.h, which is an actual
+ * tree structure built atop a QueryItem array.  We use that representation
+ * for various in-memory manipulations.
+ *
+ * Note: TSQuery is 4-bytes aligned, so make sure there's no fields
+ * inside QueryItem requiring 8-byte alignment, like int64.
  */
 
-typedef int8 QueryItemType;
+typedef int8 QueryItemType;		/* Is this a QueryOperand or QueryOperator? */
 
 /* Valid values for QueryItemType: */
 #define QI_VAL 1
@@ -155,20 +168,22 @@ typedef int8 QueryItemType;
 								 * legal type elsewhere. */
 
 /*
- * QueryItem is one node in tsquery - operator or operand.
+ * QueryOperand: a single tsquery item representing a lexeme match,
+ * which can be an exact or prefix match, and can be restricted to
+ * specific lexeme weight(s).
  */
 typedef struct
 {
-	QueryItemType type;			/* operand or kind of operator (ts_tokentype) */
-	uint8		weight;			/* weights of operand to search. It's a
-								 * bitmask of allowed weights. if it =0 then
-								 * any weight are allowed. Weights and bit
-								 * map: A: 1<<3 B: 1<<2 C: 1<<1 D: 1<<0 */
+	QueryItemType type;			/* QI_VAL for a QueryOperand */
+	uint8		weight;			/* weights of operands to match. It's a
+								 * bitmask of allowed weights. If it's 0 then
+								 * any weight is allowed. Weights and bit map:
+								 * A: 1<<3 B: 1<<2 C: 1<<1 D: 1<<0 */
 	bool		prefix;			/* true if it's a prefix search */
-	int32		valcrc;			/* XXX: pg_crc32 would be a more appropriate
-								 * data type, but we use comparisons to signed
-								 * integers in the code. They would need to be
-								 * changed as well. */
+	int32		valcrc;			/* CRC of text string.  XXX: pg_crc32 would be
+								 * a more appropriate data type, but we use
+								 * comparisons to signed integers in the code.
+								 * They would need to be changed as well. */
 
 	/* pointer to text value of operand, must correlate with WordEntry */
 	uint32
@@ -193,19 +208,22 @@ extern PGDLLIMPORT const int tsearch_op_priority[OP_COUNT];
 /* get QueryOperator priority */
 #define QO_PRIORITY(x)	OP_PRIORITY(((QueryOperator *) (x))->oper)
 
+/*
+ * QueryOperator: a single combining operator of a tsquery.
+ */
 typedef struct
 {
-	QueryItemType type;
-	int8		oper;			/* see above */
-	int16		distance;		/* distance between agrs for OP_PHRASE */
+	QueryItemType type;			/* QI_OPR for a QueryOperator */
+	int8		oper;			/* see allowed values above */
+	int16		distance;		/* distance between args for OP_PHRASE */
 	uint32		left;			/* pointer to left operand. Right operand is
-								 * item + 1, left operand is placed
+								 * item + 1, left operand (if any) is at
 								 * item+item->left */
 } QueryOperator;
 
 /*
- * Note: TSQuery is 4-bytes aligned, so make sure there's no fields
- * inside QueryItem requiring 8-byte alignment, like int64.
+ * QueryItem: a union of QueryOperator and QueryOperand.
+ * For convenience, we also expose the determinant field "type".
  */
 typedef union
 {
@@ -215,8 +233,18 @@ typedef union
 } QueryItem;
 
 /*
- * Storage:
- *	(len)(size)(array of QueryItem)(operands as '\0'-terminated c-strings)
+ * TSQuery type.
+ *
+ * Structure of tsquery datatype:
+ * 1) standard varlena header
+ * 2) int32		size - number of QueryItems
+ * 3) Array of QueryItems
+ * 4) Per-QueryOperand string storage
+ *
+ * As in TSVector, the "distance" fields in QueryOperands give the offset
+ * from the start of the string storage area to their represented strings.
+ * But unlike TSVector, the strings are '\0'-terminated, making the
+ * QueryOperand "length" fields somewhat redundant.
  */
 
 typedef struct
@@ -246,7 +274,7 @@ typedef TSQueryData *TSQuery;
 
 /*
  * fmgr interface macros
- * Note, TSQuery type marked as plain storage, so it can't be toasted
+ * Note, TSQuery type is marked as plain storage, so it can't be toasted
  * but PG_DETOAST_DATUM_COPY is used for simplicity
  */
 
