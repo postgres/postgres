@@ -51,6 +51,35 @@ sub interrupt_until
 			{
 				$h->{stdout} = '';
 				$h->{stderr} = '';
+				$h->{timeout}->reset();
+				return;
+			}
+			die "timed out waiting for $until" if $h->{timeout}->is_expired;
+			usleep(10_000);
+		}
+	}
+}
+
+# Send EOF to psql until the expected output appears.  As above,
+# if the EOF arrives immediately after the prompt is printed,
+# it might not have the expected effect (because psql hasn't yet
+# switched to a terminal mode that will recognize EOF).
+sub eof_until
+{
+	my ($h, $until) = @_;
+	$h->{timeout}->start();
+	while (1)
+	{
+		$h->{stdin} .= "\004";
+		my $retry_at = time() + 0.5;
+		while (time() < $retry_at)
+		{
+			$h->{run}->pump_nb();
+			if ($h->{stdout} =~ $until)
+			{
+				$h->{stdout} = '';
+				$h->{stderr} = '';
+				$h->{timeout}->reset();
 				return;
 			}
 			die "timed out waiting for $until" if $h->{timeout}->is_expired;
@@ -141,7 +170,7 @@ for my $with_readline (0, 1)
 	# not be executed, and the script should be stopped.
 	$node->safe_psql('postgres', 'TRUNCATE step_log');
 	$h->query_until($confirm, "\\i $multiline\n");
-	$h->query_until($ready, "\004");
+	eof_until($h, $ready);
 	is($node->safe_psql('postgres', 'SELECT count(*) FROM step_log'),
 		'0', "$mode: Ctrl-D stops the script");
 
@@ -159,7 +188,7 @@ for my $with_readline (0, 1)
 	$h->query_until($confirm,
 		"INSERT INTO step_log VALUES (5); INSERT INTO step_log VALUES (6);\n"
 	);
-	$h->query_until($ready, "\004");
+	eof_until($h, $ready);
 	is($node->safe_psql('postgres', 'SELECT count(*) FROM step_log'),
 		'0', "$mode: Ctrl-D cancels the rest of an interactive SQL line");
 	$h->query_until($confirm, "SELECT 777;\n");
@@ -185,7 +214,7 @@ for my $with_readline (0, 1)
 	  $node->interactive_psql('postgres', extra_params => \@psql_params);
 	$exit_session->set_query_timer_restart();
 	$exit_session->query_until(qr/synced\r\nready> /, "\\echo 'synced'\n");
-	$exit_session->{stdin} .= "\004";
+	eof_until($exit_session, "");
 	ok($exit_session->{run}->finish,
 		"$mode: Ctrl-D at the command prompt still exits psql");
 }
