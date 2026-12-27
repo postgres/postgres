@@ -1556,6 +1556,12 @@ tblspc_redo(XLogReaderState *record)
 		WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
 
 		/*
+		 * Update minimum recovery point to cover this WAL record, before
+		 * removing the directories of the tablespace.
+		 */
+		XLogFlush(record->EndRecPtr);
+
+		/*
 		 * If we issued a WAL record for a drop tablespace it implies that
 		 * there were no files in it at all when the DROP was done. That means
 		 * that no permanent objects can exist in it at this point.
