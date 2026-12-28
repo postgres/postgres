@@ -1009,15 +1009,15 @@ SlabStats(MemoryContext context,
 		char		stats_string[200];
 
 		snprintf(stats_string, sizeof(stats_string),
-				 "%zu total in %zu blocks; %zu empty blocks; %zu free (%zu chunks); %zu used",
-				 totalspace, nblocks, nemptyblocks,
+				 "%zu total in %zu blocks (%zu completely empty); %zu free (%zu chunks); %zu used",
+				 totalspace, nblocks + nemptyblocks, nemptyblocks,
 				 freespace, freechunks, totalspace - freespace);
 		printfunc(context, passthru, stats_string, print_to_stderr);
 	}
 
 	if (totals)
 	{
-		totals->nblocks += nblocks;
+		totals->nblocks += nblocks + nemptyblocks;
 		totals->freechunks += freechunks;
 		totals->totalspace += totalspace;
 		totals->freespace += freespace;
