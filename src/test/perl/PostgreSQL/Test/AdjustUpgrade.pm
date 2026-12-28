@@ -378,6 +378,15 @@ sub adjust_old_dumpfile
 	$dump =~ s {\n(\s+'version',) '\d+'::integer,$}
 		{$1 '000000'::integer,}mg;
 
+	if ($old_version < 20)
+	{
+		# Expressions in extended stats are fully parenthesized.
+		$dump =~
+		  s {^(CREATE\sSTATISTICS\spublic\.func_deps_stat\s\(dependencies\)\sON)\s
+			\(a\s\*\s2\),\supper\(b\),\s\(c\s\+\s1::numeric\)}
+			{$1 ((a * 2)), upper(b), ((c + (1)::numeric))}mgx;
+	}
+
 	if ($old_version < 16)
 	{
 		# Fix up some view queries that no longer require table-qualification.

@@ -1896,6 +1896,17 @@ ALTER STATISTICS tst_expr SET STATISTICS 400;
 ALTER TABLE stats_ext_tbl_expr ALTER COLUMN g SET EXPRESSION AS (a * 3);
 SELECT stxstattarget FROM pg_statistic_ext WHERE stxname = 'tst_expr';
 
+-- ALTER TABLE should preserve parentheses in expressions.
+CREATE OPERATOR < (FUNCTION = repeat, LEFTARG = text, RIGHTARG = int);
+CREATE TABLE stats_ext_deparse (a text, b int);
+CREATE STATISTICS stats_ext_deparse_stat ON b,
+  (substring((a < 1) SIMILAR a ESCAPE '#')) FROM stats_ext_deparse;
+ALTER TABLE stats_ext_deparse ALTER COLUMN b TYPE bigint;
+SELECT pg_get_statisticsobjdef(oid) FROM pg_statistic_ext
+  WHERE stxname = 'stats_ext_deparse_stat';
+DROP TABLE stats_ext_deparse;
+DROP OPERATOR < (text, int);
+
 -- Tidy up
 DROP TABLE stats_ext_tbl;
 DROP TABLE stats_ext_tbl_expr;
