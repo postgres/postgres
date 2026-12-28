@@ -279,6 +279,15 @@ sub adjust_old_dumpfile
 	# Version comments will certainly not match.
 	$dump =~ s/^-- Dumped from database version.*\n//mg;
 
+	if ($old_version < 15)
+	{
+		# Expressions in extended stats are fully parenthesized.
+		$dump =~
+		  s {^(CREATE\sSTATISTICS\spublic\.func_deps_stat\s\(dependencies\)\sON)\s
+			\(a\s\*\s2\),\supper\(b\),\s\(c\s\+\s1::numeric\)}
+			{$1 ((a * 2)), upper(b), ((c + (1)::numeric))}mgx;
+	}
+
 	if ($old_version < 14)
 	{
 		# Remove mentions of extended hash functions.
