@@ -973,18 +973,13 @@ SlabStats(MemoryContext context,
 {
 	SlabContext *slab = (SlabContext *) context;
 	Size		nblocks = 0;
+	Size		nemptyblocks;
 	Size		freechunks = 0;
 	Size		totalspace;
-	Size		freespace = 0;
+	Size		freespace;
 	int			i;
 
 	Assert(SlabIsValid(slab));
-
-	/* Include context header in totalspace */
-	totalspace = Slab_CONTEXT_HDRSZ(slab->chunksPerBlock);
-
-	/* Add the space consumed by blocks in the emptyblocks list */
-	totalspace += (Size) dclist_count(&slab->emptyblocks) * slab->blockSize;
 
 	for (i = 0; i < SLAB_BLOCKLIST_COUNT; i++)
 	{
@@ -995,20 +990,27 @@ SlabStats(MemoryContext context,
 			SlabBlock  *block = dlist_container(SlabBlock, node, iter.cur);
 
 			nblocks++;
-			totalspace += slab->blockSize;
-			freespace += slab->fullChunkSize * block->nfree;
 			freechunks += block->nfree;
 		}
 	}
+
+	nemptyblocks = dclist_count(&slab->emptyblocks);
+
+	/* We include all chunks on emptyblocks as freechunks too */
+	freechunks += nemptyblocks * slab->chunksPerBlock;
+	freespace = freechunks * slab->fullChunkSize;
+
+	/* Include context header and all blocks, including empty ones */
+	totalspace = Slab_CONTEXT_HDRSZ(slab->chunksPerBlock) +
+		(nblocks + nemptyblocks) * slab->blockSize;
 
 	if (printfunc)
 	{
 		char		stats_string[200];
 
-		/* XXX should we include free chunks on empty blocks? */
 		snprintf(stats_string, sizeof(stats_string),
-				 "%zu total in %zu blocks; %u empty blocks; %zu free (%zu chunks); %zu used",
-				 totalspace, nblocks, dclist_count(&slab->emptyblocks),
+				 "%zu total in %zu blocks; %zu empty blocks; %zu free (%zu chunks); %zu used",
+				 totalspace, nblocks, nemptyblocks,
 				 freespace, freechunks, totalspace - freespace);
 		printfunc(context, passthru, stats_string, print_to_stderr);
 	}
