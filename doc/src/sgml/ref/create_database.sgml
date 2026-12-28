@@ -414,6 +414,15 @@ CREATE DATABASE <replaceable class="parameter">name</replaceable>
   </para>
 
   <para>
+   A database that has subscriptions cannot be used as a template.
+   Subscriptions are not copied to the new database, and objects that belong
+   to a subscription, such as its conflict log table, cannot be copied
+   without it.  Drop the subscriptions first, or copy such a database with
+   <xref linkend="app-pgdump"/> and <xref linkend="app-pgrestore"/> using
+   <option>--no-subscriptions</option>.
+  </para>
+
+  <para>
    The character set encoding specified for the new database must be
    compatible with the chosen locale settings (<literal>LC_COLLATE</literal> and
    <literal>LC_CTYPE</literal>).  If the locale is <literal>C</literal> (or equivalently

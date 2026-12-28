@@ -775,6 +775,7 @@ createdb(ParseState *pstate, const CreatedbStmt *stmt)
 	char	   *dbcollversion = NULL;
 	int			notherbackends;
 	int			npreparedxacts;
+	int			nsubscriptions;
 	CreateDBStrategy dbstrategy = CREATEDB_WAL_LOG;
 	createdb_failure_params fparms;
 
@@ -1451,6 +1452,29 @@ createdb(ParseState *pstate, const CreatedbStmt *stmt)
 		ereport(ERROR,
 				(errcode(ERRCODE_DUPLICATE_DATABASE),
 				 errmsg("database \"%s\" already exists", dbname)));
+
+	/*
+	 * The source DB can't have subscriptions. They are shared and not copied,
+	 * but the objects that belong to them (such as conflict log tables and
+	 * pg_subscription_rel rows) would be, and would be orphaned in the new
+	 * DB. Check this before CountOtherDBBackends(), as dropdb() does, to
+	 * avoid waiting only to fail anyway.
+	 *
+	 * XXX A session connected to the source DB can still create a
+	 * subscription after this check and exit before the wait ends, and its
+	 * objects would then be copied. The window is small and dropdb() has it
+	 * too. Checking again after CountOtherDBBackends() would close it, but
+	 * that doesn't seem worth an extra check.
+	 */
+	if ((nsubscriptions = CountDBSubscriptions(src_dboid)) > 0)
+		ereport(ERROR,
+				(errcode(ERRCODE_OBJECT_NOT_IN_PREREQUISITE_STATE),
+				 errmsg("cannot use database \"%s\" as template because it has subscriptions",
+						dbtemplate),
+				 errdetail_plural("There is %d subscription.",
+								  "There are %d subscriptions.",
+								  nsubscriptions, nsubscriptions),
+				 errhint("Drop the subscriptions first, or copy the database with pg_dump --no-subscriptions.")));
 
 	/*
 	 * The source DB can't have any active backends, except this one

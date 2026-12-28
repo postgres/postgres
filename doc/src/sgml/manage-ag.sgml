@@ -270,7 +270,8 @@ createdb -T template0 <replaceable>dbname</replaceable>
    the source database while it is being copied.  <command>CREATE
    DATABASE</command> will fail if any other connection exists when it starts;
    during the copy operation, new connections to the source database
-   are prevented.
+   are prevented.  Also, a database that has subscriptions cannot be
+   used as a template, even if the subscriptions are disabled.
   </para>
 
   <para>

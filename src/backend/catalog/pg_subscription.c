@@ -242,7 +242,6 @@ SubscriptionConninfo(Subscription *sub)
 
 /*
  * Return number of subscriptions defined in given database.
- * Used by dropdb() to check if database can indeed be dropped.
  */
 int
 CountDBSubscriptions(Oid dbid)
