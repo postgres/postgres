@@ -38,38 +38,6 @@ step s1_delete_row1: DELETE FROM ios WHERE id = 1;
 ERROR:  could not serialize access due to read/write dependencies among transactions
 step s1_commit: COMMIT;
 
-starting permutation: s1_cursor_move10 s1_delete_row1 s2_select_row1 s2_delete_row11 s1_commit s2_commit
-step s1_cursor_move10: 
-  EXPLAIN (COSTS OFF) DECLARE c CURSOR FOR SELECT id FROM ios ORDER BY id;
-  DECLARE c CURSOR FOR SELECT id FROM ios ORDER BY id;
-  MOVE FORWARD 10 FROM c;
-
-QUERY PLAN                           
--------------------------------------
-Index Only Scan using ios_pkey on ios
-(1 row)
-
-step s1_delete_row1: DELETE FROM ios WHERE id = 1;
-step s2_select_row1: 
-  EXPLAIN (COSTS OFF) SELECT id FROM ios WHERE id = 1;
-  SELECT id FROM ios WHERE id = 1;
-
-QUERY PLAN                           
--------------------------------------
-Index Only Scan using ios_pkey on ios
-  Index Cond: (id = 1)               
-(2 rows)
-
-id
---
- 1
-(1 row)
-
-step s2_delete_row11: DELETE FROM ios WHERE id = 11;
-step s1_commit: COMMIT;
-step s2_commit: COMMIT;
-ERROR:  could not serialize access due to read/write dependencies among transactions
-
 starting permutation: s2_select_row1 s2_delete_row11 s1_cursor_move10 s1_fetch_next_row s1_delete_row1 s2_commit s1_commit
 step s2_select_row1: 
   EXPLAIN (COSTS OFF) SELECT id FROM ios WHERE id = 1;

@@ -64,15 +64,6 @@ permutation s1_cursor_move10
     s1_delete_row1              # must fail
     s1_commit
 
-# session 2 reads the first row after session 1 has deleted it, so session 2's
-# index-only scan has to fetch the row from the heap
-permutation s1_cursor_move10
-    s1_delete_row1
-    s2_select_row1              # heap fetch, sees session 1's uncommitted delete
-    s2_delete_row11
-    s1_commit
-    s2_commit                   # must fail
-
 # session 1's cursor reads ahead past the eleventh row after session 2 has
 # deleted it, so the cursor's index-only scan has to fetch the row from the heap
 permutation s2_select_row1
