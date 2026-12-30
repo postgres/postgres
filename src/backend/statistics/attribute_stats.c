@@ -220,6 +220,7 @@ attribute_statistics_update_internal(Oid reloid,
 	Relation	starel;
 	Relation	targetrel;
 	HeapTuple	statup;
+	HeapTuple	atttup;
 
 	Oid			atttypid = InvalidOid;
 	int32		atttypmod;
@@ -566,11 +567,13 @@ attribute_statistics_update_internal(Oid reloid,
 	 * go away in the middle of restoring its statistics, so error out, which
 	 * also rolls back the drop.
 	 */
-	if (!SearchSysCacheExistsAttName(reloid, attname))
+	atttup = SearchSysCacheAttNum(reloid, attnum);
+	if (!HeapTupleIsValid(atttup))
 		ereport(ERROR,
 				(errcode(ERRCODE_UNDEFINED_COLUMN),
 				 errmsg("could not restore statistics for column \"%s\": it was dropped during the import",
 						attname)));
+	ReleaseSysCache(atttup);
 
 	upsert_pg_statistic(starel, statup, values, nulls, replaces);
 
