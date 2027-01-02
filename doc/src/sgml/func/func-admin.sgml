@@ -1537,7 +1537,7 @@ postgres=# SELECT '0/0'::pg_lsn + pd.segment_number * ps.setting::int + :offset 
     are measured in bytes.  If an OID that does
     not represent an existing object is passed to one of these
     functions, <literal>NULL</literal> is returned, except for
-    <function>pg_database_size</function> and
+    <function>pg_database_size</function>, <function>pg_tablespace_avail</function> and
     <function>pg_tablespace_size</function>, which raise an error.
    </para>
 
@@ -1740,6 +1740,30 @@ postgres=# SELECT '0/0'::pg_lsn + pd.segment_number * ps.setting::int + :offset 
       <row>
        <entry role="func_table_entry"><para role="func_signature">
         <indexterm>
+         <primary>pg_tablespace_avail</primary>
+        </indexterm>
+        <function>pg_tablespace_avail</function> ( <type>name</type> )
+        <returnvalue>bigint</returnvalue>
+       </para>
+       <para role="func_signature">
+        <function>pg_tablespace_avail</function> ( <type>oid</type> )
+        <returnvalue>bigint</returnvalue>
+       </para>
+       <para>
+        Returns the available disk space in the file system hosting the tablespace with the
+        specified name or OID. To use this function, you must
+        have <literal>CREATE</literal> privilege on the specified tablespace
+        or have privileges of the <literal>pg_read_all_stats</literal> role,
+        unless it is the default tablespace for the current database. Throws
+        an error if the tablespace does not exist. The function returns a null value if
+        the tablespace exists, but the tablespace directory or symlink is
+        missing.
+       </para></entry>
+      </row>
+
+      <row>
+       <entry role="func_table_entry"><para role="func_signature">
+        <indexterm>
          <primary>pg_tablespace_size</primary>
         </indexterm>
         <function>pg_tablespace_size</function> ( <type>name</type> )
@@ -1755,7 +1779,9 @@ postgres=# SELECT '0/0'::pg_lsn + pd.segment_number * ps.setting::int + :offset 
         have <literal>CREATE</literal> privilege on the specified tablespace
         or have privileges of the <literal>pg_read_all_stats</literal> role,
         unless it is the default tablespace for the current database. Throws
-        an error if the tablespace does not exist.
+        an error if the tablespace does not exist. The function returns a null value if
+        the tablespace exists, but the tablespace directory or symlink is
+        missing.
        </para></entry>
       </row>
 
